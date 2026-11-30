@@ -25,8 +25,12 @@ const cases=[
   {name:"chateau-floating-conditions",path:"/empreendimentos/chateau-jardin/",cta:'.mt-quick-lead[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
   {name:"reserva-visit",path:"/empreendimentos/reserva-caminhos-da-lapa/",cta:'.hero-cta[data-form-intent="schedule_visit"]',expected:"Agendar visita"},
   {name:"reserva-floating-whatsapp",path:"/empreendimentos/reserva-caminhos-da-lapa/",cta:'.mt-quick-lead[data-project-intent="floating-conditions"]',kind:"external-whatsapp",expectedHref:"https://wa.me/5511960779328?text=Quero%20saber%20mais%20sobre%20o%20Reserva%20Caminhos%20da%20Lapa."},
-  {name:"nova-conditions",path:"/empreendimentos/nova-vivere/",cta:'.hero-cta[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
-  {name:"nova-floating-conditions",path:"/empreendimentos/nova-vivere/",cta:'.mt-quick-lead[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
+  {name:"nova-conditions",path:"/empreendimentos/nova-vivere/",cta:'.hero-cta[data-form-intent="conditions"]',expected:"Condições e disponibilidade — Nova Vivere, unidade 701"},
+  {name:"nova-floating-conditions",path:"/empreendimentos/nova-vivere/",cta:'.mt-quick-lead[data-form-intent="conditions"]',expected:"Condições e disponibilidade — Nova Vivere, unidade 701"},
+  {name:"nova-direct-708",path:"/empreendimentos/nova-vivere/?unidade=708",sequence:[],cta:'.hero-cta[data-form-intent="conditions"]',expected:"Condições e disponibilidade — Nova Vivere, unidade 708"},
+  {name:"nova-direct-701",path:"/empreendimentos/nova-vivere/?unidade=701",sequence:[],cta:'.hero-cta[data-form-intent="conditions"]',expected:"Condições e disponibilidade — Nova Vivere, unidade 701"},
+  {name:"nova-switch-708",path:"/empreendimentos/nova-vivere/",sequence:["708"],cta:'.hero-cta[data-form-intent="conditions"]',expected:"Condições e disponibilidade — Nova Vivere, unidade 708"},
+  {name:"nova-switch-back-701",path:"/empreendimentos/nova-vivere/?unidade=708",sequence:["701"],cta:'.hero-cta[data-form-intent="conditions"]',expected:"Condições e disponibilidade — Nova Vivere, unidade 701"},
   {name:"garden-conditions",path:"/empreendimentos/garden-design/",cta:'.hero-cta[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
   {name:"garden-floating-conditions",path:"/empreendimentos/garden-design/",cta:'.mt-quick-lead[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
   {name:"capiitolo-conditions",path:"/empreendimentos/capiitolo-piero-lissoni/",cta:'.hero-cta[data-form-intent="conditions"]',expected:"Condições e disponibilidade — CAPIITOLO, unidade 33, promocional"},
@@ -57,6 +61,7 @@ for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
       await context.close();
       continue;
     }
+    for(const id of test.sequence||[]) await page.locator(`[data-mnt-unit="${id}"]`).tap();
     const ctaText=(await page.locator(test.cta).first().innerText()).replace(/\s+/g," ").trim();
     await page.locator(test.cta).first().tap();
     await page.waitForTimeout(80);
