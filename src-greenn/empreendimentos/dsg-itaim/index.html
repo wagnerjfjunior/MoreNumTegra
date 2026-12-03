@@ -368,13 +368,13 @@
     const source="/experiments/dsg-itaim-editorial-v3/index.html";
     const schemaText=document.getElementById("dsg-schema")?.textContent||"";
     const priceSection=`<section class="mnt-price-section" id="valores" aria-labelledby="mnt-price-title"><div class="wrap mnt-price-grid"><div><p class="mnt-price-label">A partir de</p><h2 id="mnt-price-title" class="mnt-price-amount" data-commercial-value aria-live="polite">R$ 355.000</h2></div><div data-commercial-key="dsg-itaim"><p class="mnt-price-label">Referência comercial</p><p class="mnt-price-reference">Ref. 32 m² · unidade 208 · Office · Nov/26 · pagamento à vista</p><p class="mnt-price-note">Referência publicada pela Tegra em Nov/26 para Office (uso comercial), não para studios ou apartamentos. Confirme valor e disponibilidade antes da proposta.</p><a class="btn yellow" href="#formulario" data-form-intent="conditions">Receber condições <span>↓</span></a></div></div></section>`;
-    fetch(source,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.text()}).then(html=>{
+    fetch(source,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.text()}).then(async html=>{
       const doc=new DOMParser().parseFromString(html,"text/html");
       // The effective commercial document is written by this adapter: initialize V3 there.
       const consentScript=doc.createElement("script");
       consentScript.src="/src-greenn/preview/consent-v3.js?v=20261125-final";
       doc.head.insertBefore(consentScript,doc.head.firstChild);
-      doc.querySelectorAll('script[src^="/src-greenn/preview/"]').forEach(node=>{const src=node.getAttribute("src").split("?")[0];node.src=src+(src.endsWith("/runtime-resf-phone-v1.js")?"?v=20261126-g01":"?v=20261125-v3");});
+      doc.querySelectorAll('script[src^="/src-greenn/preview/"]').forEach(node=>{if(node===consentScript)return;const src=node.getAttribute("src").split("?")[0];node.src=src+(src.endsWith("/runtime-resf-phone-v1.js")?"?v=20261126-g01":"?v=20261125-v3");});
       doc.documentElement.dataset.mntRoute="/empreendimentos/dsg-itaim/";
       const robots=doc.head.querySelector('meta[name="robots"]')||doc.head.appendChild(doc.createElement("meta"));robots.setAttribute("name","robots");robots.setAttribute("content","index,follow,max-image-preview:large");
       let googlebot=doc.head.querySelector('meta[name="googlebot"]');if(!googlebot){googlebot=doc.createElement("meta");doc.head.appendChild(googlebot)}googlebot.setAttribute("name","googlebot");googlebot.setAttribute("content","index,follow,max-image-preview:large");
@@ -391,7 +391,34 @@
       const footer=doc.querySelector(".footer-in span");if(footer)footer.textContent="AGENDE SEU ATENDIMENTO no DSG Itaim · Rua Joaquim Floriano, 152 — Itaim Bibi · São Paulo/SP";
       const media=doc.querySelector(".media-row");if(media&&!doc.querySelector(".mnt-price-section"))media.insertAdjacentHTML("beforebegin",priceSection);
       const leadCopy=doc.querySelector(".lead-copy");if(leadCopy&&!doc.querySelector("[data-sabrina-attendance]")){leadCopy.insertAdjacentHTML("beforeend",'<p data-sabrina-attendance><strong>Sabrina da Tegra</strong><br>Corretora Tegra Vendas · CRECI-SP 209.905-F<br><a href="tel:+5511960779328">(11) 96077-9328</a> · Na recepção, solicite <strong>Sabrina da Tegra</strong> · <a href="https://corretor.tegravendas.com.br/sabrina/sp" target="_blank" rel="noopener noreferrer">perfil oficial Tegra Vendas</a></p>')}
-      document.open();document.write("<!doctype html>"+doc.documentElement.outerHTML);document.close();
+      // Keep the current Document and its listeners (including Tag Assistant).
+      // Parsed scripts are inert: activate each executable script explicitly in source order.
+      const pending=[];
+      for(const original of doc.querySelectorAll("script")){
+        const type=(original.getAttribute("type")||"").trim().toLowerCase();
+        if(type && type!=="text/javascript" && type!=="application/javascript")continue;
+        const marker=doc.createComment("mnt-script");
+        original.replaceWith(marker);
+        pending.push({original,marker});
+      }
+      for(const attr of doc.documentElement.attributes)document.documentElement.setAttribute(attr.name,attr.value);
+      const head=document.adoptNode(doc.head),body=document.adoptNode(doc.body);
+      document.documentElement.replaceChildren(head,body);
+      for(const {original,marker} of pending){
+        const script=document.createElement("script");
+        for(const attr of original.attributes)script.setAttribute(attr.name,attr.value);
+        if(original.hasAttribute("src")){
+          script.async=false;
+          await new Promise(resolve=>{
+            script.onload=resolve;
+            script.onerror=()=>{console.error("MNT editorial script failed",script.src);resolve();};
+            marker.replaceWith(script);
+          });
+        }else{
+          script.textContent=original.textContent;
+          marker.replaceWith(script);
+        }
+      }
     }).catch(err=>{console.error("DSG Itaim bootstrap failed",err);const node=document.querySelector("#mnt-dsg-bootstrap p:last-child");if(node)node.textContent="Não foi possível carregar a experiência completa agora. Atualize a página para tentar novamente."});
   })();
   </script>
