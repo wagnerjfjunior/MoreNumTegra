@@ -1,0 +1,14 @@
+{
+  "active": "/src-greenn/preview/consent-v3.js?v=20261125-final",
+  "storageVersion": 3,
+  "excludedFragments": [
+    "src-greenn/blocks/01-html-inicial.html",
+    "src-greenn/blocks/02-html-pos-form.html",
+    "src-greenn/blocks/03-footer.html",
+    "src-greenn/thank-you/obrigado.html"
+  ],
+  "dynamicDocuments": [
+    "src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html",
+    "src-greenn/empreendimentos/dsg-itaim/index.html"
+  ]
+}
