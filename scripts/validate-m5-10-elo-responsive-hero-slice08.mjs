@@ -24,7 +24,7 @@ check(html.includes('src="'+original+'"'),"existing Green hero remains img fallb
 check(html.includes('fetchpriority="high" decoding="async"'),"hero keeps high-priority direct discovery");
 check(!html.includes('loading="lazy"') || html.indexOf('fetchpriority="high"') < html.indexOf('loading="lazy"'),"hero is not lazy-loaded");
 check(!html.includes('rel="preload" as="image"'),"rejected hero preload remains absent");
-check(html.includes('<script src="/src-greenn/preview/runtime.js?v=20261125-v3" defer></script>'),"Form46/Consent runtime remains");
+check(html.includes('<script src="/src-greenn/preview/runtime-resf-phone-v1.js?v=20261126-g01" defer></script>'),"Form46/Consent runtime remains");
 check(html.includes("data-moretegra-lead-form"),"Form46 markup remains");
 // The late-GTM pilot is superseded by the explicitly consent-gated Basic Consent Mode V3.
 const consentV3=fs.readFileSync("src-greenn/preview/consent-v3.js","utf8");
