@@ -31,10 +31,15 @@ assert(core.includes('intent("schedule_visit","form",place,c)'),"form-based visi
 assert(core.includes('projectFloating.matches(".mnt-contact-float")'),"CAPIITOLO floating form CTA is measured");
 assert(core.includes('intent("whatsapp_contact","whatsapp","floating",c)'),"floating WhatsApp remains secondary intent");
 
-assert(elo.includes('key==="payment_simulation"||key==="negotiate_scenario"')&&elo.includes('return"request_project_conditions"'),"Elo Duo inline semantics use canonical form mapping");
-assert(elo.includes('const waType="whatsapp_contact"'),"Elo Duo WhatsApp emits contact intent");
-assert(aria.includes('key==="payment_simulation"||key==="negotiate_scenario"')&&aria.includes('return"negotiate_scenario"'),"Ária payment simulation normalizes to negotiate_scenario");
-assert(aria.includes('wa.closest("#visita")?"schedule_visit":"whatsapp_contact"'),"Ária visit WhatsApp is distinguished from general WhatsApp");
+for(const [name,html] of [["Elo Duo",elo],["Ária",aria]]){
+  assert((html.match(/measurement-core\.js\?v=20261125-v3/g)||[]).length===1,name+" uses exactly one canonical measurement core");
+  assert((html.match(/measurement-form\.js\?v=20261125-v3/g)||[]).length===1,name+" uses exactly one canonical form dispatcher");
+  assert(!html.includes('function emit(event,extra={})'),name+" contains no duplicate legacy dispatcher");
+  assert(html.includes('data-project-intent="conditions" data-form-intent="conditions"'),name+" conditions intent preserved");
+}
+assert(core.includes('intent("whatsapp_contact","whatsapp"'),"canonical WhatsApp contact intent");
+assert(aria.includes('data-form-intent="payment_simulation"')&&core.includes('intent("negotiate_scenario","form",place,c)'),"Ária payment simulation normalized by shared core");
+assert(aria.includes('id="visita"')&&core.includes('t.closest(".mt-negotiation,#visita")')&&core.includes('intent("schedule_visit","whatsapp",pageMeta().page_identity==="aria_higienopolis_project"?"content":"negotiation",selected())'),"Ária visit WhatsApp distinguished by shared core");
 
 assert(m203.includes("Exact-project “Simular forma de pagamento”")&&m203.includes("`negotiate_scenario`"),"M2-03 records approved payment semantic");
 assert(m204.includes("Simular forma de pagamento")&&m204.includes("mnt_intent.intent_type = negotiate_scenario"),"M2-04 records approved SECONDARY normalization");

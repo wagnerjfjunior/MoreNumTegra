@@ -64,76 +64,45 @@ async function runScenario(name, choiceBeforeLoad){
     stub:window.__mntGtmStub||null
   }));
 
-  assert.notEqual(before.readyState,"complete",`${name}: window.load must still be blocked by held hero`);
-  assert.equal(gtmRequests,0,`${name}: GTM network must not start before load/interaction`);
-  assert.equal(before.stub,null,`${name}: GTM stub must not be loaded before trigger`);
-  // Consent Mode: o default (negado) é enfileirado antes do gtm.js desde 2026-09-28 (56a578ae).
-  assert.deepEqual(before.events.slice(0,2),["default_consent","gtm.js"],`${name}: consent default must precede gtm.js`);
-  assert.ok(before.events.includes("mnt_page_view"),`${name}: mnt_page_view must queue before GTM network load`);
-
+  assert.notEqual(before.readyState,"complete",name+": hero still blocks window.load");
+  assert.equal(gtmRequests,0,name+": no GTM before consent");
+  assert.equal(before.stub,null,name+": no GTM stub before consent");
+  assert.ok(before.events.includes("default_consent"),name+": default denied queued");
+  assert.ok(!before.events.includes("gtm.js")&&!before.events.includes("mnt_page_view"),name+": no pre-consent GTM or page view");
   if(choiceBeforeLoad){
-    const selector=choiceBeforeLoad==="granted" ? "[data-consent-accept]" : "[data-consent-reject]";
-    const expected=choiceBeforeLoad==="granted" ? "mnt_consent_accept" : "mnt_consent_reject";
-
-    await page.locator(selector).click({timeout:10000});
-    await page.waitForFunction(()=>window.__mntGtmStub?.loaded===true,{timeout:10000});
-
-    const early=await page.evaluate(()=>({
-      readyState:document.readyState,
-      events:(window.dataLayer||[]).map(x=>x&&x.event||null),
-      stub:window.__mntGtmStub
-    }));
-
-    assert.notEqual(early.readyState,"complete",`${name}: first interaction should load GTM before held window.load`);
-    assert.equal(gtmRequests,1,`${name}: first interaction must request GTM exactly once`);
-    assert.ok(early.events.includes(expected),`${name}: consent source event must remain in dataLayer`);
-    assert.deepEqual(early.stub.queueAtLoad.slice(0,2),["default_consent","gtm.js"],`${name}: GTM sees consent default then gtm.js even on early interaction`);
+    await page.locator(choiceBeforeLoad==="granted"?"[data-mnt-v3-accept]":"[data-mnt-v3-reject]").click({timeout:10000});
+    if(choiceBeforeLoad==="granted"){
+      await page.waitForFunction(()=>window.__mntGtmStub?.loaded===true);
+      assert.equal(gtmRequests,1,name+": accept loads GTM before held hero");
+      assert.notEqual(await page.evaluate(()=>document.readyState),"complete",name+": no dependence on window.load");
+    }else{
+      assert.equal(gtmRequests,0,name+": rejection must not load GTM");
+    }
   }
-
   heroRelease();
   await page.waitForLoadState("load",{timeout:10000});
-  await page.waitForFunction(()=>window.__mntGtmStub?.loaded===true,{timeout:10000});
-  await page.waitForTimeout(100);
-
   if(!choiceBeforeLoad){
-    assert.equal(gtmRequests,1,`${name}: window.load must request GTM exactly once`);
-    const atLoad=await page.evaluate(()=>window.__mntGtmStub);
-    assert.deepEqual(atLoad.queueAtLoad.slice(0,2),["default_consent","gtm.js"],`${name}: GTM sees consent default then gtm.js on load-trigger path`);
-
-    await page.locator("[data-consent-accept]").click({timeout:10000});
-    await page.waitForTimeout(50);
+    assert.equal(gtmRequests,0,name+": window.load cannot grant consent");
+    await page.locator("[data-mnt-v3-accept]").click({timeout:10000});
+    await page.waitForFunction(()=>window.__mntGtmStub?.loaded===true);
   }
-
-  const after=await page.evaluate(()=>({
-    events:(window.dataLayer||[]).map(x=>x&&x.event||null),
-    saved:localStorage.getItem("mnt.consent.v2"),
-    gtmStub:window.__mntGtmStub
-  }));
-
-  assert.equal(gtmRequests,1,`${name}: load + interaction combination must never duplicate GTM request`);
-  assert.deepEqual(after.events.slice(0,2),["default_consent","gtm.js"],`${name}: queue ordering remains stable`);
-  assert.ok(after.events.includes("mnt_page_view"),`${name}: page-view source event remains present`);
-
-  if(choiceBeforeLoad==="denied"){
-    assert.equal(after.saved,"denied",`${name}: denied choice persists`);
-    assert.ok(after.events.includes("mnt_consent_reject"),`${name}: denied consent source event remains`);
-  } else {
-    assert.equal(after.saved,"granted",`${name}: granted choice persists`);
-    assert.ok(after.events.includes("mnt_consent_accept"),`${name}: granted consent source event remains`);
-  }
-
-  console.log("PASS:",name,JSON.stringify({
-    gtmRequests,
-    firstEvents:after.events.slice(0,6),
-    saved:after.saved,
-    queueAtLoad:after.gtmStub.queueAtLoad.slice(0,6)
-  }));
-
+  await page.waitForTimeout(150);
+  const after=await page.evaluate(()=>({events:dataLayer.map(x=>x&&x.event||null),saved:JSON.parse(localStorage.getItem("mnt.consent.v3")),stub:window.__mntGtmStub||null,signals:MNTConsent.signals()}));
+  const granted=choiceBeforeLoad!=="denied";
+  assert.equal(gtmRequests,granted?1:0,name+": GTM request count");
+  assert.equal(after.events.filter(x=>x==="mnt_page_view").length,granted?1:0,name+": exactly one consented page view");
+  assert.equal(after.saved.version,3,name+": V3 storage");
+  assert.equal(after.saved.analytics,granted,name+": analytics preference");
+  assert.equal(after.saved.marketing,granted,name+": marketing preference");
+  for(const signal of Object.values(after.signals))assert.equal(signal,granted?"granted":"denied",name+": consent signal");
+  assert.ok(after.events.includes(granted?"mnt_consent_accept":"mnt_consent_reject"),name+": consent event");
+  if(granted){assert.ok(after.events.indexOf("default_consent")<after.events.indexOf("gtm.js"),name+": default precedes GTM");}
+  console.log("PASS:",name,JSON.stringify({gtmRequests,events:after.events,saved:after.saved}));
   await browser.close();
 }
 
 await runScenario("load-trigger + accept-after-load",null);
 await runScenario("accept-before-load triggers GTM","granted");
-await runScenario("reject-before-load triggers GTM","denied");
+await runScenario("reject-before-load blocks GTM","denied");
 
 console.log("M5-10 Elo late GTM bootstrap browser smoke: PASS");

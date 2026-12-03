@@ -2,6 +2,7 @@
 // No moving main reference and no wildcard. A later edit requires an explicit
 // per-route contract update; historical validators remain for all other routes.
 import assert from 'node:assert/strict';
+import {repairConsentMeasurementHtml} from './consent-measurement-repair.mjs';
 import {execFileSync} from 'node:child_process';
 export const G01_RELEASE='da69974eb1a959401cad92406eff458a1e2649fd';
 const G01_PATHS=new Set([
@@ -20,7 +21,10 @@ export function isG01ApprovedPath(path){return G01_PATHS.has(path);}
 export function assertG01ApprovedSnapshot(path,current){
  assert(isG01ApprovedPath(path),'Not an approved G01 path: '+path);
  const approved=execFileSync('git',['show',G01_RELEASE+':'+path],{encoding:'utf8'});
- const equal=value=>assert.equal(value,approved,path+': differs from exact approved G01 runtime snapshot');
+ const repair=/\/(?:aria-higienopolis|caminhos-da-lapa-elo-duo)\/index\.html$/.test(path);
+ const expected=repair?repairConsentMeasurementHtml(approved,path):approved;
+ const equal=value=>assert.equal(value,expected,path+': differs from exact approved G01 runtime snapshot and authorized measurement delta');
+ if(repair)assert.throws(()=>equal(approved),/differs from exact approved G01/);
  equal(current);
  // Negative checks must reject both content drift and consent removal.
  assert.throws(()=>equal(current+'\n<!-- unauthorized drift -->'),/differs from exact approved G01/);

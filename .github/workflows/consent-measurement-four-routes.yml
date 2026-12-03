@@ -1,0 +1,36 @@
+name: Consent measurement four routes
+on:
+  pull_request:
+    paths:
+      - 'src-greenn/empreendimentos/**'
+      - 'src-greenn/preview/**'
+      - 'experiments/**'
+      - 'scripts/**'
+      - '.github/workflows/consent-measurement-four-routes.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src-greenn/empreendimentos/**'
+      - 'src-greenn/preview/**'
+      - 'experiments/**'
+      - 'scripts/**'
+      - '.github/workflows/consent-measurement-four-routes.yml'
+permissions:
+  contents: read
+jobs:
+  four-route-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-consent-v3.mjs
+      - run: node scripts/validate-global-measurement.mjs
+      - run: node scripts/validate-consent-v3-migration.mjs
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/test-consent-measurement-four-routes.mjs

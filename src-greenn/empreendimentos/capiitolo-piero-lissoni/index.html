@@ -423,13 +423,13 @@
     const source="/experiments/capiitolo-editorial-v3/index.html";
     const schemaText=document.getElementById("mnt-capiitolo-schema")?.textContent||"";const productSchemaText="";
     const priceSection=`<section class="mnt-price-section" id="valores" aria-labelledby="mnt-price-title"><div class="wrap mnt-price-grid"><div><p class="mnt-price-label">Condições comerciais · unidade 33</p><h2 class="mnt-conditions-heading">Escolha sua condição</h2><div class="mnt-condition-options" role="group" aria-label="Condição de pagamento"><button type="button" data-mnt-condition="promocional" aria-pressed="true">Promocional</button><button type="button" data-mnt-condition="avista" aria-pressed="false">À vista</button></div></div><div data-commercial-key="capiitolo" aria-live="polite" aria-atomic="true"><p class="mnt-price-label" id="mnt-condition-label">Preço a partir de</p><h2 id="mnt-price-title" class="mnt-price-amount" data-commercial-value>R$ 3.350.000</h2><p class="mnt-price-note" id="mnt-condition-note">Unidade 33 · condição promocional de referência R$ 3.350.000. Consulte a Tegra Vendas para confirmar a vigência, valores promocionais e disponibilidade.</p><a class="btn yellow" href="#formulario" data-form-intent="conditions">Receber condições <span>↓</span></a></div></div></section>`;
-    fetch(source,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.text()}).then(html=>{
+    fetch(source,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.text()}).then(async html=>{
       const doc=new DOMParser().parseFromString(html,"text/html");
       // The effective commercial document is written by this adapter: initialize V3 there.
       const consentScript=doc.createElement("script");
       consentScript.src="/src-greenn/preview/consent-v3.js?v=20261125-final";
       doc.head.insertBefore(consentScript,doc.head.firstChild);
-      doc.querySelectorAll('script[src^="/src-greenn/preview/"]').forEach(node=>{const src=node.getAttribute("src").split("?")[0];node.src=src+(src.endsWith("/runtime-resf-phone-v1.js")?"?v=20261126-g01":"?v=20261125-v3");});
+      doc.querySelectorAll('script[src^="/src-greenn/preview/"]').forEach(node=>{if(node===consentScript)return;const src=node.getAttribute("src").split("?")[0];node.src=src+(src.endsWith("/runtime-resf-phone-v1.js")?"?v=20261126-g01":"?v=20261125-v3");});
       doc.documentElement.dataset.mntRoute="/empreendimentos/capiitolo-piero-lissoni/";
       const robots=doc.head.querySelector('meta[name="robots"]')||doc.head.appendChild(doc.createElement("meta"));robots.setAttribute("name","robots");robots.setAttribute("content","index,follow,max-image-preview:large");
       let googlebot=doc.head.querySelector('meta[name="googlebot"]');if(!googlebot){googlebot=doc.createElement("meta");doc.head.appendChild(googlebot)}googlebot.setAttribute("name","googlebot");googlebot.setAttribute("content","index,follow,max-image-preview:large");
@@ -447,7 +447,34 @@
       const media=doc.querySelector(".media-row");if(media&&!doc.querySelector(".mnt-price-section"))media.insertAdjacentHTML("beforebegin",priceSection);
       const leadCopy=doc.querySelector(".lead-copy");if(leadCopy&&!doc.querySelector("[data-sabrina-attendance]")){leadCopy.insertAdjacentHTML("beforeend",'<p data-sabrina-attendance><strong>Sabrina da Tegra</strong><br>Corretora Tegra Vendas · CRECI-SP 209.905-F<br><a href="tel:+5511960779328">(11) 96077-9328</a> · Na recepção, solicite <strong>Sabrina da Tegra</strong> · <a href="https://corretor.tegravendas.com.br/sabrina/sp" target="_blank" rel="noopener noreferrer">perfil oficial Tegra Vendas</a></p>')}
       const commercialStyle=doc.createElement("style");commercialStyle.textContent='.mnt-conditions-heading{font:400 clamp(1.8rem,4vw,3.4rem)/1.12 Georgia,serif;margin:0 0 18px}.mnt-condition-options{display:flex;flex-wrap:wrap;gap:10px}.mnt-condition-options button{min-height:48px;padding:12px 18px;background:transparent;color:#fff;border:1px solid #aaa;border-radius:12px;font:700 .85rem/1.2 Arial,sans-serif;cursor:pointer}.mnt-condition-options button[aria-pressed="true"]{background:#ebb92e;color:#171813;border-color:#ebb92e}.mnt-condition-options button:focus-visible{outline:3px solid #ebb92e;outline-offset:3px}';doc.head.appendChild(commercialStyle);
-      document.open();document.write("<!doctype html>"+doc.documentElement.outerHTML);document.close();
+      // Keep the current Document and its listeners (including Tag Assistant).
+      // Parsed scripts are inert: activate each executable script explicitly in source order.
+      const pending=[];
+      for(const original of doc.querySelectorAll("script")){
+        const type=(original.getAttribute("type")||"").trim().toLowerCase();
+        if(type && type!=="text/javascript" && type!=="application/javascript")continue;
+        const marker=doc.createComment("mnt-script");
+        original.replaceWith(marker);
+        pending.push({original,marker});
+      }
+      for(const attr of doc.documentElement.attributes)document.documentElement.setAttribute(attr.name,attr.value);
+      const head=document.adoptNode(doc.head),body=document.adoptNode(doc.body);
+      document.documentElement.replaceChildren(head,body);
+      for(const {original,marker} of pending){
+        const script=document.createElement("script");
+        for(const attr of original.attributes)script.setAttribute(attr.name,attr.value);
+        if(original.hasAttribute("src")){
+          script.async=false;
+          await new Promise(resolve=>{
+            script.onload=resolve;
+            script.onerror=()=>{console.error("MNT editorial script failed",script.src);resolve();};
+            marker.replaceWith(script);
+          });
+        }else{
+          script.textContent=original.textContent;
+          marker.replaceWith(script);
+        }
+      }
       const conditions={promocional:{label:"Preço a partir de",price:"R$ 3.350.000",note:"Unidade 33 · condição promocional de referência R$ 3.350.000. Consulte a Tegra Vendas para confirmar a vigência, valores promocionais e disponibilidade."},avista:{label:"À vista",price:"R$ 3.135.000 à vista*",note:"*Unidade 33 · condição à vista de R$ 3.135.000. Consulte a Tegra Vendas para confirmar a vigência, valores promocionais e disponibilidade."}};
       function chooseCondition(id){const data=conditions[id];if(!data)return;document.querySelectorAll("[data-mnt-condition]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.mntCondition===id)));const label=document.getElementById("mnt-condition-label"),price=document.getElementById("mnt-price-title"),note=document.getElementById("mnt-condition-note");if(label)label.textContent=data.label;if(price)price.textContent=data.price;if(note)note.textContent=data.note;const intent=document.getElementById("mt-lead-intent");if(intent){const option=intent.querySelector('option[value^="Condições e disponibilidade"]');if(option){option.value="Condições e disponibilidade — CAPIITOLO, unidade 33, "+(id==="avista"?"à vista":"promocional");if(intent.selectedIndex===0)intent.value=option.value;}}}
       document.querySelectorAll("[data-mnt-condition]").forEach(x=>x.addEventListener("click",()=>{chooseCondition(x.dataset.mntCondition);const url=new URL(location.href);url.searchParams.set("condicao",x.dataset.mntCondition);history.replaceState(history.state,"",url.pathname+url.search+url.hash)}));

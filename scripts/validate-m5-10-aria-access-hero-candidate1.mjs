@@ -34,7 +34,7 @@ check(html.includes('<link rel="canonical" href="https://www.moretegra.com.br/em
 check(html.includes('https://stracctegra.blob.core.windows.net/assets/EmpreendimentoVitrine/312/ImagemPrincipal/Tegra-Incorporadora-Detalhe-da-Fachada-Apartamento-Studio-Salas-Comerciais-Aria-Higienopolis-Sao-Paulo-SP-1715881825537.jpg'),"governed social/schema facade source remains present");
 
 check(html.includes("data-moretegra-lead-form"),"Form46 markup remains");
-check(html.includes('<script src="/src-greenn/preview/runtime.js?v=20261125-v3" defer></script>'),"Form46/Consent runtime remains");
+check(html.includes('<script src="/src-greenn/preview/runtime-resf-phone-v1.js?v=20261126-g01" defer></script>'),"Form46/Consent runtime remains");
 
 // The late-GTM pilot is superseded by the explicitly consent-gated Basic Consent Mode V3.
 const consentV3=fs.readFileSync("src-greenn/preview/consent-v3.js","utf8");

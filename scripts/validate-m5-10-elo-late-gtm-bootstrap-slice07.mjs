@@ -11,14 +11,16 @@ function check(ok,msg){
 
 const head=html.slice(0,html.indexOf("</head>"));
 
-check(head.includes("if(loaded)return"),"GTM loader is idempotent");
-check((html.match(/googletagmanager\.com\/gtm\.js/g)||[]).length===1,"exactly one JavaScript GTM network path exists");
+check(!head.includes("gtm.start"),"GTM initialization delegated to V3");
+check((html.match(/googletagmanager\.com\/gtm\.js/g)||[]).length===0,"no direct project GTM network path");
 check(!html.includes("googletagmanager.com/gtag/js"),"no direct gtag bootstrap was added");
 check(!/\bgtag\s*\(/.test(html),"no project-owned direct gtag() call exists");
-check(html.includes('<script src="/src-greenn/preview/runtime.js?v=20261125-v3" defer></script>'),"Form 46 + consent runtime remains");
+check(html.includes('<script src="/src-greenn/preview/runtime-resf-phone-v1.js?v=20261126-g01" defer></script>'),"Form 46 + consent runtime remains");
 check(html.includes('<script src="/src-greenn/project-page.js" defer></script>'),"commercial project runtime remains");
-check(html.includes('event==="mnt_page_view"?"discovery":"intent"'),"project measurement source adapter remains");
-check(html.includes('emit("mnt_page_view",{placement:"document"})'),"mnt_page_view source event remains");
+const core=fs.readFileSync("src-greenn/preview/measurement-core.js","utf8");
+check((html.match(/measurement-core\.js\?v=20261125-v3/g)||[]).length===1,"one shared measurement source");
+check(!html.includes('emit("mnt_page_view",{placement:"document"})'),"no duplicate inline page view");
+check(core.includes('emit("mnt_page_view","discovery",{placement:"document"})')&&core.includes('window[pv]')&&core.includes('MNTConsent?.allowed("analytics")'),"shared consent-gated page view source");
 check(html.includes("data-moretegra-lead-form"),"Form 46 markup remains");
 check(html.includes("tenant_id"),"Form 46 tenant field remains in page");
 check(html.includes('width="1080" height="1350" fetchpriority="high" decoding="async"'),"accepted hero contract remains");

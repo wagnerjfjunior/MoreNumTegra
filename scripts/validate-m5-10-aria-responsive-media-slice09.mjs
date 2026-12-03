@@ -35,7 +35,7 @@ check(html.includes('source.removeAttribute("srcset")'),"gallery removes first-i
 check(html.includes('source.srcset=srcset'),"gallery restores responsive first-image source");
 
 check(!html.includes("googletagmanager.com/gtag/js"),"no direct project gtag script added");
-check(html.includes('<script src="/src-greenn/preview/runtime.js?v=20261125-v3" defer></script>'),"Form46/Consent runtime remains");
+check(html.includes('<script src="/src-greenn/preview/runtime-resf-phone-v1.js?v=20261126-g01" defer></script>'),"Form46/Consent runtime remains");
 check(html.includes("data-moretegra-lead-form"),"Form46 markup remains");
 check(html.includes('<link rel="canonical" href="https://www.moretegra.com.br/empreendimentos/aria-higienopolis/">'),"canonical remains");
 // The late-GTM pilot is superseded by the explicitly consent-gated Basic Consent Mode V3.
