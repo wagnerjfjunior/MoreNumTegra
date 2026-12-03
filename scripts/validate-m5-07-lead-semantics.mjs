@@ -39,7 +39,7 @@ for(const [name,html] of [["Elo Duo",elo],["Ária",aria]]){
 }
 assert(core.includes('intent("whatsapp_contact","whatsapp"'),"canonical WhatsApp contact intent");
 assert(aria.includes('data-form-intent="payment_simulation"')&&core.includes('intent("negotiate_scenario","form",place,c)'),"Ária payment simulation normalized by shared core");
-assert(aria.includes('id="visita"')&&core.includes('t.closest(".mt-negotiation,#visita")')&&core.includes('intent("schedule_visit","whatsapp","negotiation",selected())'),"Ária visit WhatsApp distinguished by shared core");
+assert(aria.includes('id="visita"')&&core.includes('t.closest(".mt-negotiation,#visita")')&&core.includes('intent("schedule_visit","whatsapp",pageMeta().page_identity==="aria_higienopolis_project"?"content":"negotiation",selected())'),"Ária visit WhatsApp distinguished by shared core");
 
 assert(m203.includes("Exact-project “Simular forma de pagamento”")&&m203.includes("`negotiate_scenario`"),"M2-03 records approved payment semantic");
 assert(m204.includes("Simular forma de pagamento")&&m204.includes("mnt_intent.intent_type = negotiate_scenario"),"M2-04 records approved SECONDARY normalization");
