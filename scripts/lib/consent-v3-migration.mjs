@@ -1,5 +1,6 @@
 import {isG01ApprovedPath,assertG01ApprovedSnapshot} from "./resf-g01-approved-snapshot.mjs";
 import assert from "node:assert/strict";
+import {repairConsentMeasurementHtml} from "./consent-measurement-repair.mjs";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 const BASE="3dca8bcad72a0b7f259cfae4088a73b2e70d7f04";
@@ -63,10 +64,14 @@ export function verifiedPreV3(path){
   const schemaG02 = new Set(["src-greenn/empreendimentos/garden-design/index.html","src-greenn/empreendimentos/reserva-caminhos-da-lapa/index.html","src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html","src-greenn/empreendimentos/dsg-itaim/index.html","src-greenn/empreendimentos/ypy-alto-do-ipiranga/index.html","src-greenn/empreendimentos/teg-sacoma/index.html","src-greenn/empreendimentos/viso-moema/index.html"]);
   const commercialG02 = new Set(["src-greenn/empreendimentos/garden-design/index.html","src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html","src-greenn/empreendimentos/teg-sacoma/index.html","src-greenn/empreendimentos/viso-moema/index.html"]);
   const approved=execFileSync("git",["show",(path==="src-greenn/empreendimentos/nova-vivere/index.html"?"12cf6cc0443f0cbd75255ffd27af75c7a63ce108":commercialG02.has(path)?"3a7ff258470b86ea681430801b5fe40f4106e9aa":schemaG02.has(path)?"368c4ce1943ab2b7344604ad254ebbec8395d6ac":"1a7e0d70b4e02f41dc0bb74fd9850f079f9673e3")+":"+path],{encoding:"utf8"});
-  const check=value=>assert.equal(value,approved,path+": differs from exact G02 scoped candidate");
+  const repair=dynamic.has(path);
+  const expected=repair?repairConsentMeasurementHtml(approved,path):approved;
+  const check=value=>assert.equal(value,expected,path+": differs from exact G02 scoped candidate and authorized measurement delta");
+  if(repair)assert.throws(()=>check(approved),/differs from exact G02/);
   check(current);
   assert.equal(current.split(MANAGER).length,2,path+": V3 singleton");
   assert.throws(()=>check(current.replace(MANAGER,"")),/differs from exact G02/);
+  assert.throws(()=>check(current+"<!-- unauthorized drift -->"),/differs from exact G02/);
   return before;
  }
  // G02 Kronos: exact candidate from PR #664, not a blanket exception.
