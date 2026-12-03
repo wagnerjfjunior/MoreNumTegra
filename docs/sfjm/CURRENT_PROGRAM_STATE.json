@@ -1077,4 +1077,23 @@
     "not_reverified": ["vercel production deployment", "search console", "bing webmaster", "gtm and ga4", "green and crm"],
     "note": "Derived file. It authorizes nothing. runtime_sha, deployment ids, task states and forecasts above were not refreshed."
   }
+,
+  "continuity_2026_12_03_consent": {
+    "observed_at": "2026-12-03",
+    "scope": "Consent V3 / post-RESF bounded workstream; no global progress change",
+    "runtime_sha": "db4d5c8ebbd43f4c27c510e22dab1f87410ad419",
+    "production_deployment_id": "dpl_EANLaRV3iRVbfuqcug9ZWy5o95id",
+    "runtime_pr": 682,
+    "ci_success": 24,
+    "ci_total": 24,
+    "gtm_candidate_state": "QUICK_PREVIEW / PUBLICATION_BLOCKED",
+    "global_guard_pr": 681,
+    "global_guard_state": "OPEN_UNMERGED",
+    "state": "FUNCTIONAL_QA_PASS_BOUNDED / PRIVACY_RESIDUAL_OPEN / INDEPENDENT_REVIEW_PENDING",
+    "evidence": "docs/sfjm/MNT_CONSENT_V3_PRODUCTION_EVIDENCE_2026-12-03.md",
+    "next_safe_action": "Independent read-only Claude audit; resolve residuals, separate authorization before Submit",
+    "next_safe_action_source": "docs/NEXT_SAFE_ACTION.md",
+    "precedence": "Latest observed runtime for this scope; historical global state fields not re-certified; resolve live on reentry",
+    "resf_hours_delta": 0
+  }
 }
