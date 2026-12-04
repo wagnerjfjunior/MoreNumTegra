@@ -1,3 +1,9 @@
+## 04/12/2026 — Handoff de conversa: mapa OSM estático, copy A e medição de WhatsApp (PROPOSTA EM BRANCH)
+
+PRs #684 (Key Moema, mapa OSM) e #685 (copy A em 24 páginas) abertos em rascunho, ponta `add724f3` e `9a3f251b`, CI falhando com causa não investigada; merge não autorizado. `main` verificada em `db4d5c8ebbd43f4c27c510e22dab1f87410ad419`. O script original de recolor não foi salvo: há aproximação documentada e o mapa aprovado do Key Moema é a referência visual. Divergência material: `NEXT_SAFE_ACTION.md` e este arquivo no `main` estão em 26/11 e há 14 PRs mesclados depois (#665 a #682); não reescrito aqui, aguarda decisão do Wagner. Leitura completa: [handoff](/docs/sfjm/MNT_MAPA_OSM_WHATSAPP_HANDOFF_2026-12-04.md), kit em `docs/sfjm/map-osm-20261204/` e `scripts/map-osm/`. Próxima ação segura: investigar o CI dos dois PRs. Sem alteração de runtime, medição, consentimento, mídia ou oferta neste registro.
+
+---
+
 ## 26/11/2026 — RESF G01 INDEX_SUBMISSION_COMPLETE / G02 PREPARED
 
 Runtime #661 `da69974eb1a959401cad92406eff458a1e2649fd`, Vercel Production READY dpl_835EpVEGLGRV4J3ZNVG62RAF7p1u. G01 Google 10/10 solicitações USER_REPORTED, IndexNow 10/10 submitted (processamento não confirmado); QA residual aberto. Baseline comercial Ampère 5/6 por uma unidade, consulta Órbita/ODE 4/4, hub Home 3/3, RJ específico. Telefone #659: 28 países + OTHER, Brasil primeiro, OTHER segundo; substitui a proposta histórica de catálogo completo/Brasil-only. Form46 SP, Form47 RJ. Inventário atual 92 URLs distintas, G02 dez propostas sem sobreposição. Ler [recibo e plano](/docs/sfjm/MNT_RESF_G01_CLOSE_G02_PLAN_2026-11-26.md). Próxima ação segura: auditoria prévia G02 e autorização específica de implementação; retestes G01 independentes. Sem alteração runtime, de validadores, CRM, consentimento, infra, mídia ou oferta nesta consolidação. Restrições das demais frentes permanecem vigentes. Os blocos abaixo são históricos quanto ao estado RESF G01/G02.
