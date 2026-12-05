@@ -82,40 +82,11 @@ assert(garden.includes('data-project-intent="floating-conditions" data-form-inte
 // M5-06: verify the real regional embed AND the lead-generating click contract.
 // No invented exact pin, no static placeholder, and no dependency on one Google Maps hostname.
 const mapProjects=[["Ledge",ledge,"Ledge%20Brooklin"],["Soma",soma,"Soma%20Perdizes"],["Zahle",zahle,"Zahle%20Jardins"],["YPY",ypy,"YPY%20Alto%20do%20Ipiranga"],["Bem",bem,"Bem%20Moema"],["Mozae",mozae,"Mozae%20Higien%C3%B3polis"],["Bueno",bueno,"Bueno%20Brand%C3%A3o%20257"],["Château",chateau,"Ch%C3%A2teau%20Jardin"],["Reserva",reserva,"Reserva%20Caminhos%20da%20Lapa"],["Nova Vivere",nova,"Nova%20Vivere"],["Garden Design",garden,"Garden%20Design"]];
-// Exceção exata autorizada por Wagner em 05/12/2026 (PR #687): o iframe do Google carregava antes do aceite no banner.
-// Só o Bem Moema usa o mapa OpenStreetMap estático (imagem na Green, zero requisição ao Google) e DEVE usá-lo;
-// todas as outras páginas continuam exigindo o iframe do Google.
-const OSM_MAP_PROJECTS=new Set(["Bem"]);
-const OSM_IMG_RE=/<img\b(?=[^>]*class="map-img")[^>]*>/i;
-// Devolve [[ok,mensagem],...] sem registrar nada, para o laço real e os testes negativos usarem a mesma regra.
-const regionalMapChecks=(name,html)=>{
-  if(OSM_MAP_PROJECTS.has(name)){
-    const img=html.match(OSM_IMG_RE)?.[0]||"";
-    return [
-      [!/<iframe\b[^>]*maps\.google\.com/i.test(html),`${name} must not load the Google Maps embed before consent`],
-      [/\bsrc="https:\/\/s3-gdigital\.s3\.amazonaws\.com\/gdigital\/313\/mapa-localizacao-[a-z0-9-]+-openstreetmap-1600x900\.webp"/.test(img)&&/\balt="Mapa da região[^"]*"/.test(img),`${name} renders a real regional map`],
-      [/\bloading="lazy"/.test(img)&&/\bwidth="1600"/.test(img)&&/\bheight="900"/.test(img),`${name} map is lazy-loaded and non-interactive behind the CTA overlay`]
-    ];
-  }
+for(const [name,html,project] of mapProjects){
   const region=html.match(/<iframe\b[^>]*title="Mapa da região[^"]*"[^>]*>/i)?.[0]||"";
   const url=region.match(/\bsrc="([^"]+)"/)?.[1]||"";
-  return [
-    [/^https:\/\/(?:maps\.google\.com\/maps|www\.google\.com\/maps\?)/.test(url)&&url.includes("output=embed")&&url.includes("q="),`${name} renders a real regional map`],
-    [/\bloading="lazy"/.test(region)&&/\baria-hidden="true"/.test(region),`${name} map is lazy-loaded and non-interactive behind the CTA overlay`]
-  ];
-};
-// Negative tests for the exception: Google embed restored on Bem, tampered image source, and OSM image leaking to another page.
-{
-  const osmImg=bem.match(OSM_IMG_RE)?.[0]||"";
-  const googleFrame='<iframe title="Mapa da região de Moema" loading="lazy" src="https://maps.google.com/maps?hl=pt-BR&output=embed&q=Moema&z=14" aria-hidden="true"></iframe>';
-  const rejected=(name,html)=>regionalMapChecks(name,html).some(([ok])=>!ok);
-  assert(osmImg.length>0,"Bem OSM map image present");
-  assert(rejected("Bem",bem.replace(osmImg,googleFrame)),"Bem with the Google embed restored is rejected");
-  assert(rejected("Bem",bem.replace("openstreetmap-1600x900.webp","openstreetmap-1600x900.png")),"Bem with a tampered map image source is rejected");
-  assert(rejected("Soma",soma.replace(/<iframe\b[^>]*title="Mapa da região[^"]*"[^>]*><\/iframe>/i,osmImg)),"OSM image on another page is rejected");
-}
-for(const [name,html,project] of mapProjects){
-  for(const [ok,message] of regionalMapChecks(name,html))assert(ok,message);
+  assert(/^https:\/\/(?:maps\.google\.com\/maps|www\.google\.com\/maps\?)/.test(url)&&url.includes("output=embed")&&url.includes("q="),`${name} renders a real regional map`);
+  assert(/\bloading="lazy"/.test(region)&&/\baria-hidden="true"/.test(region),`${name} map is lazy-loaded and non-interactive behind the CTA overlay`);
   const hit=html.match(/<a\b[^>]*class="(?:mnt-)?map-hit"[^>]*><\/a>/)?.[0]||"";
   const destination=hit.match(/\bhref="([^"]+)"/)?.[1]||"";
   assert(destination.startsWith("https://wa.me/5511960779328?text=")&&destination.includes(project)&&hit.includes('target="_blank"')&&hit.includes('rel="noopener noreferrer"'),`${name} map click requests exact location through Sabrina's WhatsApp`);
