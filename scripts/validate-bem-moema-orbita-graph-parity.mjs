@@ -1,5 +1,5 @@
-import {verifiedPreV3} from "./lib/consent-v3-migration.mjs";
 #!/usr/bin/env node
+import {verifiedPreV3} from "./lib/consent-v3-migration.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
