@@ -36,9 +36,20 @@ function clarityConsent(p){
  try{w.clarity("consentv2",{ad_Storage:s.ad_storage,analytics_Storage:s.analytics_storage});}catch(e){}
  if(!p||!p.analytics){try{w.clarity("consent",false);}catch(e){}}
 }
+function maskForms(){
+ // Same contract as the GTM Clarity tag: every form is masked before recording.
+ try{var f=d.querySelectorAll("form");for(var n=0;n<f.length;n++)f[n].setAttribute("data-clarity-mask","true");}catch(e){}
+}
 function loadClarityPartial(){
  if(!live||clarityStarted||!state||!state.analytics||state.marketing)return;
  clarityStarted=true;
+ // Never start a second Clarity: if GTM (which already masks) or an earlier loader got there first, stop.
+ try{if(w.__mntClarityLoaded||d.querySelector("script[src*='clarity.ms/tag/']"))return;}catch(e){}
+ w.__mntClarityLoaded=true;
+ // This script runs in <head>: a returning visitor reaches here before <form> is parsed,
+ // so mask now and again once the DOM is ready.
+ maskForms();
+ if(d.readyState==="loading"&&d.addEventListener)d.addEventListener("DOMContentLoaded",maskForms);
  // The historic GTM export only starts Clarity on full acceptance. For analytics-only
  // load the same project directly once, with advertising storage explicitly denied.
  if(typeof w.clarity!=="function"){
