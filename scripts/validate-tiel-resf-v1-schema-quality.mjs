@@ -1,35 +1,23 @@
 import assert from 'node:assert/strict';
+import { applyWaBadgeDelta } from './lib/wa-badge-delta-20261206.mjs';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const file = 'src-greenn/empreendimentos/tiel-vila-nova-conceicao/index.html';
-const baselineSha = 'aecff094bccd17ea5c2998934fbe0e1629277fe7';
+const baselineSha = '25a3e5541ee55deafe74527c7bad65716565774c';
 const html = readFileSync(file,'utf8');
 const baseline = execFileSync('git',['show',baselineSha+':'+file],{encoding:'utf8'});
 const rx=/<script type="application\/ld\+json">([\s\S]*?)<\/script>/;
 const match=html.match(rx),prior=baseline.match(rx);
 assert(match&&prior,'Missing JSON-LD');
-const stripSchema = text=>text.replace(rx,'SCHEMA_ONLY');
-const stripMain = text=>stripSchema(text).replace(/<main id="conteudo">[\s\S]*?<\/main>/,'<main id="conteudo">APPROVED_RESF_EDITORIAL_CONTENT</main>');
-const stripApprovedEditorialHead = text => text
- .replace(/<title>[^<]*<\/title>/,'<title>EDITORIAL_TITLE</title>')
- .replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="EDITORIAL_DESCRIPTION">')
- .replace(/<meta property="og:title" content="[^"]*">/,'<meta property="og:title" content="EDITORIAL_OG_TITLE">')
- .replace(/<meta name="twitter:title" content="[^"]*">/,'<meta name="twitter:title" content="EDITORIAL_TWITTER_TITLE">');
-const stripApprovedTielUx = text => text
- .replace(/\n\/\* Tièl RESF — escala editorial e fotos do bairro \*\/[\s\S]*?(?=<\/style>)/,'')
- .replace('.quick .quick-wa{background:#25d366;color:#0c3420;border:1px solid #178744}','.quick .quick-wa{background:#fff;color:#111}')
- .replace('<a class="pilot" href="#formulario">Consultar unidades</a>','<a class="pilot" href="/regioes/vila-nova-conceicao/">Vila Nova Conceição</a>')
- .replace(' rel="noopener noreferrer" aria-label="Falar pelo WhatsApp sobre o Tièl">WhatsApp</a>',' rel="noopener noreferrer">WhatsApp</a>')
- .replace(/<script>\(\(\)=>\{"use strict";[\s\S]*?<\/script>/,'<script>RESF_GALLERY_RUNTIME_APPROVED</script>');
-const stripRetiredHeroMetaCss = text => text.replace(/\.hero-meta(?: strong| span)?\{[^}]*\}/g,'');
-// Facts CSS is an approved scoped RESF change alongside the retired hero-meta CSS.
-const stripConversionCss = text => text.replace(/\/\* RESF V1: conversao clara e premium; contrato Form 46 e seletores JS preservados\. \*\/[\s\S]*?(?=\.faq-list details\{)/,'');
-const stripFactsCss = text => text
- .replace(/\.facts\{background:var\(--ink\);color:#fff\}[\s\S]*?(?=\.ticker\{overflow:hidden;)/,'FACTS_CSS_APPROVED\n')
- .replace(/\.facts-in\{grid-template-columns:repeat\((?:2|1),1fr\)\}/g,'')
- .replace(/\.facts-in,(?=\.amenity-grid,\.local-grid\{grid-template-columns:1fr\})/g,'');
-assert.equal(stripApprovedEditorialHead(stripFactsCss(stripConversionCss(stripApprovedTielUx(stripMain(html))))),stripApprovedEditorialHead(stripFactsCss(stripRetiredHeroMetaCss(stripApprovedTielUx(stripMain(baseline))))),'Only approved editorial metadata, facts/hero-meta CSS may differ outside main');
+// Exact approved production baseline, before PR #691. Only its explicitly scoped
+// badge delta is permitted; all semantic checks below remain independent.
+const approved = applyWaBadgeDelta(baseline,file);
+assert.equal(html,approved,'Tièl: only the exact approved WhatsApp badge delta may differ from the pre-release runtime');
+assert.notEqual(approved,baseline,'Expected a real, bounded badge delta');
+assert.notEqual(approved.replace('data-form-id="46"','data-form-id="47"'),approved,'Negative fixture must change the form contract');
+assert.throws(()=>assert.equal(approved.replace('data-form-id="46"','data-form-id="47"'),approved));
+assert.throws(()=>assert.equal(approved.replace('width="32" height="32"','width="31" height="32"'),approved));
 assert(!html.includes('hero-meta'),'Legacy hero-meta must be fully removed');
 const captureSection=(text,id)=>text.match(new RegExp('<section[^>]*id="'+id+'"[\\s\\S]*?<\\/section>'))?.[0];
 const captureForm=text=>text.match(/<form id="moretegra-lead-form"[\s\S]*?<\/form>/)?.[0];
@@ -44,11 +32,9 @@ const newNeighborhood=[...html.matchAll(/<figure class="neighborhood-card">[\s\S
 assert.equal(newNeighborhood.length,3,'Three sourced neighborhood photos required');
 assert(newNeighborhood.every(m=>m[0].includes('loading="lazy"')&&m[0].includes('<small>Foto:')),'Lazy loading and attribution required');
 const allowedNeighborhood=newNeighborhood.map(m=>m[0].match(/<img[^>]*src="([^"]+)"/)[1]);
-const oldMainImage=baseline.match(/<img id="scene-image"[^>]*src="([^"]+)"/)?.[1];
 const newMainImage=html.match(/<img id="scene-image"[^>]*src="([^"]+)"/)?.[1];
 assert(newMainImage&&newMainImage.includes('Perspectiva-01-Boutique-Apartments'),'Gallery should open with an official interior');
-const sortedExpected=collectAssets(baseline).filter(x=>x!==oldMainImage).concat([newMainImage,...allowedNeighborhood]).sort();
-assert.deepEqual(collectAssets(html),sortedExpected,'Only approved gallery lead and three neighborhood images may change');
+assert.deepEqual(collectAssets(html),collectAssets(approved),'Only the exact approved WhatsApp badge image may be added');
 const script=html.match(/<script>\(\(\)=>\{"use strict";([\s\S]*?)<\/script>/)?.[1]||'';
 assert((script.match(/\["Boutique Apartment ·/g)||[]).length===3,'Three distinct official interior scenes required');
 assert(script.includes('const plants=['),'Plant navigation must remain');
