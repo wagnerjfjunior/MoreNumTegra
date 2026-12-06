@@ -20,11 +20,26 @@ const CSS_NEW='.quick a.quick-wa{flex:0 0 54px;width:54px;height:54px;min-height
 const OLD_CSS=['.quick .quick-wa{background:#fff;color:#111}','.quick .quick-wa{background:#25d366;color:#0c3420;border:1px solid #178744}'];
 const REGION_CSS_OLD='.actions a:last-child{background:#fff;color:var(--ink);border:1px solid #999}';
 const REGION_CSS_ADD='.actions a.actions-wa{flex:0 0 54px;width:54px;height:54px;min-height:54px;padding:0;background:#25d366;border:0;color:#071b0e}.actions a.actions-wa img{display:block;width:32px;height:32px;object-fit:contain}';
+const REGION_PATHS=new Set([
+ "src-greenn/regioes/alto-do-ipiranga/index.html",
+ "src-greenn/regioes/brooklin/index.html",
+ "src-greenn/regioes/chacara-klabin/index.html",
+ "src-greenn/regioes/cidade-jardim/index.html",
+ "src-greenn/regioes/higienopolis/index.html",
+ "src-greenn/regioes/itaim-bibi/index.html",
+ "src-greenn/regioes/jardins/index.html",
+ "src-greenn/regioes/lapa/index.html",
+ "src-greenn/regioes/moema/index.html",
+ "src-greenn/regioes/perdizes/index.html",
+ "src-greenn/regioes/sacoma/index.html",
+ "src-greenn/regioes/tatuape/index.html",
+ "src-greenn/regioes/vila-nova-conceicao/index.html"
+]);
 const REGION_ARIA='Conversar com um especialista do Time Tegra Vendas pelo WhatsApp';
 const once=(s,needle,path,what)=>assert.equal(s.split(needle).length,2,path+': WA badge delta expects exactly one '+what);
 export function hasWaBadgeDelta(path){
  if(path.startsWith(PREFIX)&&path.endsWith('/index.html'))return ARIA_FALLBACK.has(path.slice(PREFIX.length,-'/index.html'.length));
- return /^src-greenn\/regioes\/[^/]+\/index\.html$/.test(path)&&path!=='src-greenn/regioes/index.html';
+ return REGION_PATHS.has(path);
 }
 export function applyWaBadgeDelta(html,path){
  if(!hasWaBadgeDelta(path))return html;
