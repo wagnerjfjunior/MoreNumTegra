@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {repairConsentMeasurementHtml} from "./consent-measurement-repair.mjs";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
+import {applyWaBadgeDelta} from "./wa-badge-delta-20261206.mjs";
 const BASE="3dca8bcad72a0b7f259cfae4088a73b2e70d7f04";
 const MANAGER='/src-greenn/preview/consent-v3.js?v=20261125-final';
 const dynamic=new Set(["src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html","src-greenn/empreendimentos/dsg-itaim/index.html"]);
@@ -47,7 +48,7 @@ export function verifiedPreV3(path){
  if(isG01ApprovedPath(path)){assertG01ApprovedSnapshot(path,current);return before;}
  // G03 form-only candidate: immutable exact snapshot, with explicit negative regression tests.
  if(new Set(["src-greenn/empreendimentos/soma-perdizes/index.html","src-greenn/empreendimentos/bueno-brandao-257/index.html","src-greenn/empreendimentos/jerivas-caminhos-da-lapa/index.html","src-greenn/empreendimentos/ledge-brooklin/index.html","src-greenn/empreendimentos/studios-berrini/index.html","src-greenn/empreendimentos/zahle-jardins/index.html","src-greenn/empreendimentos/chateau-jardin/index.html","src-greenn/empreendimentos/chez-vous-moema/index.html","src-greenn/empreendimentos/key-moema/index.html","src-greenn/empreendimentos/ayla-moema-studio-office/index.html"]).has(path)){
-  const approved=execFileSync("git",["show","274d78ac664608d3c2b7684934fdd87c261a5d76:"+path],{encoding:"utf8"});
+  const approved=applyWaBadgeDelta(execFileSync("git",["show","274d78ac664608d3c2b7684934fdd87c261a5d76:"+path],{encoding:"utf8"}),path);
   const check=value=>assert.equal(value,approved,path+": differs from exact G03 form candidate");
   check(current);
   assert.equal(current.split(MANAGER).length,2,path+": V3 singleton");
@@ -65,7 +66,7 @@ export function verifiedPreV3(path){
   const commercialG02 = new Set(["src-greenn/empreendimentos/garden-design/index.html","src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html","src-greenn/empreendimentos/teg-sacoma/index.html","src-greenn/empreendimentos/viso-moema/index.html"]);
   const approved=execFileSync("git",["show",(path==="src-greenn/empreendimentos/nova-vivere/index.html"?"12cf6cc0443f0cbd75255ffd27af75c7a63ce108":commercialG02.has(path)?"3a7ff258470b86ea681430801b5fe40f4106e9aa":schemaG02.has(path)?"368c4ce1943ab2b7344604ad254ebbec8395d6ac":"1a7e0d70b4e02f41dc0bb74fd9850f079f9673e3")+":"+path],{encoding:"utf8"});
   const repair=dynamic.has(path);
-  const expected=repair?repairConsentMeasurementHtml(approved,path):approved;
+  const expected=applyWaBadgeDelta(repair?repairConsentMeasurementHtml(approved,path):approved,path);
   const check=value=>assert.equal(value,expected,path+": differs from exact G02 scoped candidate and authorized measurement delta");
   if(repair)assert.throws(()=>check(approved),/differs from exact G02/);
   check(current);
@@ -83,7 +84,7 @@ export function verifiedPreV3(path){
   assert.throws(()=>check(current.replace(MANAGER,"")),/differs from exact scoped G02/);
   return before;
  }
- let expected=applyV3(before,path);
+ let expected=applyWaBadgeDelta(applyV3(before,path),path);
  // Explicitly authorized post-V3 home edits (#639 and #640); retain exact equality for every other byte.
  if(path==="src-greenn/preview/index.html"){
   const image="https://helbor.com.br/storage/development/gallery/2026/03/13/Vista_aerea_Rua_Jardim_Vivas_a39ff60521.jpg";
