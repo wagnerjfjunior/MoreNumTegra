@@ -2,6 +2,7 @@
 "use strict";
 const H="www.moretegra.com.br",R="[data-moretegra]",V=1,P="moretegra_home",D="moretegra_portfolio",N="not_applicable",pv=Symbol.for("mnt.lp.pv.v1"),bound=Symbol.for("mnt.lp.core.v1"),searchState=new WeakMap(),locations=new Map();
 const status={todos:"all",lancamento:"launch",construcao:"construction",entregue:"ready"},zone={todas:"all","Zona Sul":"south","Zona Oeste":"west","Zona Leste":"east"},price={todos:"all",ate700:"lte_700k","700a1200":"700k_1_2m","1200a2000":"1_2m_2m",acima2000:"gt_2m",consulta:"consult"};
+const FB="nav.quick,nav.actions,nav.floating,nav.rio-dock,.mt-quick-actions",MB=".map-card,.mnt-map-card,.mt-map-card";
 const projectOverride={"Nova Vivere | 72 m²":"Nova Vivere","Nova Vivere | 105 m²":"Nova Vivere","CAPIITOLO by Piero Lissoni | à vista":"CAPIITOLO by Piero Lissoni"};
 const faqMap={"os valores mostrados sao finais":"valores_finais","como comparar os empreendimentos":"comparar_empreendimentos","como negociar uma condicao melhor":"negociar_condicao","este e o site institucional da tegra":"site_institucional"};
 function ok(){return location.hostname===H}
@@ -29,7 +30,7 @@ function onChange(e){const t=el(e.target),r=t?.closest(R)||root();if(!r)return;i
 function onInput(e){const t=el(e.target);if(!t?.matches("[data-project-search]"))return;const r=t.closest(R);if(!r)return;refreshLocations(r);let s=searchState.get(t);if(!s){s={last:norm(t.defaultValue),timer:0};searchState.set(t,s)}const next=norm(t.value);clearTimeout(s.timer);s.timer=setTimeout(()=>{if(next===s.last)return;s.last=next;emit("mnt_catalog_search","consideration",{search_state:next?"active":"cleared",search_location:next?classify(next):N,result_count:count(r),placement:"catalog_search"})},600)}
 function intent(type,channel,place,c={}){later(()=>emit("mnt_intent","intent",{intent_type:type,contact_channel:channel,placement:place,...c}))}
 function section(name,place,faq=N){later(()=>emit("mnt_section_click","consideration",{section_target:name,faq_item:faq,placement:place}))}
-function formPlacement(t){if(/^(aria_higienopolis_project|caminhos_da_lapa_elo_duo_project)$/.test(pageMeta().page_identity)&&t.dataset.projectIntent){return t.dataset.projectIntent==="floating-conditions"?"floating":t.dataset.projectIntent==="conditions"?"commercial_card":"content"}if(t.closest(".mt-header"))return"header_nav";if(t.closest(".mt-hero")||t.closest(".hero")||t.matches('[data-event="mnt_intent"]'))return"hero";if(t.closest(".mt-negotiation"))return"negotiation";return"content"}
+function formPlacement(t){if(/^(aria_higienopolis_project|caminhos_da_lapa_elo_duo_project)$/.test(pageMeta().page_identity)&&t.dataset.projectIntent){return t.dataset.projectIntent==="floating-conditions"?"floating":t.dataset.projectIntent==="conditions"?"commercial_card":"content"}if(t.closest(FB))return"floating";if(t.closest(".mt-header"))return"header_nav";if(t.closest(".mt-hero")||t.closest(".hero")||t.matches('[data-event="mnt_intent"]'))return"hero";if(t.closest(".mt-negotiation"))return"negotiation";return"content"}
 function mappedFormIntent(t){
   const key=String(t.dataset.formIntent||"").trim();
   if(!key)return false;
@@ -42,13 +43,19 @@ function mappedFormIntent(t){
 function onClick(e){
   const x=el(e.target);if(!x)return;
   const floating=x.closest("#mt-floating-dock a");
-  if(floating){const c=selected();if(floating.matches(".mt-floating-lead"))intent("request_conditions","form","floating",c);else if(floating.matches(".mt-floating-whatsapp"))intent("whatsapp_contact","whatsapp","floating",c);return}
+  if(floating){const c=selected();if(floating.matches(".mt-floating-lead"))intent("request_conditions","form","floating",c);else if(floating.matches(".mt-floating-whatsapp,a[href^=\"https://wa.me/\"]"))intent("whatsapp_contact","whatsapp","floating",c);else if(floating.matches("a[href*=\"#formulario\"]"))intent(exactProject()?"request_project_conditions":"request_conditions","form","floating",c);return}
   const projectFloating=x.closest(".mnt-contact-float,.mnt-whatsapp-float");
   if(projectFloating&&exactProject()){
     const c=selected();
     if(projectFloating.matches(".mnt-contact-float"))intent("request_project_conditions","form","floating",c);
     else intent("whatsapp_contact","whatsapp","floating",c);
     return
+  }
+  const fb=x.closest(FB),fa=fb&&x.closest("a");
+  if(fa&&fb.contains(fa)){
+    const fh=fa.getAttribute("href")||"";
+    if(fh.startsWith("https://wa.me/")){intent("whatsapp_contact","whatsapp","floating",selected());return}
+    if(fh==="#contato"){intent(exactProject()?"request_project_conditions":"request_conditions","form","floating",selected());return}
   }
   const r=x.closest(R)||root();if(!r)return;
   const faq=x.closest(".mt-faq summary,#faq summary");
@@ -75,7 +82,7 @@ function onClick(e){
   if(targets[href]){section(targets[href],t.closest(".mt-header")?"header_nav":t.closest(".mt-hero")?"hero":"content");return}
   if(t.matches('a[href^="https://wa.me/"]')){
     if(t.closest(".mt-negotiation,#visita")){intent("schedule_visit","whatsapp",pageMeta().page_identity==="aria_higienopolis_project"?"content":"negotiation",selected());return}
-    if(exactProject()){intent("whatsapp_contact","whatsapp",t.matches(".mnt-whatsapp-float")||t.closest(".mt-quick-actions")?"floating":"content",selected());return}
+    if(exactProject()){intent("whatsapp_contact","whatsapp",t.matches(".mnt-whatsapp-float")||t.closest(FB)?"floating":t.closest(MB)?"map":"content",selected());return}
   }
 }
 function bind(){if(window[bound])return;window[bound]=true;document.addEventListener("click",onClick,true);document.addEventListener("change",onChange,true);document.addEventListener("input",onInput,true)}
