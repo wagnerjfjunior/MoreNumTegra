@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {repairConsentMeasurementHtml} from './consent-measurement-repair.mjs';
 import {execFileSync} from 'node:child_process';
+import {applyWaBadgeDelta} from './wa-badge-delta-20261206.mjs';
 export const G01_RELEASE='da69974eb1a959401cad92406eff458a1e2649fd';
 const G01_PATHS=new Set([
  'src-greenn/preview/index.html',
@@ -22,7 +23,7 @@ export function assertG01ApprovedSnapshot(path,current){
  assert(isG01ApprovedPath(path),'Not an approved G01 path: '+path);
  const approved=execFileSync('git',['show',G01_RELEASE+':'+path],{encoding:'utf8'});
  const repair=/\/(?:aria-higienopolis|caminhos-da-lapa-elo-duo)\/index\.html$/.test(path);
- const expected=repair?repairConsentMeasurementHtml(approved,path):approved;
+ const expected=applyWaBadgeDelta(repair?repairConsentMeasurementHtml(approved,path):approved,path);
  const equal=value=>assert.equal(value,expected,path+': differs from exact approved G01 runtime snapshot and authorized measurement delta');
  if(repair)assert.throws(()=>equal(approved),/differs from exact approved G01/);
  equal(current);
