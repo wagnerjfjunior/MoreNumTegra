@@ -75,6 +75,7 @@ function onClick(e){
     if(t.closest(".mt-header"))intent("request_conditions","form","header_nav",selected());
     else if(t.closest(".mt-hero")||t.closest(".hero")||t.matches('[data-event="mnt_intent"]'))intent(exactProject()?"request_project_conditions":"request_conditions","form","hero",selected());
     else if(t.closest(".mt-negotiation"))intent("negotiate_scenario","form","negotiation",selected());
+    else if(t.closest(FB))intent(exactProject()?"request_project_conditions":"request_conditions","form","floating",selected());
     else intent(exactProject()?"request_project_conditions":"request_conditions","form","content",selected());
     return
   }
