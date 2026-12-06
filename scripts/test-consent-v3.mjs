@@ -7,11 +7,11 @@ const code=fs.readFileSync(base+"consent-v3.js","utf8");
 const key="mnt.consent.v3",ttl=365*86400000;
 const fixtureSavedAt=Date.now()-3600000;
 const original={version:3,analytics:true,marketing:true,savedAt:fixtureSavedAt,expiresAt:fixtureSavedAt+ttl};
-function env(p=null,hostname="www.moretegra.com.br",legacy=null,unavailable=false){
+function env(p=null,hostname="www.moretegra.com.br",legacy=null,unavailable=false,docExtra={}){
  const store=new Map();if(p!==null)store.set(key,typeof p==="string"?p:JSON.stringify(p));
  if(legacy!==null)store.set("mnt.consent.v2",legacy);
  const requests=[],listeners={},docListeners={};let reloads=0;
- const doc={readyState:"loading",cookie:"",head:{appendChild:s=>requests.push(s)},createElement:()=>({async:false,src:"",setAttribute(){}}),addEventListener:(n,cb)=>{docListeners[n]=cb;},dispatchEvent:e=>{docListeners[e.type]?.(e);}};
+ const doc={readyState:"loading",cookie:"",head:{appendChild:s=>requests.push(s)},createElement:()=>({async:false,src:"",setAttribute(){}}),addEventListener:(n,cb)=>{(docListeners[n]=docListeners[n]||[]).push(cb);},dispatchEvent:e=>{(docListeners[e.type]||[]).forEach(cb=>cb(e));},...docExtra};
  const win={dataLayer:[],location:{hostname,reload:()=>{reloads++;}},localStorage:{getItem:k=>{if(unavailable)throw new Error("blocked");return store.get(k)??null;},setItem:(k,v)=>{if(unavailable)throw new Error("blocked");store.set(k,v);}},addEventListener:(n,cb)=>{listeners[n]=cb;}};
  vm.runInNewContext(code,{window:win,document:doc,Event:class{constructor(type){this.type=type;}},Date});
  const cmds=()=>win.dataLayer.filter(x=>x[0]==="consent").map(x=>Array.from(x));
@@ -45,6 +45,17 @@ check("no PII in V3 dataLayer",()=>{const e=env();e.win.MNTConsent.save(true,tru
 check("preview does not load tags",()=>{const e=env(original,"morenumtegra.vercel.app");assert.equal(e.requests.length,0);assert.equal(e.win.MNTConsent.allowed("analytics"),false);});
 check("storage unavailable fails closed on reload",()=>{const e=env(null,"www.moretegra.com.br",null,true);assert.equal(e.requests.length,0);assert.equal(e.win.MNTConsent.get(),null);});
 const files=[];function scan(d){for(const entry of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,entry.name);if(entry.isDirectory())scan(p);else if(p.endsWith(".html"))files.push(p);}}scan("src-greenn");
+// Clarity mask parity with the GTM tag: every <form> carries data-clarity-mask before Clarity records.
+function formEnv(p,formsAtStart){
+ const log=[],forms=formsAtStart.map(()=>null).map(()=>({attrs:{},setAttribute(k,v){this.attrs[k]=v;log.push("mask");}}));
+ const docExtra={querySelectorAll:sel=>sel==="form"?forms:[],querySelector:()=>null,createElement:()=>({async:false,src:"",setAttribute(k){if(k==="data-mnt-clarity-partial")log.push("script");}})};
+ const e=env(p,"www.moretegra.com.br",null,false,docExtra);
+ return{e,forms,log,addForm(){const f={attrs:{},setAttribute(k,v){this.attrs[k]=v;log.push("mask");}};forms.push(f);return f;}};
+}
+check("analytics only masks every form before Clarity starts",()=>{const x=formEnv(null,[1,2]);x.e.win.MNTConsent.save(true,false);assert.equal(x.forms.length,2);for(const f of x.forms)assert.equal(f.attrs["data-clarity-mask"],"true");assert(x.log.indexOf("mask")>=0&&x.log.indexOf("mask")<x.log.indexOf("script"));});
+check("analytics only returning visitor masks forms parsed after head script",()=>{const x=formEnv({...original,analytics:true,marketing:false},[]);const f=x.addForm();x.e.doc.dispatchEvent({type:"DOMContentLoaded"});assert.equal(f.attrs["data-clarity-mask"],"true");});
+check("Clarity never starts twice when GTM or another loader already did",()=>{const x=formEnv(null,[1]);x.e.win.__mntClarityLoaded=true;x.e.win.MNTConsent.save(true,false);assert.equal(x.e.requests.filter(r=>r.src.includes("clarity.ms")).length,0);});
+check("reject and marketing only never mask or start Clarity",()=>{for(const [a,m] of [[false,false],[false,true]]){const x=formEnv(null,[1]);x.e.win.MNTConsent.save(a,m);assert.equal(x.log.filter(l=>l==="mask").length,0);assert.equal(x.e.requests.filter(r=>r.src.includes("clarity.ms")).length,0);}});
 const full=files.filter(p=>/<head\b[^>]*>[\s\S]*?<\/head>/i.test(fs.readFileSync(p,"utf8")));
 check("every full HTML carries singleton v3",()=>{assert.equal(full.length,157);for(const f of full){const h=fs.readFileSync(f,"utf8");assert.equal((h.match(/\/src-greenn\/preview\/consent-v3\.js\?v=20261125-final/g)||[]).length,1,f);}});
 check("no inline GTM/default/iframe",()=>{for(const f of full){const h=fs.readFileSync(f,"utf8");assert(!h.includes("googletagmanager.com/gtm.js"),f);assert(!h.includes("googletagmanager.com/ns.html"),f);assert(!/<script[^>]*>[^<]*gtm\.start/i.test(h),f);}});
