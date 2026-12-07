@@ -1,0 +1,7 @@
+# Registro de evidências — 07/12/2026
+- GTM-PGCR4R47_v14.json: 153438 bytes, SHA256 a5ff9f0b9992723689a2b8be1a49ec1d28887563ae87ac4db877caf76c5b094a. Export original privado; 15 tags, 14 triggers, 22 custom variables, 6 built-in variables, 4 templates. Export confirma configuração, não transmissão live.
+- Clarity_moretegra.com.br_Painel_12-07-2026 18 17.csv: SHA256 40089e7987170d377ef5b0f0f716ccd620788636762b4be39a85702e069aa04e; intervalo 08/11–07/12; valores brutos no plano. Bot categories sobrepostas; 12 right-click no CSV versus quick backs no painel. Não somar. 
+- Capturas 14.27.43/14.34.21: 0 dimensões/UPD e vínculos; 14.42.25 públicos; 15.24.51 export geral; 17.39.14/34/57 eventos principais, atribuição, criação customizada; 17.50.11–17.52.56 regras individuais e recentes; 17.57.23 relatório GA4; dashboard Clarity 18:17. Evidência visual fornecida pelo proprietário; nenhuma alteração administrativa nesta entrega.
+- Resumo gravações Clarity fornecido pelo usuário; não reproduzido independentemente; IDs no plano; não distribuir links de replays fora do ambiente autorizado.
+- Main resolvida novamente via GitHub em 07/12: d256128d23a487050987ac561615cf6194faa567. Cinco ponteiros lidos parcialmente (topos), não revisão integral de toda documentação nesta rodada. Vercel/PRs estados históricos recuperados na conversa; reverificar antes de mudança.
+- Não versionar exports brutos ou screenshots sem inspeção de privacidade/autorização; preservar hashes e inventário sanitizado. Não há evidência de acompanhamento contínuo ativo.
