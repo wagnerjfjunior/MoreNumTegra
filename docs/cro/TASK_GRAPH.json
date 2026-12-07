@@ -1,0 +1,171 @@
+{
+  "program": "MNT-CRO",
+  "revision": "0.1-proposed",
+  "date": "2026-12-07",
+  "base_sha": "d256128d23a487050987ac561615cf6194faa567",
+  "next_safe_action": "N1-01",
+  "authorization": "documentation proposal only; no merge/deploy/admin/spend",
+  "tasks": [
+    {
+      "id": "N1-01",
+      "title": "Reconciliar SFJM e PRs documentais",
+      "depends_on": [],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-01",
+      "title": "Inventário GTM V14 e GA4/Clarity",
+      "depends_on": [
+        "N1-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-02",
+      "title": "Dimensões comerciais e privacidade UPD",
+      "depends_on": [
+        "N2-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-03",
+      "title": "Higiene tráfego e baseline",
+      "depends_on": [
+        "N2-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-04",
+      "title": "CRM, duplicidade, WA e validadores",
+      "depends_on": [
+        "N2-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-05",
+      "title": "Diagnóstico P0 CTA/form e 48 dead clicks em leitura",
+      "depends_on": [
+        "N1-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N3-01",
+      "title": "Contrato transversal e piloto RESF",
+      "depends_on": [
+        "N2-02",
+        "N2-03",
+        "N2-04",
+        "N2-05"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N3-02",
+      "title": "Escala controlada por lote",
+      "depends_on": [
+        "N3-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N4-01",
+      "title": "Funis, saídas, públicos e coortes",
+      "depends_on": [
+        "N2-02",
+        "N2-03",
+        "N3-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N5-01",
+      "title": "Atribuição, Ads, CRM, custos e política econômica",
+      "depends_on": [
+        "N2-04",
+        "N4-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N5-02",
+      "title": "Gate PAID_READY e autorização piloto",
+      "depends_on": [
+        "N5-01",
+        "N3-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N6-01",
+      "title": "Painel privado e validação de fontes",
+      "depends_on": [
+        "N4-01",
+        "N5-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N7-01",
+      "title": "Alertas shadow e runbook",
+      "depends_on": [
+        "N6-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N7-02",
+      "title": "Operação proativa e otimização autorizada",
+      "depends_on": [
+        "N7-01",
+        "N5-02"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    }
+  ]
+}
