@@ -1,10 +1,10 @@
 {
   "program": "MNT-CRO",
-  "revision": "0.1-proposed",
+  "revision": "0.2-proposed",
   "date": "2026-12-07",
   "base_sha": "d256128d23a487050987ac561615cf6194faa567",
   "next_safe_action": "N1-01",
-  "authorization": "documentation proposal only; no merge/deploy/admin/spend",
+  "authorization": "PA approved B1/B2 remediation and transversal navigation on 09/12; no merge/deploy/admin/spend",
   "tasks": [
     {
       "id": "N1-01",
@@ -12,7 +12,10 @@
       "depends_on": [],
       "status": "PROPOSED",
       "owner": "unassigned",
-      "evidence": [],
+      "evidence": [
+        "Claude supplied review 09/12: #692 documentation APPROVED, comment 7540404096; #694 CHANGES_REQUESTED, comment 7540403839; independent review of new head pending",
+        "PR #683/#690 changed-path overlap confirmed; canonical pointers still 26/11; full reconciliation outstanding"
+      ],
       "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
     },
     {
@@ -23,7 +26,9 @@
       ],
       "status": "PROPOSED",
       "owner": "unassigned",
-      "evidence": [],
+      "evidence": [
+        "GTM V14 historical inventory and GA4 observations in MASTER_PLAN/EVIDENCE/AI_HANDOFF; tag36 mapping reported by Claude; live reconfirmation pending"
+      ],
       "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
     },
     {
@@ -34,7 +39,9 @@
       ],
       "status": "PROPOSED",
       "owner": "unassigned",
-      "evidence": [],
+      "evidence": [
+        "P0 six dimensions proposed, observed zero custom dimensions 07/12; UPD and l_ URL privacy unresolved; no admin authorization"
+      ],
       "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
     },
     {
@@ -56,7 +63,9 @@
       ],
       "status": "PROPOSED",
       "owner": "unassigned",
-      "evidence": [],
+      "evidence": [
+        "Claude supplied review: 241 WA links,225 tracked,16 silent unchanged vs main,0 duplicates; 56/56 simulated forms; live CRM/GA4 pending"
+      ],
       "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
     },
     {
@@ -81,7 +90,9 @@
       ],
       "status": "PROPOSED",
       "owner": "unassigned",
-      "evidence": [],
+      "evidence": [
+        "PR694 prior head CI7/7, browser16/16; PA approved B1/B2 remediation, updated head 2ab33374669ef015fe4a2b4af3b899facee64689; new CI/review pending; prerequisites not accepted"
+      ],
       "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
     },
     {
