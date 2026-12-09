@@ -43,13 +43,17 @@ function filter(r,dim,val,place){const map=dim==="status"?status:dim==="zone"?zo
 function onChange(e){const t=el(e.target),r=t?.closest(R)||root();if(!r)return;if(t.matches("[data-status-mobile]"))later(()=>filter(r,"status",t.value||"todos","status_mobile"));else if(t.matches("[data-zone-filter]"))later(()=>filter(r,"zone",t.value||"todas","zone_select"));else if(t.matches("[data-price-filter]"))later(()=>filter(r,"price",t.value||"todos","price_select"))}
 function onInput(e){const t=el(e.target);if(!t?.matches("[data-project-search]"))return;const r=t.closest(R);if(!r)return;refreshLocations(r);let s=searchState.get(t);if(!s){s={last:norm(t.defaultValue),timer:0};searchState.set(t,s)}const next=norm(t.value);clearTimeout(s.timer);s.timer=setTimeout(()=>{if(next===s.last)return;s.last=next;emit("mnt_catalog_search","consideration",{search_state:next?"active":"cleared",search_location:next?classify(next):N,result_count:count(r),placement:"catalog_search"})},600)}
 function intent(type,channel,place,c={}){later(()=>emit("mnt_intent","intent",{intent_type:type,contact_channel:channel,placement:place,...c}))}
-// Explicit event-scoped defaults prevent previous selection/context leaking into this family.
+// M2-03 additive S01 registry: keep these bounded source enums in sync with
+// docs/measurement/MNT_SECTION_CLICK_REGISTRY_V1.json (CI checks parity).
+const sectionEnums=Object.freeze({"section_target":["opportunities","how_to_choose","negotiation","top","faq","project","calculator","investment_catalog","blog","region","portfolio","commercial","gallery","floorplans"],"placement":["header_nav","hero","moment_selector","content","faq","floating","map"],"faq_item":["valores_finais","comparar_empreendimentos","negociar_condicao","site_institucional","other","not_applicable","price","floor_area","bedrooms","layout_comparison","construction_stage","location","amenities","complex","availability"],"component_type":["not_applicable","logo","navigation","area_selector","gallery","floorplan","siteplan","faq"]});
+// Defaults reset selection/context within this event family only.
 function section(name,place,faq=N,extra={}){
   if(!ok()||!window.MNTConsent?.allowed("analytics"))return false;
+  if(!sectionEnums.section_target.includes(name)||!sectionEnums.placement.includes(place)||!sectionEnums.faq_item.includes(faq)||!sectionEnums.component_type.includes(extra.component_type||N))return false;
   const c=location.pathname.startsWith("/empreendimentos/")?selected():context("");
   return emit("mnt_section_click","consideration",{section_target:name,faq_item:faq,placement:place,component_type:N,selected_area_m2:null,selected_unit:N,...c,...extra});
 }
-// These existing controls were inspected on Nova Vivere. Other templates remain unchanged.
+// Selectors and specific FAQ topics are Nova Vivere pilot-only; shared navigation and FAQ handling affect all core consumers.
 function pilotSelection(t){
   if(!pilot()||!t.matches("button"))return false;
   let target,component,attr,extra={};
@@ -72,6 +76,7 @@ function pilotSelection(t){
   later(()=>{if(t.isConnected&&t.getAttribute(attr)==="true")section(target,"content",N,{component_type:component,...extra,...c})});
   return true;
 }
+// Owner-approved transversal navigation classification. A click alone is not arrival.
 function internalNavigation(t){
   if(!t.matches("a[href]")||t.hasAttribute("download"))return false;
   let u;try{u=new URL(t.href,location.origin)}catch{return false}
