@@ -5,6 +5,19 @@ import {chromium} from 'playwright';
 
 const HOST='www.moretegra.com.br',origin='https://'+HOST;
 const root=process.cwd(),v=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+const registry=JSON.parse(fs.readFileSync('docs/measurement/MNT_SECTION_CLICK_REGISTRY_V1.json','utf8'));
+const core=fs.readFileSync('src-greenn/preview/measurement-core.js','utf8');
+const match=core.match(/const sectionEnums=Object\.freeze\((\{[^\n]+\})\);/);
+assert(match,'runtime enum registry exists');
+const actualEnums=JSON.parse(match[1]);
+for(const key of ['section_target','placement','faq_item','component_type']){
+  assert.deepEqual(actualEnums[key],registry[key],'registry parity '+key);
+  assert.equal(new Set(registry[key]).size,registry[key].length,'no duplicate '+key);
+  assert(!registry[key].includes('__unknown_cro_value__'),'unknown value not allowed');
+}
+assert.equal(registry.conversion,false);
+console.log('PASS S01 registry parity and negative vocabulary');
+
 const routes=new Map(v.rewrites.map(r=>[r.source,r.destination]));
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};
 const project='/empreendimentos/nova-vivere/',hub='/regioes/lapa/';
@@ -58,6 +71,11 @@ async function action(page,id,selector,expect,options={}){
   const after=await events(page,name);
   assert.equal(after.length,before+(expect===null?0:1),id+' event count');
   if(expect!==null)for(const [key,value] of Object.entries(expect))assert.equal(after.at(-1)[key],value,id+' '+key);
+  if(name==='mnt_section_click'&&expect!==null){
+    const e=after.at(-1);
+    assert.equal(e.funnel_stage,registry.funnel_stage,id+' consideration not conversion');
+    for(const key of ['section_target','placement','faq_item','component_type'])assert(registry[key].includes(e[key]),id+' governed '+key);
+  }
   passed++;console.log('PASS '+id);
 }
 try{
