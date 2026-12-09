@@ -40,7 +40,8 @@
       "status": "PROPOSED",
       "owner": "unassigned",
       "evidence": [
-        "P0 six dimensions proposed, observed zero custom dimensions 07/12; UPD and l_ URL privacy unresolved; no admin authorization"
+        "P0 six dimensions proposed, observed zero custom dimensions 07/12; UPD and l_ URL privacy unresolved; no admin authorization",
+        "09/12/2026 browser verified MoreNumTegra GA4 property 553742649: 6/6 generic P0 definitions, EVENT scope and exact parameters. Reference docs/cro/RESF_GA4_P0_DIMENSIONS.json. Reporting receipt, UPD and URL privacy still open; gate not complete."
       ],
       "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
     },
