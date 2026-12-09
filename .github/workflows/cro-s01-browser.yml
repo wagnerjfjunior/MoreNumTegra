@@ -1,0 +1,23 @@
+name: CRO-S01 browser pilot
+on:
+  pull_request:
+    paths:
+      - 'src-greenn/preview/measurement-core.js'
+      - 'qa/cro/s01-browser.mjs'
+      - '.github/workflows/cro-s01-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --check qa/cro/s01-browser.mjs
+      - run: node qa/cro/s01-browser.mjs
