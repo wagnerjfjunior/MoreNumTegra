@@ -22,14 +22,75 @@ function currentStatus(r){return r?.querySelector("[data-filter-status].is-activ
 function register(v){const n=ctl(v),s=slug(v);if(n&&s&&n!=="todas"&&!locations.has(n))locations.set(n,s)}
 function refreshLocations(r){r?.querySelectorAll(".mt-project-location").forEach(n=>String(n.textContent||"").split("·").map(x=>x.trim()).filter(Boolean).forEach(register))}
 function classify(v){const q=ctl(v);if(!q)return N;if(locations.has(q))return locations.get(q);const hits=new Set;for(const[k,s]of locations)if((` ${q} `).includes(` ${k} `)||(` ${k} `).includes(` ${q} `))hits.add(s);return hits.size===1?[...hits][0]:"other"}
-function faqItem(s){return faqMap[ctl(s?.textContent)]||"other"}
+// CRO-S01 candidate: controlled FAQ topics for the verified pilot, no raw text in events.
+const pilotFaq=Object.freeze({
+  "qual e o preco do nova vivere":"price",
+  "quais sao as metragens e plantas do nova vivere":"floor_area",
+  "quantos dormitorios e suites tem o nova vivere":"bedrooms",
+  "qual e a diferenca entre os apartamentos de 72 e 105 m":"layout_comparison",
+  "o nova vivere esta na planta ou em construcao":"construction_stage",
+  "onde fica o nova vivere caminhos da lapa":"location",
+  "quais sao os diferenciais do nova vivere":"amenities",
+  "o nova vivere faz parte do caminhos da lapa":"complex",
+  "como consultar disponibilidade e condicoes do nova vivere":"availability",
+  "como comparar o nova vivere com outros apartamentos tegra na lapa":"comparar_empreendimentos"
+});
+function pilot(){return pageMeta().page_identity==="nova_vivere_project"&&location.pathname.replace(/\/+$/,"")==="/empreendimentos/nova-vivere"}
+function faqItem(s){const k=ctl(s?.textContent);return (Object.hasOwn(faqMap,k)?faqMap[k]:null)||(pilot()&&Object.hasOwn(pilotFaq,k)?pilotFaq[k]:"other")}
 function pageView(){if(!ok()||!root()||window[pv]||!window.MNTConsent?.allowed("analytics"))return;window[pv]=true;emit("mnt_page_view","discovery",{placement:"document"})}
 function later(fn){setTimeout(fn,0)}
 function filter(r,dim,val,place){const map=dim==="status"?status:dim==="zone"?zone:price,canonical=map[val];if(canonical)emit("mnt_catalog_filter","consideration",{filter_dimension:dim,filter_value:canonical,result_count:count(r),placement:place})}
 function onChange(e){const t=el(e.target),r=t?.closest(R)||root();if(!r)return;if(t.matches("[data-status-mobile]"))later(()=>filter(r,"status",t.value||"todos","status_mobile"));else if(t.matches("[data-zone-filter]"))later(()=>filter(r,"zone",t.value||"todas","zone_select"));else if(t.matches("[data-price-filter]"))later(()=>filter(r,"price",t.value||"todos","price_select"))}
 function onInput(e){const t=el(e.target);if(!t?.matches("[data-project-search]"))return;const r=t.closest(R);if(!r)return;refreshLocations(r);let s=searchState.get(t);if(!s){s={last:norm(t.defaultValue),timer:0};searchState.set(t,s)}const next=norm(t.value);clearTimeout(s.timer);s.timer=setTimeout(()=>{if(next===s.last)return;s.last=next;emit("mnt_catalog_search","consideration",{search_state:next?"active":"cleared",search_location:next?classify(next):N,result_count:count(r),placement:"catalog_search"})},600)}
 function intent(type,channel,place,c={}){later(()=>emit("mnt_intent","intent",{intent_type:type,contact_channel:channel,placement:place,...c}))}
-function section(name,place,faq=N){later(()=>emit("mnt_section_click","consideration",{section_target:name,faq_item:faq,placement:place}))}
+// Explicit event-scoped defaults prevent previous selection/context leaking into this family.
+function section(name,place,faq=N,extra={}){
+  if(!ok()||!window.MNTConsent?.allowed("analytics"))return false;
+  const c=location.pathname.startsWith("/empreendimentos/")?selected():context("");
+  return emit("mnt_section_click","consideration",{section_target:name,faq_item:faq,placement:place,component_type:N,selected_area_m2:null,selected_unit:N,...c,...extra});
+}
+// These existing controls were inspected on Nova Vivere. Other templates remain unchanged.
+function pilotSelection(t){
+  if(!pilot()||!t.matches("button"))return false;
+  let target,component,attr,extra={};
+  if(t.closest("#valores")&&t.matches("[data-mnt-unit]")){
+    target="commercial";component="area_selector";attr="aria-pressed";
+    const areas={"701":72.82,"708":105},unit=t.dataset.mntUnit;
+    if(!Object.hasOwn(areas,unit))return true;
+    extra={selected_area_m2:areas[unit],selected_unit:unit};
+  }else if(t.closest("#residencias")&&t.matches("[data-plant-select]")){
+    target="floorplans";attr="aria-pressed";const v=t.dataset.plantSelect;
+    if(v==="implantacao")component="siteplan";
+    else if(v==="72"||v==="105"){component="floorplan";extra={selected_area_m2:Number(v)}}
+    else return true;
+  }else if(t.closest("#galeria [data-scene-nav]")&&t.matches('[role="tab"]')){
+    target="gallery";component="gallery";attr="aria-selected";
+  }else return false;
+  // Capture previous state and authorized context before page handlers run.
+  if(t.getAttribute(attr)!=="false"||!window.MNTConsent?.allowed("analytics"))return true;
+  const c=selected();
+  later(()=>{if(t.isConnected&&t.getAttribute(attr)==="true")section(target,"content",N,{component_type:component,...extra,...c})});
+  return true;
+}
+function internalNavigation(t){
+  if(!t.matches("a[href]")||t.hasAttribute("download"))return false;
+  let u;try{u=new URL(t.href,location.origin)}catch{return false}
+  if(u.origin!==location.origin||u.protocol!=="https:")return false;
+  const clean=p=>p.replace(/\/+$/,"")||"/",path=clean(u.pathname);
+  if(path===clean(location.pathname)||path==="/obrigado")return false;
+  let target;
+  if(path==="/")target="portfolio";
+  else if(/^\/empreendimentos\/[a-z0-9-]+$/.test(path))target="project";
+  else if(path==="/regioes"||path.startsWith("/regioes/")||path==="/rio-de-janeiro"||path.startsWith("/rio-de-janeiro/regioes/"))target="region";
+  else if(path==="/blog"||path.startsWith("/blog/"))target="blog";
+  else if(path==="/investimentos/calculadora-rentabilidade-imovel")target="calculator";
+  else if(path==="/investimentos/studios-e-salas-comerciais")target="investment_catalog";
+  else return false;
+  const header=!!t.closest("header,.mt-header"),logo=header&&path==="/"&&!!t.querySelector("img.logo,.mt-logo");
+  section(target,header?"header_nav":"content",N,{component_type:logo?"logo":"navigation"});
+  // A click is a navigation attempt, not evidence that the destination loaded.
+  return true;
+}
 function formPlacement(t){if(/^(aria_higienopolis_project|caminhos_da_lapa_elo_duo_project)$/.test(pageMeta().page_identity)&&t.dataset.projectIntent){return t.dataset.projectIntent==="floating-conditions"?"floating":t.dataset.projectIntent==="conditions"?"commercial_card":"content"}if(t.closest(FB))return"floating";if(t.closest(".mt-header"))return"header_nav";if(t.closest(".mt-hero")||t.closest(".hero")||t.matches('[data-event="mnt_intent"]'))return"hero";if(t.closest(".mt-negotiation"))return"negotiation";return"content"}
 function mappedFormIntent(t){
   const key=String(t.dataset.formIntent||"").trim();
@@ -59,7 +120,14 @@ function onClick(e){
   }
   const r=x.closest(R)||root();if(!r)return;
   const faq=x.closest(".mt-faq summary,#faq summary");
-  if(faq&&r.contains(faq)){if(faq.closest("details")?.open!==true)section("faq","faq",faqItem(faq));return}
+  if(faq&&r.contains(faq)){
+    const details=faq.closest("details");
+    if(details&&!details.open&&window.MNTConsent?.allowed("analytics")){
+      const topic=faqItem(faq),c=location.pathname.startsWith("/empreendimentos/")?selected():context("");
+      later(()=>{if(details.isConnected&&details.open)section("faq","faq",topic,{component_type:"faq",...c})});
+    }
+    return
+  }
   const t=x.closest("a,button");if(!t||!r.contains(t))return;
   const card=t.closest("[data-interest]");
   if(card){intent("project_interest","form","catalog_card",context(card.dataset.interest));return}
@@ -69,6 +137,7 @@ function onClick(e){
   const ms=t.closest("[data-set-status]");if(ms){const n=ms.dataset.setStatus||"todos";if(n!==currentStatus(r))later(()=>filter(r,"status",n,"moment_selector"));return}
   if(t.closest("[data-focus-price]")){section("opportunities","moment_selector");return}
   if(t.closest("[data-change-interest]")){section("opportunities","content");return}
+  if(pilotSelection(t))return;
   const href=t.getAttribute("href")||"";
   if(href==="#formulario"){
     if(mappedFormIntent(t))return;
@@ -85,6 +154,7 @@ function onClick(e){
     if(t.closest(".mt-negotiation,#visita")){intent("schedule_visit","whatsapp",pageMeta().page_identity==="aria_higienopolis_project"?"content":"negotiation",selected());return}
     if(exactProject()){intent("whatsapp_contact","whatsapp",t.matches(".mnt-whatsapp-float")||t.closest(FB)?"floating":t.closest(MB)?"map":"content",selected());return}
   }
+  internalNavigation(t);
 }
 function bind(){if(window[bound])return;window[bound]=true;document.addEventListener("click",onClick,true);document.addEventListener("change",onChange,true);document.addEventListener("input",onInput,true)}
 function prime(){const r=root();if(!r)return false;refreshLocations(r);pageView();return true}
