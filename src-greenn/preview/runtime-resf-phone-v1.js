@@ -84,18 +84,6 @@
     return `(${value.slice(0, 2)}) ${value.slice(2, 7)}-${value.slice(7)}`;
   }
 
-  function safeProviderQuery(rawQuery) {
-    if (!rawQuery || typeof rawQuery !== "string") return "";
-    const source = new URLSearchParams(rawQuery.startsWith("?") ? rawQuery.slice(1) : rawQuery);
-    const safe = new URLSearchParams();
-    ["l_", "p_id"].forEach((key) => {
-      const value = source.get(key);
-      if (value && /^\d+$/.test(value)) safe.set(key, value);
-    });
-    const serialized = safe.toString();
-    return serialized ? `?${serialized}` : "";
-  }
-
   function setPendingLead(form) {
     try {
       const marker = {
@@ -639,12 +627,10 @@
       try {
         const response = await fetch(FORM_ENDPOINT, {method:"POST",body:payload,mode:"cors",credentials:"omit",signal:controller.signal});
         if (!response.ok) throw new Error(`Green Form respondeu HTTP ${response.status}`);
-        let body = {};
-        try { body = await response.json(); } catch { body = {}; }
         setPendingLead(form);
         showMessage(status, "Solicitação recebida. Redirecionando...");
-        const query = safeProviderQuery(body?.query_params || "");
-        window.location.assign(`/obrigado/${query}`);
+        // S04-C: identificadores do provedor (l_, p_id) nunca entram na URL de agradecimento.
+        window.location.assign("/obrigado/");
       } catch (cause) {
         const timedOut = cause?.name === "AbortError";
         showMessage(error, timedOut ? "O envio demorou além do esperado. Tente novamente." : "Não foi possível enviar agora. Verifique sua conexão e tente novamente.");
