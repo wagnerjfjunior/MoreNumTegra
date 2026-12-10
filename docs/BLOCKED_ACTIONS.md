@@ -1,3 +1,15 @@
+## 06/12/2026 — Bloqueios vigentes (consentimento, mapa, mídia)
+
+- **Merge, deploy, publicação e gasto em mídia:** só com ordem explícita do Wagner. A autorização de 06/12 para o PR #689 não se estende a nenhum outro PR.
+- **Mapa do Google:** decisão do Wagner (05/12) é manter. Não reabrir carregamento condicionado a consentimento, troca por OSM nem pino de endereço exato sem pedido novo. A página do Bem Moema continua snapshot exato do G01 (`scripts/lib/resf-g01-approved-snapshot.mjs`): qualquer edição exige exceção exata com teste negativo e autorização específica.
+- **GTM:** o Claude não publica nem edita o GTM; só o Wagner. Antes de nova edição, "Update Workspace". Ponto de retorno: versão 13.
+- **Consentimento:** não alterar `consent-v3.js` nem a query `?v=20261125-final` (travada por `scripts/test-consent-v3.mjs` nas 157 páginas) sem PR própria e autorização.
+- **Google Ads M6-07 e M6-08:** continuam diferidos pela trava de mídia paga. Não criar conversão nem campanha antes de nova decisão registrada (teto R$ 1.000 x R$ 840 a reconciliar).
+- **Testes:** o Wagner encerrou os testes de consentimento em 06/12. Não declarar verificado o que ficou na lista de não testados em `docs/NEXT_SAFE_ACTION.md`.
+- **Branches remotas sem uso, não apagadas:** `feat/bem-moema-mapa-osm-20261205`, `fix/bem-moema-volta-google-20261205`, `feat/mapa-osm-24-paginas-20261205`. Apagar só com ordem do Wagner.
+
+---
+
 ## 26/11/2026 — RESF G01 INDEX_SUBMISSION_COMPLETE / G02 PREPARED
 
 Runtime #661 `da69974eb1a959401cad92406eff458a1e2649fd`, Vercel Production READY dpl_835EpVEGLGRV4J3ZNVG62RAF7p1u. G01 Google 10/10 solicitações USER_REPORTED, IndexNow 10/10 submitted (processamento não confirmado); QA residual aberto. Baseline comercial Ampère 5/6 por uma unidade, consulta Órbita/ODE 4/4, hub Home 3/3, RJ específico. Telefone #659: 28 países + OTHER, Brasil primeiro, OTHER segundo; substitui a proposta histórica de catálogo completo/Brasil-only. Form46 SP, Form47 RJ. Inventário atual 92 URLs distintas, G02 dez propostas sem sobreposição. Ler [recibo e plano](/docs/sfjm/MNT_RESF_G01_CLOSE_G02_PLAN_2026-11-26.md). Próxima ação segura: auditoria prévia G02 e autorização específica de implementação; retestes G01 independentes. Sem alteração runtime, de validadores, CRM, consentimento, infra, mídia ou oferta nesta consolidação. Restrições das demais frentes permanecem vigentes. Os blocos abaixo são históricos quanto ao estado RESF G01/G02.
