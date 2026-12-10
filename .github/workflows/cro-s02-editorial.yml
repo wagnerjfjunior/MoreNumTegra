@@ -1,0 +1,42 @@
+name: CRO-S02 editorial pilot
+on:
+  pull_request:
+    paths:
+      - 'src-greenn/blog/measurement-editorial.js'
+      - 'qa/cro/s02-editorial.mjs'
+      - 'qa/cro/s02-browser.mjs'
+      - '.github/workflows/cro-s02-editorial.yml'
+permissions:
+  contents: read
+jobs:
+  editorial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src-greenn/blog/measurement-editorial.js
+      - run: node qa/cro/s02-editorial.mjs
+  integrated-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2ab33374669ef015fe4a2b4af3b899facee64689
+          path: .s01
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --check qa/cro/s02-browser.mjs
+      - run: node qa/cro/s02-browser.mjs
+        env:
+          S01_CORE: .s01/src-greenn/preview/measurement-core.js
