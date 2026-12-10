@@ -1,0 +1,88 @@
+{
+  "schema": "mnt.section_click",
+  "event_version": 1,
+  "revision": "1.1-candidate",
+  "status": "OWNER_SCOPE_APPROVED_REVIEW_REQUIRED",
+  "source_event": "mnt_section_click",
+  "funnel_stage": "consideration",
+  "conversion": false,
+  "section_target": [
+    "opportunities",
+    "how_to_choose",
+    "negotiation",
+    "top",
+    "faq",
+    "project",
+    "calculator",
+    "investment_catalog",
+    "blog",
+    "region",
+    "portfolio",
+    "commercial",
+    "gallery",
+    "floorplans"
+  ],
+  "placement": [
+    "header_nav",
+    "hero",
+    "moment_selector",
+    "content",
+    "faq",
+    "floating",
+    "map"
+  ],
+  "faq_item": [
+    "valores_finais",
+    "comparar_empreendimentos",
+    "negociar_condicao",
+    "site_institucional",
+    "other",
+    "not_applicable",
+    "price",
+    "floor_area",
+    "bedrooms",
+    "layout_comparison",
+    "construction_stage",
+    "location",
+    "amenities",
+    "complex",
+    "availability"
+  ],
+  "component_type": [
+    "not_applicable",
+    "logo",
+    "navigation",
+    "area_selector",
+    "gallery",
+    "floorplan",
+    "siteplan",
+    "faq"
+  ],
+  "selected_area_m2": {
+    "type": "number_or_null",
+    "scope": "controlled product metadata; commercial unit or floorplan only"
+  },
+  "selected_unit": {
+    "type": "string",
+    "scope": "commercial inventory unit or not_applicable; never CRM identity"
+  },
+  "scope": {
+    "navigation": "all 55 observed core consumers; population measured by Claude at prior head, not hardcoded runtime count",
+    "faq": "existing core FAQ recognition remains transversal; new specific topics only Nova Vivere",
+    "selectors": "Nova Vivere only",
+    "editorial": "existing vocabulary preserved; no runtime mutation"
+  },
+  "destination": {
+    "gtm_tag_36": "existing section_target, placement, faq_item forwarding reported by Claude; live verify",
+    "component_type": "source only until authorized mapping",
+    "selected_area_m2": "source only until authorized mapping",
+    "selected_unit": "source only; no GA4 custom dimension in S01"
+  },
+  "rules": [
+    "one event per semantic action; existing intent and filter take precedence",
+    "navigation click is attempt, destination page view establishes observed progression",
+    "same normalized path, hash and query changes are not interpage navigation",
+    "no raw href, visitor data, lead ID or query in semantic payload",
+    "no automatic conversion or audience expansion"
+  ]
+}
