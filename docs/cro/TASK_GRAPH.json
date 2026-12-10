@@ -1,10 +1,10 @@
 {
   "program": "MNT-CRO",
-  "revision": "0.2-proposed",
+  "revision": "0.3-bounded-promotion",
   "date": "2026-12-07",
   "base_sha": "d256128d23a487050987ac561615cf6194faa567",
-  "next_safe_action": "N1-01",
-  "authorization": "PA approved B1/B2 remediation and transversal navigation on 09/12; no merge/deploy/admin/spend",
+  "next_safe_action": "N3-01",
+  "authorization": "Wagner explicit conditional measurement package authorization 2026-12-10; no spend/CRM/future integrations",
   "tasks": [
     {
       "id": "N1-01",
@@ -179,5 +179,13 @@
       "evidence": [],
       "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
     }
-  ]
+  ],
+  "measurement_promotion_gate": {
+    "scope": "S01/S02 and existing GTM delta only",
+    "N1_01": "RECONCILED_POINTERS_PREPARED",
+    "N2_01": "BOUNDED_INVENTORY_ACCEPTED",
+    "N2_02": "BOUNDED_DIMENSION_PRIVACY_ACCEPTED",
+    "paid_ready": "BLOCKED",
+    "remaining": "General tasks retain original statuses until independently closed; transport/cache/provider receipt pending."
+  }
 }
