@@ -1,0 +1,191 @@
+{
+  "program": "MNT-CRO",
+  "revision": "0.3-bounded-promotion",
+  "date": "2026-12-07",
+  "base_sha": "d256128d23a487050987ac561615cf6194faa567",
+  "next_safe_action": "N3-01",
+  "authorization": "Wagner explicit conditional measurement package authorization 2026-12-10; no spend/CRM/future integrations",
+  "tasks": [
+    {
+      "id": "N1-01",
+      "title": "Reconciliar SFJM e PRs documentais",
+      "depends_on": [],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [
+        "Claude supplied review 09/12: #692 documentation APPROVED, comment 7540404096; #694 CHANGES_REQUESTED, comment 7540403839; independent review of new head pending",
+        "PR #683/#690 changed-path overlap confirmed; canonical pointers still 26/11; full reconciliation outstanding"
+      ],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-01",
+      "title": "Inventário GTM V14 e GA4/Clarity",
+      "depends_on": [
+        "N1-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [
+        "GTM V14 historical inventory and GA4 observations in MASTER_PLAN/EVIDENCE/AI_HANDOFF; tag36 mapping reported by Claude; live reconfirmation pending"
+      ],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-02",
+      "title": "Dimensões comerciais e privacidade UPD",
+      "depends_on": [
+        "N2-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [
+        "P0 six dimensions proposed, observed zero custom dimensions 07/12; UPD and l_ URL privacy unresolved; no admin authorization",
+        "09/12/2026 browser verified MoreNumTegra GA4 property 553742649: 6/6 generic P0 definitions, EVENT scope and exact parameters. Reference docs/cro/RESF_GA4_P0_DIMENSIONS.json. Reporting receipt, UPD and URL privacy still open; gate not complete."
+      ],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-03",
+      "title": "Higiene tráfego e baseline",
+      "depends_on": [
+        "N2-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-04",
+      "title": "CRM, duplicidade, WA e validadores",
+      "depends_on": [
+        "N2-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [
+        "Claude supplied review: 241 WA links,225 tracked,16 silent unchanged vs main,0 duplicates; 56/56 simulated forms; live CRM/GA4 pending"
+      ],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N2-05",
+      "title": "Diagnóstico P0 CTA/form e 48 dead clicks em leitura",
+      "depends_on": [
+        "N1-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N3-01",
+      "title": "Contrato transversal e piloto RESF",
+      "depends_on": [
+        "N2-02",
+        "N2-03",
+        "N2-04",
+        "N2-05"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [
+        "PR694 prior head CI7/7, browser16/16; PA approved B1/B2 remediation, updated head 2ab33374669ef015fe4a2b4af3b899facee64689; new CI/review pending; prerequisites not accepted"
+      ],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N3-02",
+      "title": "Escala controlada por lote",
+      "depends_on": [
+        "N3-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N4-01",
+      "title": "Funis, saídas, públicos e coortes",
+      "depends_on": [
+        "N2-02",
+        "N2-03",
+        "N3-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N5-01",
+      "title": "Atribuição, Ads, CRM, custos e política econômica",
+      "depends_on": [
+        "N2-04",
+        "N4-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N5-02",
+      "title": "Gate PAID_READY e autorização piloto",
+      "depends_on": [
+        "N5-01",
+        "N3-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N6-01",
+      "title": "Painel privado e validação de fontes",
+      "depends_on": [
+        "N4-01",
+        "N5-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N7-01",
+      "title": "Alertas shadow e runbook",
+      "depends_on": [
+        "N6-01"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    },
+    {
+      "id": "N7-02",
+      "title": "Operação proativa e otimização autorizada",
+      "depends_on": [
+        "N7-01",
+        "N5-02"
+      ],
+      "status": "PROPOSED",
+      "owner": "unassigned",
+      "evidence": [],
+      "gate": "See MASTER_PLAN.md; explicit scope and acceptance required"
+    }
+  ],
+  "measurement_promotion_gate": {
+    "scope": "S01/S02 and existing GTM delta only",
+    "N1_01": "RECONCILED_POINTERS_PREPARED",
+    "N2_01": "BOUNDED_INVENTORY_ACCEPTED",
+    "N2_02": "BOUNDED_DIMENSION_PRIVACY_ACCEPTED",
+    "paid_ready": "BLOCKED",
+    "remaining": "General tasks retain original statuses until independently closed; transport/cache/provider receipt pending."
+  }
+}

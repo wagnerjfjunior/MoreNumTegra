@@ -1,0 +1,62 @@
+{
+  "schema": "resf.measurement.ga4.custom_dimensions",
+  "version": 1,
+  "status": "consumer_reference_candidate",
+  "scope": "EVENT",
+  "priority": "P0",
+  "dimensions": [
+    {
+      "displayName": "Posicionamento",
+      "parameterName": "placement",
+      "description": "Identifica a posição do elemento de interação na página, permitindo avaliar o desempenho de botões, menus, mapas, cards e CTAs.",
+      "scope": "EVENT"
+    },
+    {
+      "displayName": "Tipo de intenção",
+      "parameterName": "intent_type",
+      "description": "Classifica a intenção comercial do usuário, como solicitar condições, negociar valores, simular pagamento, agendar visita ou iniciar contato.",
+      "scope": "EVENT"
+    },
+    {
+      "displayName": "Canal de contato",
+      "parameterName": "contact_channel",
+      "description": "Identifica o canal de contato escolhido pelo usuário, como formulário, WhatsApp ou telefone, sem caracterizar automaticamente uma conversão.",
+      "scope": "EVENT"
+    },
+    {
+      "displayName": "Empreendimento",
+      "parameterName": "project_name",
+      "description": "Identifica o empreendimento imobiliário associado à interação do usuário, permitindo análises de comportamento, interesse e conversão por projeto.",
+      "scope": "EVENT"
+    },
+    {
+      "displayName": "Oferta",
+      "parameterName": "offer_name",
+      "description": "Identifica a oferta comercial específica associada à interação, diferenciando produtos, metragens e configurações comerciais.",
+      "scope": "EVENT"
+    },
+    {
+      "displayName": "Etapa do funil",
+      "parameterName": "funnel_stage",
+      "description": "Identifica a etapa do funil associada ao evento: descoberta, consideração, intenção comercial ou geração de lead validado.",
+      "scope": "EVENT"
+    }
+  ],
+  "rules": [
+    "generic names; never prefix display names with consumer acronym",
+    "parameters stable across sites",
+    "provision once per GA4 property; inspect existing definitions before creating",
+    "preserve legacy consumer event names and GTM mappings",
+    "no personal data, raw free text or lead identifiers",
+    "registration is not evidence of destination receipt",
+    "provider RESF promotion requires separate review"
+  ],
+  "consumerEvidence": {
+    "consumer": "MoreNumTegra",
+    "propertyId": "553742649",
+    "date": "2026-12-09",
+    "status": "6/6 browser verified",
+    "descriptionNote": "Oferta displayed truncated; reference description shortened; no admin edit performed",
+    "reportingStatus": "NOT_VERIFIED"
+  }
+}
