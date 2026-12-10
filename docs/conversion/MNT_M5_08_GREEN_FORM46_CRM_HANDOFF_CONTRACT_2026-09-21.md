@@ -142,7 +142,7 @@ Controlled project/offer business metadata may be sent to Measurement under the 
 
 An HTTP-successful Form 46 response is the current browser acceptance signal.
 
-Green may return `query_params` such as `l_` and `p_id`; they are sanitized for same-host thank-you navigation and are not treated as project identity, lead identity or proof of seller assignment.
+Green may return `query_params` such as `l_` and `p_id`; since S04-C the client ignores them and always navigates to the clean same-host `/obrigado/`. They are not treated as project identity, lead identity or proof of seller assignment.
 
 No backend-authenticated provider receipt is claimed in V1.
 

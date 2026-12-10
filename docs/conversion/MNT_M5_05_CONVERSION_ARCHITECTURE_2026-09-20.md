@@ -171,14 +171,9 @@ The thank-you page remains `noindex,nofollow`.
 
 ## 8. Provider-query handling
 
-The current Form 46 client may receive provider `query_params`. Only these keys are allowed to reach the thank-you URL:
+The Greenn response may carry provider `query_params` (`l_`, `p_id`). Since S04-C the client does not read or forward them: no provider key reaches the thank-you URL, which is always the clean `/obrigado/`. This keeps provider identifiers out of the URL, analytics hits (GA4, Google `/measurement/conversion`) and session replay.
 
-```text
-l_
-p_id
-```
-
-Values must be numeric.
+Superseded behavior (until S04-C): `l_` and `p_id` with numeric values were allowlisted into the thank-you URL.
 
 Provider query parameters are **not** the Vercel lead-validity mechanism. The Vercel primary guard is the fresh marker written only after an HTTP-successful project-owned Form 46 POST.
 
