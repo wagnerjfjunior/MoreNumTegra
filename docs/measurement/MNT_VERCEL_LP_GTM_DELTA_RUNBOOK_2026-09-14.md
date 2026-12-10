@@ -63,7 +63,7 @@ CE - mnt_lead_success
 The Green Form 46 redirect contract is:
 
 ```text
-https://moretegra.com.br/obrigado + query_params
+https://moretegra.com.br/obrigado/   (S04-C: no provider query_params; historical contract was `/obrigado + query_params`)
 ```
 
 Observed successful runtime examples include:
