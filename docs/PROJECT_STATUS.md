@@ -1,3 +1,9 @@
+## 10/12/2026 — Checkpoint multidomínio CRO / 7 dimensões GA4
+
+Leia [checkpoint SFJM](/docs/sfjm/MNT_JDP_RESF_CRO_CHECKPOINT_2026-12-10.md) antes dos blocos históricos. MNT main observado `87abf9e45e6e58f2552c02aa4310f606d6dc2f80`, Vercel READY `dpl_2rTA9eX1VTP7udYrg1tqQgkq8AkH`; #694/#695/#696 MERGED, GTM V15 Live (recibo anterior), 7/7 dimensões GA4 verificadas. Próxima ação MNT: QA transporte V15 puro e exploração CRO-06; não repetir promoções. JDP main `9881124e4e7e7b10dce065b1ef70b33a71f8f9bf`, Vercel READY; 7/7 dimensões e proteção GA4 verificados; workspace6 62 mudanças, V4 Live, NÃO Submit. Claude runtime JDP + onboarding consumidor; ChatGPT QA/GA4/CRO. Sem merge/deploy JDP, CRM, mídia, indexação ou promoção RESF provider sem autorização específica. Retenção 14/14 meses ambos; toggle não confirmado. Resíduos e critérios no checkpoint. Estados anteriores históricos quanto a esta slice; demais bloqueios preservados.
+
+---
+
 ## 10/12/2026 — MNT-CRO: promoção delimitada autorizada / S04-C publicado
 
 Main observada `3db88f6456c31e44252a3e83bfda831806ded1c2`, Vercel READY `dpl_FrMbJxDYjzNqkmRCoQrM94J3euEM`, PR #696 MERGED, CI 11/11. S04-C redireciona /obrigado/ limpo, Form46/47 e marcador preservados; Claude 64/64 Chromium, transporte interceptado sem l_/p_id; cache HTTP pós-produção e recepção dos fornecedores ainda não certificados. [Recibo #696](https://github.com/wagnerjfjunior/MoreNumTegra/pull/696#issuecomment-7591915377).
