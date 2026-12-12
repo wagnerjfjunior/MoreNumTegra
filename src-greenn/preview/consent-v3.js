@@ -3,12 +3,16 @@
 "use strict";
 if(w.MNTConsent)return;
 var KEY="mnt.consent.v3",HOST="www.moretegra.com.br",DAYS=365,TTL=DAYS*86400000;
-var GTM="GTM-PGCR4R47",CLARITY="yyop6wf72m",live=w.location.hostname===HOST;
+var GTM="GTM-PGCR4R47",CLARITY="yyop6wf72m",GA="G-57M2XR0CY2",live=w.location.hostname===HOST;
+var REV_KEY=KEY+".revoked";
 var state=null,gtmStarted=false,clarityStarted=false,ui=null,manage=null,opened=false;
 var zero={analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"};
 w.dataLayer=w.dataLayer||[];
 function gtag(){w.dataLayer.push(arguments);}
 function flags(p){return{analytics_storage:p&&p.analytics?"granted":"denied",ad_storage:p&&p.marketing?"granted":"denied",ad_user_data:p&&p.marketing?"granted":"denied",ad_personalization:p&&p.marketing?"granted":"denied"};}
+// Suppress GA4 before consent default and before any revocation cleanup. Vendor transport still requires real QA.
+function gate(p){w["ga-disable-"+GA]=!(live&&p&&p.analytics===true);}
+gate(null);
 gtag("consent","default",zero);
 w.dataLayer.push({event:"default_consent",analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
 function parse(raw){
@@ -17,18 +21,30 @@ function parse(raw){
  return{version:3,analytics:p.analytics,marketing:p.marketing,savedAt:p.savedAt,expiresAt:p.expiresAt};
  }catch(e){return null;}
 }
-function read(){try{return parse(w.localStorage.getItem(KEY));}catch(e){return null;}}
+function peek(){try{return{rec:parse(w.localStorage.getItem(KEY))};}catch(e){return null;}}
+function tomb(){try{var t=JSON.parse(w.sessionStorage.getItem(REV_KEY));return t&&Number.isSafeInteger(t.at)&&typeof t.analytics==="boolean"&&typeof t.marketing==="boolean"?t:null;}catch(e){return null;}}
+function grants(r,p){return !!r&&((r.analytics&&!p.analytics)||(r.marketing&&!p.marketing));}
+function read(){var v=peek(),r=v&&v.rec,t=r&&tomb();if(t&&r.savedAt<=t.at)r={version:3,analytics:r.analytics&&t.analytics,marketing:r.marketing&&t.marketing,savedAt:r.savedAt,expiresAt:r.expiresAt};return r||null;}
+function restrictReload(p,now){
+ var v=peek();if(v&&!grants(v.rec,p))return true;
+ try{w.sessionStorage.setItem(REV_KEY,JSON.stringify({at:now,analytics:p.analytics,marketing:p.marketing}));}catch(e){}
+ var t=tomb();return !!t&&t.at===now&&t.analytics===p.analytics&&t.marketing===p.marketing;
+}
 function allowed(kind){return !!(live&&state&&state[kind]===true);}
 function cleanupCookies(){
  try{
  var names=d.cookie.split(";").map(function(x){return x.split("=")[0].trim();}).filter(function(k){return /^(?:_ga(?:_|$)|_gid$|_gat(?:_|$)|_gcl_|_clck$|_clsk$|_fbp$|_fbc$)/.test(k);});
- var parts=w.location.hostname.split("."),domains=["",w.location.hostname,"."+w.location.hostname];
- if(parts.length>2)domains.push("."+parts.slice(-2).join("."));
+ // This manager is restricted to the known canonical host; never target the public suffix .com.br.
+ var domains=["",HOST,"."+HOST,".moretegra.com.br"];
  names.forEach(function(name){domains.forEach(function(domain){
  var suf=domain?"; domain="+domain:"";
  d.cookie=name+"=; Max-Age=0; path=/; SameSite=Lax"+suf;
  });});
  }catch(e){}
+ // Each getter and enumeration is isolated. Never remove lead markers or consent state.
+ ["localStorage","sessionStorage"].forEach(function(name){
+  try{var storage=w[name],drop=[];for(var i=0;i<storage.length;i++){var k=storage.key(i);if(k&&/^(?:_ga|_gcl|_clck|_clsk|clarity)/i.test(k))drop.push(k);}drop.forEach(function(k){storage.removeItem(k);});}catch(e){}
+ });
 }
 function clarityConsent(p){
  if(typeof w.clarity!=="function")return;
@@ -65,7 +81,7 @@ function loadGTM(){
  w.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});
  var j=d.createElement("script");j.async=true;j.src="https://www.googletagmanager.com/gtm.js?id="+GTM;
  j.setAttribute("data-mnt-gtm-v3","");
- j.onload=function(){if(state)gtag("consent","update",flags(state));clarityConsent(state);};
+ j.onload=function(){gate(state);if(state)gtag("consent","update",flags(state));clarityConsent(state);};
  d.head.appendChild(j);
 }
 function same(a,b){return !!a===!!b&&(!a||a.analytics===b.analytics&&a.marketing===b.marketing);}
@@ -79,6 +95,7 @@ function announce(p){
 function apply(p,notify){
  var previous=state;
  state=p;
+ gate(p);
  if(!live)return;
  gtag("consent","update",flags(p));
  if(p&&(p.analytics||p.marketing))loadGTM();
@@ -105,22 +122,26 @@ function reopen(){
 function save(analytics,marketing){
  if(!live)return false;
  var prior=state,now=Date.now(),p={version:3,analytics:analytics===true,marketing:marketing===true,savedAt:now,expiresAt:now+TTL};
- var persisted=false;
+ var revoked=!!prior&&((prior.analytics&&!p.analytics)||(prior.marketing&&!p.marketing));
+ // Disable before persistence or cleanup; a loaded vendor script cannot be unloaded.
+ gate(p);
+ var persisted=false,safeReload=true;
  try{w.localStorage.setItem(KEY,JSON.stringify(p));persisted=true;}catch(e){}
- // Revoke first; never send queued analytics events after consent is withdrawn.
- if(prior&&((prior.analytics&&!p.analytics)||(prior.marketing&&!p.marketing)))cleanupCookies();
+ if(persisted){try{w.sessionStorage.removeItem(REV_KEY);}catch(e){}}
+ else if(revoked){
+  try{w.localStorage.removeItem(KEY);}catch(e){}
+  safeReload=restrictReload(p,now);
+ }
+ // Revoke in memory and send the denied update before touching cookies/storage.
  apply(p,!same(prior,p));
+ if(revoked)cleanupCookies();
  opened=false;refreshUI();
- if(manage)manage.focus({preventScroll:true});
+ if(manage&&!manage.hidden)manage.focus({preventScroll:true});
  if(!persisted&&ui){
   var note=ui.querySelector("[data-mnt-storage-warning]");
   if(note){note.hidden=false;ui.hidden=false;opened=true;if(manage)manage.hidden=true;}
  }
- if(prior&&((prior.analytics&&!p.analytics)||(prior.marketing&&!p.marketing))){
-  // A loaded third-party script cannot be safely unloaded. Persist revocation then
-  // reload so the Basic Consent Mode gate prevents its subsequent execution.
-  w.location.reload();
- }
+ if(revoked&&safeReload)w.location.reload();
  return true;
 }
 function mount(){
@@ -153,11 +174,16 @@ w.MNTConsent=Object.freeze({get:function(){return state?Object.assign({},state):
 if(live)apply(read(),false);
 if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 w.addEventListener("storage",function(e){
- if(!live||e.key!==KEY)return;
- var p=read(),previous=state;
+ if(!live||(e.key!==null&&e.key!==KEY))return;
+ // Storage clear also revokes. Read errors are not proof that an old grant is gone.
+ var v=peek(),p=v?read():null,previous=state;
  if(same(previous,p))return;
- if(previous&&((previous.analytics&&!p?.analytics)||(previous.marketing&&!p?.marketing)))cleanupCookies();
- apply(p,true);opened=false;refreshUI();
- if(previous&&((previous.analytics&&!p?.analytics)||(previous.marketing&&!p?.marketing)))w.location.reload();
+ var revoked=!!previous&&((previous.analytics&&!(p&&p.analytics))||(previous.marketing&&!(p&&p.marketing)));
+ gate(p);
+ var safeReload=!revoked||restrictReload(p||{analytics:false,marketing:false},Date.now());
+ apply(p,true);
+ if(revoked)cleanupCookies();
+ opened=false;refreshUI();
+ if(revoked&&safeReload)w.location.reload();
 });
 })(window,document);
