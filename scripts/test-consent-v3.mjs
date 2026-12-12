@@ -44,6 +44,56 @@ check("WebMCP taxonomy preserved",()=>{const s=fs.readFileSync(base+"agentic-web
 check("no PII in V3 dataLayer",()=>{const e=env();e.win.MNTConsent.save(true,true);assert(!JSON.stringify(e.win.dataLayer).match(/@|telefone|email|nome:/i));});
 check("preview does not load tags",()=>{const e=env(original,"morenumtegra.vercel.app");assert.equal(e.requests.length,0);assert.equal(e.win.MNTConsent.allowed("analytics"),false);});
 check("storage unavailable fails closed on reload",()=>{const e=env(null,"www.moretegra.com.br",null,true);assert.equal(e.requests.length,0);assert.equal(e.win.MNTConsent.get(),null);});
+
+const GA_DISABLE="ga-disable-G-57M2XR0CY2";
+const REV_KEY=key+".revoked";
+function storageFor(map){
+ return {get length(){return map.size;},key:i=>[...map.keys()][i]??null,getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+}
+check("GA4 gate denied by default, marketing-only and preview",()=>{
+ for(const e of [env(),env({...original,analytics:false,marketing:true}),env(original,"morenumtegra.vercel.app")])assert.equal(e.win[GA_DISABLE],true);
+ const e=env(original);assert.equal(e.win[GA_DISABLE],false);e.win.MNTConsent.save(true,false);assert.equal(e.win[GA_DISABLE],false);
+});
+check("revocation gates before cookie cleanup and clears registrable domain",()=>{
+ const e=env(original),writes=[];
+ Object.defineProperty(e.doc,"cookie",{get:()=>"_ga=1; _clck=2; essential=3",set:value=>{assert.equal(e.win[GA_DISABLE],true);assert.equal(e.win.MNTConsent.allowed("analytics"),false);assert.equal(c(e).at(-1)[1].analytics_storage,"denied");writes.push(value);}});
+ e.win.MNTConsent.save(false,false);
+ assert(writes.some(x=>x.includes("domain=.moretegra.com.br")));assert(!writes.some(x=>x.includes("domain=.com.br")||x.startsWith("essential=")));
+});
+check("cleanup isolates blocked local storage getter and preserves business markers",()=>{
+ const e=env(original),sess=new Map([["_ga_test","x"],["clarity_cache","x"],["mnt.lead.pending.v2","marker"]]);
+ e.win.sessionStorage=storageFor(sess);
+ Object.defineProperty(e.win,"localStorage",{get(){throw Error("blocked");}});
+ e.win.MNTConsent.save(false,false);
+ assert.equal(e.win[GA_DISABLE],true);assert.equal(e.win.MNTConsent.allowed("analytics"),false);assert.equal(sess.has("_ga_test"),false);assert.equal(sess.has("clarity_cache"),false);assert.equal(sess.get("mnt.lead.pending.v2"),"marker");assert(sess.has(REV_KEY));
+});
+check("failed persistence with confirmed deletion reloads safely",()=>{
+ const e=env(original);e.win.localStorage.setItem=()=>{throw Error("blocked")};e.win.localStorage.removeItem=k=>e.store.delete(k);
+ e.win.MNTConsent.save(false,false);assert.equal(e.store.has(key),false);assert.equal(e.reloads(),1);
+});
+check("failed write/remove uses confirmed session tombstone",()=>{
+ const e=env(original),sess=new Map();e.win.sessionStorage=storageFor(sess);
+ e.win.localStorage.setItem=()=>{throw Error("blocked")};e.win.localStorage.removeItem=()=>{throw Error("blocked")};
+ e.win.MNTConsent.save(false,false);assert.equal(e.reloads(),1);assert.equal(JSON.parse(sess.get(REV_KEY)).analytics,false);
+ // Restore with the same old local record and the session tombstone, using the actual runtime.
+ const next={dataLayer:[],location:{hostname:"www.moretegra.com.br"},localStorage:storageFor(e.store),sessionStorage:storageFor(sess),addEventListener(){}};
+ vm.runInNewContext(code,{window:next,document:{readyState:"loading",addEventListener(){}},Event:class{},Date});
+ assert.equal(next.MNTConsent.allowed("analytics"),false);assert.equal(next[GA_DISABLE],true);
+});
+check("all storage failures keep memory denied without unsafe reload",()=>{
+ const e=env(original);let clarity=[];e.win.clarity=(...a)=>clarity.push(a);
+ for(const name of ["localStorage","sessionStorage"])Object.defineProperty(e.win,name,{get(){throw Error("blocked");}});
+ e.win.MNTConsent.save(false,false);
+ assert.equal(e.reloads(),0);assert.equal(e.win[GA_DISABLE],true);assert.equal(e.win.MNTConsent.allowed("analytics"),false);assert.equal(c(e).at(-1)[1].analytics_storage,"denied");assert(clarity.some(x=>x[0]==="consent"&&x[1]===false));
+});
+check("cross-tab clear revokes, reloads only when safe",()=>{
+ const e=env(original);e.store.clear();e.listeners.storage({key:null});assert.equal(e.win[GA_DISABLE],true);assert.equal(e.reloads(),1);
+});
+check("cross-tab read failure never restores stale grant via unsafe reload",()=>{
+ const e=env(original);e.win.localStorage.getItem=()=>{throw Error("blocked");};e.listeners.storage({key});
+ assert.equal(e.win[GA_DISABLE],true);assert.equal(e.win.MNTConsent.allowed("analytics"),false);assert.equal(e.reloads(),0);
+});
+
 const files=[];function scan(d){for(const entry of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,entry.name);if(entry.isDirectory())scan(p);else if(p.endsWith(".html"))files.push(p);}}scan("src-greenn");
 // Clarity mask parity with the GTM tag: every <form> carries data-clarity-mask before Clarity records.
 function formEnv(p,formsAtStart){
