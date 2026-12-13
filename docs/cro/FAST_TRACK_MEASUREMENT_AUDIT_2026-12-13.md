@@ -37,7 +37,7 @@ Data: 2026-12-13. Base: `main` 037094c3f402609c1f48352b91267576e4bac1a0 (PR #699
 | G7 | O mapa do Google (GET de `maps.google.com`) carrega na página do projeto independentemente do consentimento — decisão do Wagner (05/12) é manter; registrado, não reaberto. | FT-03 (ledger) | — |
 
 ## 5. Decisão sobre runtime
-Não alterei runtime nesta PR: (a) `measurement-form.js` está em revisão no #700 (Codex) e é uma linha única — qualquer edição conflita; (b) G3/G4 só têm efeito no GA4 depois que a tag 51/49/50 mapear as chaves (Wagner/GTM) — o export histórico mostra que a tag 51 não mapeia `contact_channel`; (c) G1 depende de evidência da Green. O patch aditivo mínimo para G3/G4 está preparado como PR separada (ver descrição da PR 1b), independente e revertível.
+Não alterei runtime nesta PR: (a) `measurement-form.js` está em revisão no #700 (Codex) e é uma linha única — qualquer edição conflita; (b) G3/G4 só têm efeito no GA4 depois que a tag 51/49/50 mapear as chaves (Wagner/GTM) — o export histórico mostra que a tag 51 não mapeia `contact_channel`; (c) G1 depende de evidência da Green. O patch aditivo mínimo para G3/G4 (em `thank-you-measurement.js`: `contact_channel` e `not_applicable` para projeto/oferta) **não foi criado nesta entrega**: fica como próxima ação segura, em PR própria, após decisão sobre o mapeamento da tag 51 no GTM (somente Wagner publica) e sem tocar `measurement-form.js` enquanto o #700 estiver aberto.
 
 ## 6. Rollback
 Esta PR só adiciona `qa/cro/fasttrack/**`, `docs/cro/MNT_FUNNEL_EVENT_CONTRACT_V1.json`, este documento e um workflow de CI. Reverter a PR remove tudo sem efeito em produção (docs e QA ignoram o build, ADR-004).
