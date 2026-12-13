@@ -11,7 +11,7 @@ const check=(ok,msg)=>{ if(ok) console.log("PASS:",msg); else {console.error("FA
 
 check(!html.includes("googletagmanager.com/gtag/js"),"no direct gtag bootstrap added");
 check(!/\bgtag\s*\(/.test(html),"no project-owned direct gtag() call added");
-check(html.includes('<script src="/src-greenn/preview/runtime.js?v=20261125-v3" defer></script>'),"Consent/Form46 runtime preserved");
+check(html.includes('<script src="/src-greenn/preview/runtime-resf-phone-v1.js?v=20261126-g01" defer></script>'),"Consent/Form46 runtime preserved");
 check(html.includes('<script src="/src-greenn/preview/measurement-core.js?v=20261125-v3" defer></script>'),"measurement core preserved");
 check(html.includes('<script src="/src-greenn/preview/measurement-form.js?v=20261125-v3" defer></script>'),"measurement form adapter preserved");
 check(html.includes('data-moretegra-lead-form'),"Form46 markup preserved");
