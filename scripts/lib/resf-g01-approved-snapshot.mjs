@@ -23,7 +23,17 @@ export function assertG01ApprovedSnapshot(path,current){
  assert(isG01ApprovedPath(path),'Not an approved G01 path: '+path);
  const approved=execFileSync('git',['show',G01_RELEASE+':'+path],{encoding:'utf8'});
  const repair=/\/(?:aria-higienopolis|caminhos-da-lapa-elo-duo)\/index\.html$/.test(path);
- const expected=applyWaBadgeDelta(repair?repairConsentMeasurementHtml(approved,path):approved,path);
+ let expected=applyWaBadgeDelta(repair?repairConsentMeasurementHtml(approved,path):approved,path);
+ if(path==='src-greenn/preview/index.html'){
+  // #703. Only the fallback and script cache key may differ from G01.
+  for(const [from,to] of [
+   ['Ative o som pelo player quando desejar.</p>','Ative o som no player.<br><a href="https://www.youtube.com/watch?v=SCCM3vzNlyk" target="_blank" rel="noopener noreferrer">Abrir vídeo no YouTube (nova aba)</a></p>'],
+   ['moretegra.js?v=20261126-poster-stable','moretegra.js?v=20261213-video']
+  ]){
+   assert.equal(expected.split(from).length,2,'unique home video change');
+   expected=expected.replace(from,to);
+  }
+ }
  const equal=value=>assert.equal(value,expected,path+': differs from exact approved G01 runtime snapshot and authorized measurement delta');
  if(repair)assert.throws(()=>equal(approved),/differs from exact approved G01/);
  equal(current);
