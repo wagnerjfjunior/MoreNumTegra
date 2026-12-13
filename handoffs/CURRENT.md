@@ -1,6 +1,6 @@
-## 13/12/2026 — MNT mensuração: contact_channel (GTM v17/v18), PR #702, guarda lead.id (#704)
+## 13/12/2026 — MNT mensuração: GTM V19 / JDP V8-V9, #702 em produção, #704 candidato
 
-Resumo e ponteiro: [estado da mensuração](/docs/cro/MNT_TRACKING_STATE_2026-12-13.md) (IDs, versões GTM v17/v18, eventos, dimensões, contrato da Green, lacunas, leads de teste). Não define próxima ação; `docs/NEXT_SAFE_ACTION.md` segue autoritativo. PR #704 aberto, CI verde, aguardando ordem de merge do Wagner.
+Estado, parâmetros e evidências (classe por fato; produção separada de candidato): [estado da mensuração](/docs/cro/MNT_TRACKING_STATE_2026-12-13.md). Proposta de atualização do registro de próxima ação (não aplicada): [proposta](/docs/cro/PROPOSED_NEXT_SAFE_ACTION_2026-12-13.md). `docs/NEXT_SAFE_ACTION.md` segue autoritativo. #704 é candidato não integrado; JDP #28 aprovado em revisão independente, não integrado. Nenhum merge, deploy, lead real ou alteração de GTM/GA4 por este registro.
 
 ---
 
