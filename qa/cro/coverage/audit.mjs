@@ -56,7 +56,7 @@ for (const route of routes) {
       perCls[c.cls] = (perCls[c.cls] || 0) + 1;
       if (perCls[c.cls] > CAP) { rows.push({route, ...c, clicked: false, emitted: null}); continue; }
       const before = (await s.events()).length;
-      let clicked = true, wasActive = false;
+      let clicked = true, wasActive = false, clickErr = null;
       try {
         const loc = s.page.locator(`[data-cov-i="${c.i}"]`).first();
         // Already-selected controls intentionally emit nothing (selection did not change): record that instead of calling it a gap.
@@ -64,9 +64,9 @@ for (const route of routes) {
         await loc.scrollIntoViewIfNeeded({timeout: 1500});
         await loc.click({timeout: 2500, force: true, noWaitAfter: true});
         await s.page.waitForTimeout(120);
-      } catch (e) { clicked = false; }
+      } catch (e) { clicked = false; clickErr = String(e).split('\n')[0].slice(0, 90); }
       const ev = (await s.events()).slice(before);
-      rows.push({route, ...c, clicked, wasActive, emitted: clicked ? ev.map(e => e.event + (e.intent_type ? ':' + e.intent_type : '') + (e.section_target ? ':' + e.section_target : '') + (e.component_type && e.component_type !== 'not_applicable' ? ':' + e.component_type : '')) : null});
+      rows.push({route, ...c, clicked, clickErr, wasActive, emitted: clicked ? ev.map(e => e.event + (e.intent_type ? ':' + e.intent_type : '') + (e.section_target ? ':' + e.section_target : '') + (e.component_type && e.component_type !== 'not_applicable' ? ':' + e.component_type : '')) : null});
     }
   } catch (e) { rows.push({route, cls: 'PAGE_ERROR', text: String(e).split('\n')[0]}); }
   await s.close();
@@ -99,11 +99,36 @@ for (const r of rows) {
 for (const r of rows) if (r.recheck === 'same-as-first') { const k = GALLERY_LIKE.has(r.cls); const first = k && rows.find(x => x.route === r.route && x.cls === r.cls && x.tag === r.tag && x.recheck && x.recheck !== 'same-as-first'); if (first && first.recheck === 'EMITS_ON_FRESH_PAGE') r.emitted = first.emitted; }
 await browser.close();
 
-const classes = [...new Set(rows.map(r => r.cls))].sort();
-console.log('class | components | clicked | emitting | active_noop | uncovered');
-for (const k of classes) {
-  const r = rows.filter(x => x.cls === k), cl = r.filter(x => x.clicked), em = cl.filter(x => x.emitted && x.emitted.length);
-  const noop = cl.filter(x => x.wasActive && !(x.emitted && x.emitted.length)).length;
-  console.log(`${k} | ${r.length} | ${cl.length} | ${em.length} | ${noop} | ${cl.length - em.length - noop}`);
+// Outcome classification (TASK 05-C). Every clicked component lands in exactly one bucket:
+//  EMITTED        the funnel pushed a mnt_* event
+//  ACTIVE_NOOP    control was already selected: no event by design (selection did not change)
+//  AUXILIARY      auxiliary anchor/link that is NOT a content selection: in-page section nav ("Plantas" in the topbar), "Ampliar"/asset
+//                 lightbox links, external links, credits/legal disclosure. No event by design (decision recorded in the coverage matrix).
+//  FAILURE        interaction that SHOULD emit and did not (effective emission failure)
+//  NOT_CLICKED    auditor could not click it (reason in clickErr) or it exceeded the per-class cap
+function outcome(r) {
+  if (!r.clicked) return 'NOT_CLICKED';
+  if (r.emitted && r.emitted.length) return 'EMITTED';
+  if (r.wasActive) return 'ACTIVE_NOOP';
+  const href = r.href || '', place = r.place || '';
+  const asset = /\.(webp|jpe?g|png|svg|pdf|mp4)(\?|$)/i.test(href) || /^ampliar/i.test((r.text || '').trim());
+  const external = /^https?:\/\//i.test(href) && !/^https?:\/\/(www\.)?(moretegra|caminhosdalapategra)\.com\.br/i.test(href) && !/^https:\/\/wa\.me\//.test(href);
+  const sectionNav = r.tag === 'a' && href.startsWith('#') && /topbar|top-inner|actions/.test(place) && ['floorplan_area', 'gallery', 'siteplan', 'aerial', 'faq'].includes(r.cls);
+  const credits = /neighborhood-credits|footer-legal|footer-standard/.test(place);
+  const sameTab = r.tag === 'a' && /\/\/(www\.)?caminhosdalapategra\.com\.br/.test(href) && ['floorplan_area', 'gallery'].includes(r.cls);
+  if (asset || external || sectionNav || credits || sameTab) return 'AUXILIARY';
+  return 'FAILURE';
 }
+for (const r of rows) if (r.cls !== 'PAGE_ERROR') r.outcome = outcome(r);
+const classes = [...new Set(rows.map(r => r.cls))].sort();
+console.log('class | components | EMITTED | ACTIVE_NOOP | AUXILIARY | FAILURE | NOT_CLICKED');
+const tot = {};
+for (const k of classes) {
+  const r = rows.filter(x => x.cls === k), c = o => r.filter(x => x.outcome === o).length;
+  for (const o of ['EMITTED', 'ACTIVE_NOOP', 'AUXILIARY', 'FAILURE', 'NOT_CLICKED']) tot[o] = (tot[o] || 0) + c(o);
+  console.log(`${k} | ${r.length} | ${c('EMITTED')} | ${c('ACTIVE_NOOP')} | ${c('AUXILIARY')} | ${c('FAILURE')} | ${c('NOT_CLICKED')}`);
+}
+console.log('TOTAL', JSON.stringify(tot));
+console.log('\nFAILURES (should emit, did not):');
+for (const r of rows.filter(x => x.outcome === 'FAILURE')) console.log(' ', r.route, r.cls, r.tag, JSON.stringify((r.text || '').slice(0, 40)), r.href || '', '|', (r.place || '').slice(0, 50));
 if (OUT) fs.writeFileSync(OUT, JSON.stringify(rows, null, 1));

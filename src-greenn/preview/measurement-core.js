@@ -86,7 +86,7 @@ function internalNavigation(t){
   let target;
   if(path==="/")target="portfolio";
   else if(/^\/empreendimentos\/[a-z0-9-]+$/.test(path))target="project";
-  else if(path==="/regioes"||path.startsWith("/regioes/")||path==="/rio-de-janeiro"||path.startsWith("/rio-de-janeiro/regioes/"))target="region";
+  else if(path==="/regioes"||path.startsWith("/regioes/")||path==="/rio-de-janeiro"||path==="/rio-de-janeiro/regioes"||path.startsWith("/rio-de-janeiro/regioes/"))target="region";
   else if(path==="/blog"||path.startsWith("/blog/"))target="blog";
   else if(path==="/investimentos/calculadora-rentabilidade-imovel")target="calculator";
   else if(path==="/investimentos/studios-e-salas-comerciais")target="investment_catalog";

@@ -1,45 +1,61 @@
 # CRO Fast Track — matriz de cobertura de medição (TASK 04) — 2026-12-13
 
-Base: `main` @ `8d803f1`. Candidato: branch `claude/cro-coverage-20261213`. Evidência: `qa/cro/coverage/audit.mjs` (Playwright hermético, 37 rotas: home, /rio-de-janeiro/ e 35 empreendimentos; Green e GA4 mockados; nenhum lead real) e `qa/cro/fasttrack/selectors.mjs` (19 casos).
+Base: `main` @ `8d803f1`. Candidato: branch `claude/cro-coverage-20261213`. Evidência: `qa/cro/coverage/audit.mjs` (Playwright hermético, 37 rotas: home, /rio-de-janeiro/ e 35 empreendimentos; Green e GA4 mockados; nenhum lead real) e `qa/cro/fasttrack/selectors.mjs` (20 casos).
 Classes de evidência: `REPRODUCED` (harness local), `NOT_VERIFIED` (não provado). Nada aqui prova entrega ao GA4: isso exige homologação de transporte.
 
 ## 1. Metodologia da auditoria (e suas limitações)
-- Classifica componentes clicáveis por DOM (faq, whatsapp, filter, project_interest, form_cta, aerial, siteplan, floorplan_area, gallery, map, nav_internal), clica até 8 por classe/página e registra os eventos `mnt_*` no dataLayer.
+- Classifica componentes clicáveis por DOM (faq, whatsapp, filter, project_interest, form_cta, aerial, siteplan, floorplan_area, gallery, map, nav_internal), clica **até 8 por classe e página** (amostragem: `CAP = 8`) e registra os eventos `mnt_*` do dataLayer.
 - Componente sem evento é **rechecado em página recarregada** (cliques sequenciais mudam o estado da página).
-- Controle **já selecionado** (aria-selected/pressed/current ou classe active) não emite por desenho (a seleção não mudou; mesma semântica do piloto Nova Vivere) e é contado à parte (`active_noop`), não como furo.
-- Limitação: a auditoria classifica por heurística de DOM; links de âncora de navegação ("Plantas" no topo), links "Ampliar" (lightbox/asset) e links externos de crédito não foram tratados como interação de galeria/planta.
+- Cada componente clicado cai em **um** destes cinco baldes (`outcome()` em `audit.mjs`):
+  - `EMITTED`: emitiu evento `mnt_*`.
+  - `ACTIVE_NOOP`: controle **já ativo** (aria-selected/pressed/current ou classe active); não emite por desenho (a seleção não mudou; mesma semântica do piloto Nova Vivere).
+  - `AUXILIARY`: âncora/link auxiliar sem semântica de conteúdo (links "Ampliar"/arquivos, links externos, navegação interna do topo da própria página, créditos/legal/rodapé, portais na mesma aba).
+  - `FAILURE`: interação que **deveria** emitir e não emitiu (falha efetiva de emissão).
+  - `NOT_CLICKED`: não clicado (acima do limite de amostragem, ou erro/timeout do clique do auditor). **Não** conta como cobertura nem como falha.
+- Limitações: heurística de DOM; amostragem limitada a 8 por classe/página; o auditor não envia nada ao GA4.
 
-## 2. Cobertura antes → depois (clicados / emitindo)
-| Classe | Antes (main) | Depois (candidato) | Observação |
-|---|---|---|---|
-| aerial (vista aérea) | 5 / 1 | 5 / 5 | cenas aéreas contam como `gallery` (sem enum novo) |
-| siteplan (implantação) | 4 / 1 | 4 / 3 (+1 já ativo) | detectada pelo rótulo "implanta"/"siteplan" |
-| gallery | 238 / 9 | 238 / 204 (+29 já ativos, 5 não-botão) | setas, abas de cena, thumbs, filtros do RIIO |
-| floorplan_area (plantas/metragens) | 112 / 7 | 112 / 74 (+22 já ativos, 16 âncoras) | `selected_area_m2` extraído do rótulo "NN m²" (15–600) |
-| faq | 234 / 182 | 234 / 231 | `<summary>` fora de `.mt-faq`/`#faq` (ex.: `.rio-faq`, `.faqlist`) |
-| form_cta | 135 / 125 | 135 / 135 | CTAs `#contato` da Rio + placement `hero` para `.rio-hero` |
-| whatsapp | 133 / 128 → 137 / 135 | 137 / 135 | sem mudança de código |
-| nav_internal | 182 / 180 → 182 / 181 | idem | sem mudança de código |
-| map | 9 / 9 | 9 / 9 | |
-| filter | 8 / 7 | 8 / 7 (+1 já ativo) | "Todas" já ativo |
-| project_interest | 32 / 0 clicados | 32 / 0 | **NOT_VERIFIED**: o auditor não consegue clicar (cards de catálogo); coberto apenas pelos testes existentes do funil |
+## 2. Resultado da auditoria final (candidato, 37 rotas: home, /rio-de-janeiro/ e 35 empreendimentos)
+Auditoria completa de 13/12/2026 (`node qa/cro/coverage/audit.mjs --out <arquivo>`; saída JSON não versionada). Contagens por classe: componentes detectados | EMITTED | ACTIVE_NOOP | AUXILIARY | FAILURE | NOT_CLICKED.
+| Classe | Componentes | EMITTED | ACTIVE_NOOP | AUXILIARY | FAILURE | NOT_CLICKED |
+|---|---|---|---|---|---|---|
+| aerial | 5 | 5 | 0 | 0 | 0 | 0 |
+| faq | 260 | 231 | 0 | 3 | 0 | 26 |
+| filter | 11 | 7 | 1 | 0 | 0 | 3 |
+| floorplan_area | 168 | 78 | 22 | 12 | 0 | 56 |
+| form_cta | 135 | 134 | 0 | 0 | 0 | 1 |
+| gallery | 303 | 206 | 29 | 3 | 0 | 65 |
+| map | 9 | 9 | 0 | 0 | 0 | 0 |
+| nav_internal | 301 | 182 | 0 | 0 | 0 | 119 |
+| project_interest | 32 | 0 | 0 | 0 | 0 | 32 |
+| siteplan | 4 | 3 | 1 | 0 | 0 | 0 |
+| whatsapp | 136 | 132 | 0 | 0 | 1 | 3 |
+| **Total** | **1.364** | **987** | **53** | **18** | **1** | **305** |
 
-Números "antes" da primeira passada (sem recheck) subestimam parte dos casos; a coluna "antes" de whatsapp/nav/form_cta usa a passada com recheck em `main`.
+Leitura dos 305 `NOT_CLICKED`: 269 foram apenas **acima do limite de amostragem** (8 por classe/página); 36 tiveram **erro/timeout do clique do auditor** (30 s em cards do catálogo e links da home; botões de planta fora da área visível em 4 empreendimentos, `scrollIntoView` 1,5 s; botões "Tipo/Decorado" de `universo-tatuape-orbita`). Esses 305 ficam **sem veredito** desta auditoria (não é cobertura provada).
+
+**Única falha efetiva:** WhatsApp "Receber localização exata" do mapa em `/empreendimentos/dsg-itaim/` — página sem `measurement-core.js` (HTML do Codex/ChatGPT; não alterado aqui; ver §6).
+
+**Resíduos investigados:**
+- FAQ "Créditos e licenças" (`bem-moema-studios-offices`, `mozae`), rodapé legal (`ode-perdizes`), "Ampliar"/asset, links externos e âncoras "Plantas" do topo: `AUXILIARY` (não são seleção de conteúdo).
+- RIIO (setas de galeria/planta, filtro): o auditor acusava falha por artefato (chave de recheck); corrigido o auditor; testes diretos em `selectors.mjs` provam emissão.
+- Navegação "Bairros do Rio" (`/rio-de-janeiro/regioes/`): era furo **real** (caminho exato sem match no `internalNavigation`); corrigido (§3, item 4) e coberto por FT-23.i.
+- `project_interest`: 0/32 pelo auditor por erro de clique; em sonda direta, clicar o próprio `<a data-interest>` emite `mnt_intent:project_interest:catalog_card:<projeto>`; o `funnel.mjs` cobre os cards existentes. Cobertura em massa pelo auditor: `NOT_VERIFIED`.
+- Números anteriores (primeira passada: 238 galeria, 112 plantas, 234 FAQ) não são comparáveis diretamente: o auditor final detecta mais componentes (seletor de FAQ ampliado, âncoras) e separa os cinco baldes.
 
 ## 3. Mudança de código (somente `src-greenn/preview/measurement-core.js`)
 1. `genericSelection(t)`: em páginas de empreendimento (exceto o piloto Nova Vivere, que mantém `pilotSelection`), botões/abas dentro de contêineres de galeria/cena/planta emitem `mnt_section_click` (`section_target` `gallery` ou `floorplans`, `placement` `content`, `component_type` `gallery|floorplan|siteplan`). Emite só quando a seleção muda (ou setas prev/next); respeita consentimento de analytics; exclui forms, `[data-form-intent]`, `[data-interest]`, FAQ, nav/header, calculadoras, WhatsApp/contato.
 2. FAQ: seletor ampliado para `[class*="faq"] summary,[id*="faq"] summary`.
 3. `href="#contato"` tratado como CTA de formulário (mesmo caminho de `#formulario`); `.rio-hero` reconhecido como `hero`.
+4. `internalNavigation`: o caminho exato `/rio-de-janeiro/regioes` (link do cabeçalho "Bairros do Rio", após remover a barra final) passa a emitir `section_click` `section_target=region`, `placement=header_nav`, `intent_type=navigation`; antes só o prefixo com barra era reconhecido.
 Nenhum enum novo (paridade com `docs/measurement/MNT_SECTION_CLICK_REGISTRY_V1.json` preservada); nenhum dado pessoal; `consent-v3.js` e `runtime*.js` intocados.
 
 ## 4. Testes
-- `qa/cro/fasttrack/selectors.mjs` (novo, no CI): 19 casos PASS com o candidato. **Mutation:** com o `measurement-core.js` de `main`, 11 falham.
+- `qa/cro/fasttrack/selectors.mjs` (novo, no CI): 20 casos PASS com o candidato (inclui RIIO, FT-23.h attempt por clique/Enter e FT-23.i "Bairros do Rio"). **Mutation:** com o `measurement-core.js` de `main`, 11 falham nos 19 casos anteriores (o caso FT-23.i foi adicionado depois).
+- `qa/cro/fasttrack/form-diagnostic.mjs` (novo, no CI): 27 verificações (payload `contact_channel`/`project_name`/`offer_name`/`form_id`/`placement`/`funnel_stage` em 5 contextos, clique × Enter, 4 entradas inválidas, duplo clique, consentimento concedido/negado/revogado, ausência de PII, `mnt_event_id` único).
 - `qa/cro/fasttrack/funnel.mjs`: 143 PASS / 6 gaps conhecidos / 0 FAIL. `validate-global-measurement`, `validate-measurement-region-rj`, `validate-m5-07-lead-semantics`, `test-consent-v3` e mais 5 validadores: exit 0. `validate-resf-html-regression` e `validate-resf-v2-postal-address-contract` falham igual em `main` (dependem de ref git do ambiente local), não são regressão.
 
 ## 5. Investigação: `mnt_form_submit_attempt` ausente nas homes SP/RJ
-- `REPRODUCED`: nas duas homes, o evento chega ao dataLayer **uma vez** tanto por clique quanto por Enter (envio implícito) — `selectors.mjs` FT-23.h (4 casos).
-- Logo a ausência nos HARs **não é falha de emissão no dataLayer**. Hipótese não provada (`NOT_VERIFIED`): o hit do GA4 disparado imediatamente antes do POST/redirecionamento para `/obrigado/` é perdido no descarregamento da página (ou agrupado). Confirmar exige GA4 DebugView/BigQuery ou HAR com "preservar log"; não alterei o transporte nem o runtime.
-- Decisão G2 (semântica da tentativa: dispara antes da validação) permanece aberta e é do Wagner/ChatGPT.
+Movida e ampliada em `docs/cro/FORM_EVENT_DIAGNOSIS_2026-12-13.md` (camadas dataLayer × GTM × transporte × GA4; QA-01; QA-08; réplica do container V18; avaliação do G2; procedimento de homologação). Resumo: o dataLayer emite 1 attempt por clique e por Enter; a causa da ausência dos hits de envios válidos nos HARs **permanece `NOT_VERIFIED`**. A decisão G2 é do Wagner (opção A recomendada).
 
 ## 6. Lacunas declaradas
 - Páginas sem scripts de medição: `capiitolo-piero-lissoni` e `dsg-itaim` não carregam `measurement-core.js` (apenas consent-v3); o WhatsApp do mapa nelas emite via `mnt-map-*` próprio, mas galeria/plantas/FAQ ficam fora até receberem o core (HTML = área do Codex).

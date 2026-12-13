@@ -93,6 +93,15 @@ for (const [name, route, sel, target, comp] of cases) {
   await s.close();
 }
 
+// FT-23.i Rio header link to the regions hub (exact path without trailing segment) is a region navigation
+{
+  const s = await open('/rio-de-janeiro/');
+  const ev = await click(s, 'a[href="/rio-de-janeiro/regioes/"]');
+  const sc = sec(ev);
+  R.must('FT-23.i', sc.length === 1 && sc[0].section_target === 'region' && sc[0].placement === 'header_nav' && sc[0].component_type === 'navigation', `Rio header "Bairros do Rio": 1 section_click region/header_nav/navigation (got ${sc.map(e => e.section_target + '/' + e.placement).join(',') || 'none'})`);
+  await s.close();
+}
+
 // FT-23.g privacy: no PII / provider ids in anything emitted by these interactions
 R.must('FT-23.g', piiFindings(all).length === 0, 'no PII or provider ids in events emitted by selector interactions');
 // FT-23.h submit_attempt reaches the dataLayer on SP and RJ homes for BOTH click and Enter (implicit submission). Absence of the hit in GA4 HARs is
