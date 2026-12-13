@@ -61,9 +61,24 @@ for (const [label, over] of Object.entries(invalid)) {
   await s.close();
 }
 
+// FD-07 (combined tree only: runs when the #704 ACK mock exists) valid vs invalid Green ACK
+const hasAck = await import('./green-ack.mjs').then(() => true, () => false);
+if (hasAck) {
+  for (const [label, body, wantLead] of [['ACK valido', undefined, 1], ['ACK invalido ({"mock":true})', '{"mock":true}', 0]]) {
+    const g = body === undefined ? {status: 200} : {status: 200, body};
+    const {s, f, fill} = await ready('/', {green: [g]});
+    await fill(); await f.btn.click({noWaitAfter: true}); await s.page.waitForTimeout(1500);
+    const evs = await s.events(); all.push(...evs);
+    const on = new URL(s.page.url()).pathname;
+    R.must('FD-07.' + label, s.ledger.green.length === 1 && pick(evs, 'mnt_lead_success').length === wantLead && (wantLead ? on.includes('obrigado') : on === '/' && pick(evs, 'mnt_form_submit_attempt').length === 1),
+      `${label}: 1 POST; lead_success=${wantLead} and thank-you redirect only when ACK valid; invalid ACK keeps the page with 1 attempt (path=${on})`);
+    await s.close();
+  }
+} else console.log('SKIP  FD-07 ACK mock (#704) not present in this tree; ACK cases run on the combined tree only');
+
 // FD-04 double click on a valid form (slow ACK): attempts count CLICKS, POST/lead stay single (non-duplication preserved)
 {
-  const {s, f, fill} = await ready('/', {green: [{status: 200, delay: 700, body: '{"mock":true}'}]});
+  const {s, f, fill} = await ready('/', {green: [{status: 200, delay: 700}]});
   await fill(); await f.btn.dblclick({noWaitAfter: true}); await s.page.waitForTimeout(2500);
   const evs = await s.events(); all.push(...evs);
   const att = pick(evs, 'mnt_form_submit_attempt').length;

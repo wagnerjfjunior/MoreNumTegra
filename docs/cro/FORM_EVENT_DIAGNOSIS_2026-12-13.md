@@ -64,4 +64,4 @@ Resultado esperado a registrar: tabela hit × camada (dataLayer, tag disparada n
 ## 7. Testes e artefatos neste PR
 - `qa/cro/fasttrack/form-diagnostic.mjs`: 27 verificações (FD-01 a FD-06) — payload por form/contexto, clique × Enter, 4 tipos de entrada inválida, duplo clique, consentimento concedido/negado/revogado, ausência de PII, `mnt_event_id` único. Roda no CI.
 - `qa/cro/fasttrack/ga4-transport-replay.mjs`: réplica opcional (não roda no CI; exige `GTM_REPLAY_FILE` com o `gtm.js` salvo localmente; o container não é versionado).
-- ACK válido/inválido: tratados no #704 (`FT-22`); a integração combinada #704+#707 está no registro do #705/#707.
+- ACK válido/inválido: `FT-22` (#704) e `FD-07` deste PR. `FD-07` só roda quando o mock `green-ack.mjs` do #704 existe na árvore (na árvore do #707 isolado imprime SKIP). Na integração local combinada #704 (`6e22174`) + #707: ACK válido → 1 POST, `mnt_lead_success` na página de obrigado; ACK inválido (`{"mock":true}`) → 1 POST, 1 attempt, sem redirect e sem `mnt_lead_success`.
