@@ -96,7 +96,7 @@ function internalNavigation(t){
   // A click is a navigation attempt, not evidence that the destination loaded.
   return true;
 }
-function formPlacement(t){if(/^(aria_higienopolis_project|caminhos_da_lapa_elo_duo_project)$/.test(pageMeta().page_identity)&&t.dataset.projectIntent){return t.dataset.projectIntent==="floating-conditions"?"floating":t.dataset.projectIntent==="conditions"?"commercial_card":"content"}if(t.closest(FB))return"floating";if(t.closest(".mt-header"))return"header_nav";if(t.closest(".mt-hero")||t.closest(".hero")||t.matches('[data-event="mnt_intent"]'))return"hero";if(t.closest(".mt-negotiation"))return"negotiation";return"content"}
+function formPlacement(t){if(/^(aria_higienopolis_project|caminhos_da_lapa_elo_duo_project)$/.test(pageMeta().page_identity)&&t.dataset.projectIntent){return t.dataset.projectIntent==="floating-conditions"?"floating":t.dataset.projectIntent==="conditions"?"commercial_card":"content"}if(t.closest(FB))return"floating";if(t.closest(".mt-header"))return"header_nav";if(t.closest(".mt-hero")||t.closest(".hero")||t.closest(".rio-hero")||t.matches('[data-event="mnt_intent"]'))return"hero";if(t.closest(".mt-negotiation"))return"negotiation";return"content"}
 function mappedFormIntent(t){
   const key=String(t.dataset.formIntent||"").trim();
   if(!key)return false;
@@ -105,6 +105,28 @@ function mappedFormIntent(t){
   if(key==="payment_simulation"||key==="negotiate_scenario"){intent("negotiate_scenario","form",place,c);return true}
   if(key==="conditions"||key==="specialist"){intent(exactProject()?"request_project_conditions":"request_conditions","form",place,c);return true}
   return false
+}
+// CRO coverage (TASK 04): generic gallery / floorplan / siteplan / aerial selectors on project pages other than the Nova Vivere pilot.
+// Reuses the existing registry enums (no new values): aerial scenes count as gallery; siteplan is detected from the control label.
+function genericSelection(t){
+  if(!exactProject()||pilot()||!t.matches("button,[role=\"tab\"]")||t.closest("form,[data-form-intent],[data-interest],[data-continue-form],.mt-faq,#faq,[class*=faq],[id*=faq],nav,header"))return false;
+  const own=[t.className,t.id,t.getAttributeNames().filter(n=>n.startsWith("data-")).join(" "),t.getAttribute("aria-label")||"",t.textContent||""].join(" ");
+  let ctx=own,n=t.parentElement,i=0;
+  while(n&&n!==document.body&&i<4){ctx+=" "+(n.id||"")+" "+(typeof n.className==="string"?n.className:"");n=n.parentElement;i++}
+  const plan=/plant|plan[-_ ]|floor|type-tab|bueno-plan|implanta|siteplan|tipologia/i.test(ctx),gal=/gallery|galeria|scene|aerial|a[eé]rea|thumb|media-sel/i.test(ctx);
+  if(!plan&&!gal)return false;
+  if(/\b(calc|simul|menu|whatsapp|contato|formul)/i.test(own))return false;
+  const site=/implanta|siteplan/i.test(own),component=site?"siteplan":plan?"floorplan":"gallery",target=component==="gallery"?"gallery":"floorplans";
+  const arrow=/(^|[-_ ])(prev|next|arrow)|data-(gallery|plant|plan)-(prev|next)|anterior|pr[oó]xim/i.test(own);
+  const state=t.getAttribute("aria-selected")??t.getAttribute("aria-pressed");
+  if(!arrow){
+    if(state==="true"||t.getAttribute("aria-current")==="true"||/\b(is-)?active\b/.test(t.className))return true;
+  }
+  if(!window.MNTConsent?.allowed("analytics"))return true;
+  const extra={component_type:component};
+  if(component==="floorplan"){const m=/(\d{2,3}(?:[.,]\d+)?)\s*m\s*[²2]/i.exec(t.textContent||"")||/(\d{2,3}(?:[.,]\d+)?)\s*m\s*[²2]/i.exec(t.getAttribute("aria-label")||"");const a=m?Number(m[1].replace(",",".")):NaN;if(Number.isFinite(a)&&a>=15&&a<=600)extra.selected_area_m2=a}
+  section(target,"content",N,extra);
+  return true
 }
 function onClick(e){
   const x=el(e.target);if(!x)return;
@@ -124,7 +146,7 @@ function onClick(e){
     if(fh==="#contato"){intent(exactProject()?"request_project_conditions":"request_conditions","form","floating",selected());return}
   }
   const r=x.closest(R)||root();if(!r)return;
-  const faq=x.closest(".mt-faq summary,#faq summary");
+  const faq=x.closest(".mt-faq summary,#faq summary,[class*=\"faq\"] summary,[id*=\"faq\"] summary");
   if(faq&&r.contains(faq)){
     const details=faq.closest("details");
     if(details&&!details.open&&window.MNTConsent?.allowed("analytics")){
@@ -143,11 +165,12 @@ function onClick(e){
   if(t.closest("[data-focus-price]")){section("opportunities","moment_selector");return}
   if(t.closest("[data-change-interest]")){section("opportunities","content");return}
   if(pilotSelection(t))return;
+  if(genericSelection(t))return;
   const href=t.getAttribute("href")||"";
-  if(href==="#formulario"){
+  if(href==="#formulario"||href==="#contato"){
     if(mappedFormIntent(t))return;
     if(t.closest(".mt-header"))intent("request_conditions","form","header_nav",selected());
-    else if(t.closest(".mt-hero")||t.closest(".hero")||t.matches('[data-event="mnt_intent"]'))intent(exactProject()?"request_project_conditions":"request_conditions","form","hero",selected());
+    else if(t.closest(".mt-hero")||t.closest(".hero")||t.closest(".rio-hero")||t.matches('[data-event="mnt_intent"]'))intent(exactProject()?"request_project_conditions":"request_conditions","form","hero",selected());
     else if(t.closest(".mt-negotiation"))intent("negotiate_scenario","form","negotiation",selected());
     else if(t.closest(FB))intent(exactProject()?"request_project_conditions":"request_conditions","form","floating",selected());
     else intent(exactProject()?"request_project_conditions":"request_conditions","form","content",selected());

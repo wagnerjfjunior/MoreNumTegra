@@ -24,6 +24,8 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright@1.55.0
       - run: npx playwright install --with-deps chromium
-      - run: node --check qa/cro/fasttrack/lib.mjs && node --check qa/cro/fasttrack/funnel.mjs
+      - run: node --check qa/cro/fasttrack/lib.mjs && node --check qa/cro/fasttrack/funnel.mjs && node --check qa/cro/fasttrack/selectors.mjs
       - name: Funnel / consent / failure-path QA (Green endpoint mocked, no real lead)
         run: node qa/cro/fasttrack/funnel.mjs
+      - name: Selector coverage QA (gallery / plantas / implantacao / FAQ / #contato; no real lead)
+        run: node qa/cro/fasttrack/selectors.mjs
