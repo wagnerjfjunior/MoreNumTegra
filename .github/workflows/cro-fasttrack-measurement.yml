@@ -1,0 +1,29 @@
+name: CRO Fast Track measurement QA
+on:
+  pull_request:
+    paths:
+      - 'qa/cro/fasttrack/**'
+      - 'docs/cro/MNT_FUNNEL_EVENT_CONTRACT_V1.json'
+      - 'src-greenn/preview/measurement-core.js'
+      - 'src-greenn/preview/measurement-form.js'
+      - 'src-greenn/preview/thank-you-measurement.js'
+      - 'src-greenn/preview/runtime-resf-phone-v1.js'
+      - 'src-greenn/preview/consent-v3.js'
+      - '.github/workflows/cro-fasttrack-measurement.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  funnel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --check qa/cro/fasttrack/lib.mjs && node --check qa/cro/fasttrack/funnel.mjs
+      - name: Funnel / consent / failure-path QA (Green endpoint mocked, no real lead)
+        run: node qa/cro/fasttrack/funnel.mjs
