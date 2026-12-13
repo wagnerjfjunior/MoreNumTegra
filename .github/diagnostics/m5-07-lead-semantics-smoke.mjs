@@ -137,7 +137,7 @@ for(const [browserName,engine] of Object.entries({chromium,firefox,webkit})){
   const leadEvents=(await dataLayer(page)).filter(x=>x?.event==="mnt_lead_success");
   if(leadEvents.length!==1) throw new Error("expected one mnt_lead_success, got "+leadEvents.length);
   const lead=leadEvents[0];
-  if(!lead.project_name||!lead.offer_name) throw new Error("missing project context: "+JSON.stringify(lead));
+  if(lead.contact_channel!=="form" || !lead.project_name || !lead.offer_name || lead.project_name==="not_applicable" || lead.offer_name==="not_applicable") throw new Error("missing project context: "+JSON.stringify(lead));
   if(lead.offer_name!==offer) throw new Error("offer mismatch: expected "+offer+", got "+lead.offer_name);
   const serialized=JSON.stringify(lead);
   for(const forbidden of ["Teste M507","m507@example.invalid","98888","texto-livre"]){
@@ -164,7 +164,7 @@ for(const [browserName,engine] of Object.entries({chromium,firefox,webkit})){
   const page=await open(context,"/obrigado/");
   const leadEvents=(await dataLayer(page)).filter(x=>x?.event==="mnt_lead_success");
   if(leadEvents.length!==1) throw new Error("legacy v1 marker not accepted: "+leadEvents.length);
-  if("project_name" in leadEvents[0]||"offer_name" in leadEvents[0]) throw new Error("legacy marker invented project context");
+  if(leadEvents[0].project_name!=="not_applicable" || leadEvents[0].offer_name!=="not_applicable" || leadEvents[0].contact_channel!=="form") throw new Error("legacy marker must carry neutral context and form channel");
   pass("chromium","legacy-v1-rollout-compatibility",leadEvents[0]);
   await context.close();
   await browser.close();

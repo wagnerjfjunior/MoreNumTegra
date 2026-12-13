@@ -119,6 +119,11 @@
       form_name: "MoreEmUmTegra",
       lead_method: `green_form_${leadFormId}`,
       placement: `form_${leadFormId}`,
+      // RESF P0: canal explícito (mesmo vocabulário dos mnt_intent "form") e valor controlado
+      // quando o marcador não traz projeto/oferta. leadContext, se válido, sobrescreve abaixo.
+      contact_channel: "form",
+      project_name: "not_applicable",
+      offer_name: "not_applicable",
       ...leadContext
     });
     return true;
