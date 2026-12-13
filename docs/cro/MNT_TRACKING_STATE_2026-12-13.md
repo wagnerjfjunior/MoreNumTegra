@@ -75,7 +75,7 @@ GTM `GTM-PGCR4R47`; GA4 `G-57M2XR0CY2`; Clarity `yyop6wf72m`; Green: `POST https
 - **JDP também registrou lacuna de attempt:** HAR pós-publicação (issue #5, comentário `7653197429`) mostra POST Form48 sem `submit_attempt` observado; o próprio recibo trata navegação rápida/batching como hipótese, **sem causa provada**.
 - Sem tag/gatilho GTM para `mnt_lead_unconfirmed` (e candidato não integrado).
 - Recepção GA4/Clarity pós V19/V9 e processamento dos dados nas dimensões/explorações: `NOT_VERIFIED`.
-- Semântica do `mnt_form_submit_attempt` (G2): decisão pendente do Wagner (opção A recomendada: manter como tentativa de envio antes da validação, sem equipará-la a POST/lead). Nenhum evento/parâmetro novo sem aprovação.
+- Semântica do `mnt_form_submit_attempt` (G2): **decidida pelo Wagner em 13/12 (opção A)** — mantida como tentativa de envio antes da validação, sem equipar a POST/lead; alternativas B–E não implementadas. Nenhum evento/parâmetro novo sem aprovação. Decisões e sequência de integração: `docs/cro/DECISOES_E_SEQUENCIA_INTEGRACAO_2026-12-13.md`. V18 permanece como risco residual (sem reabrir GTM).
 
 ## 8. JDP (referência; território do Codex)
 
