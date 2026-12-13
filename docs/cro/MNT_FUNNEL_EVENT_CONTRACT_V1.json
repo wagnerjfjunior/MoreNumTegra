@@ -1,0 +1,33 @@
+{
+  "schema": "mnt.cro.funnel_event_contract",
+  "version": 1,
+  "date": "2026-12-13",
+  "status": "PROPOSED_QA_CONTRACT",
+  "note": "Contrato de QA derivado do runtime observado em main 037094c3f402609c1f48352b91267576e4bac1a0 e de docs/cro/MASTER_PLAN.md secao 4. Nao altera taxonomia runtime, GTM, GA4 ou CRM. Lacunas sao declaradas, nao corrigidas por este arquivo.",
+  "stages": [
+    {"id": "visitor", "event": "mnt_page_view", "funnel_stage": "discovery", "conversion": false, "meaning": "documento carregado com consentimento analytics; nao prova interesse"},
+    {"id": "project_interest", "event": "mnt_intent", "intent_type": "project_interest", "funnel_stage": "intent", "conversion": false, "meaning": "clique em cartao de empreendimento; nao e lead"},
+    {"id": "whatsapp_click", "event": "mnt_intent", "intent_type": "whatsapp_contact", "contact_channel": "whatsapp", "funnel_stage": "intent", "conversion": false, "meaning": "clique no link; nao prova mensagem enviada"},
+    {"id": "form_start", "event": "mnt_form_start", "funnel_stage": "intent", "conversion": false, "meaning": "primeira interacao com campo do Form46/47; uma vez por formulario"},
+    {"id": "form_attempt", "event": "mnt_form_submit_attempt", "funnel_stage": "intent", "conversion": false, "meaning": "clique no botao de envio; dispara mesmo se a validacao bloquear; nao prova envio"},
+    {"id": "lead_confirmed", "event": "mnt_lead_success", "funnel_stage": "lead", "conversion": true, "ga4_mapping": "generate_lead", "meaning": "somente em /obrigado/, apos HTTP response.ok da Green e consumo unico de marcador fresco (<=10 min)"}
+  ],
+  "p0_dimensions": ["placement", "intent_type", "contact_channel", "project_name", "offer_name", "funnel_stage"],
+  "dimension_requirements": {
+    "mnt_page_view": {"required": ["placement", "funnel_stage"]},
+    "mnt_intent": {"required": ["placement", "intent_type", "contact_channel", "project_name", "offer_name", "funnel_stage"]},
+    "mnt_form_start": {"required": ["placement", "funnel_stage", "project_name", "offer_name"], "target": ["contact_channel"]},
+    "mnt_form_submit_attempt": {"required": ["placement", "funnel_stage", "project_name", "offer_name"], "target": ["contact_channel"]},
+    "mnt_lead_success": {"required": ["placement", "funnel_stage"], "target": ["contact_channel", "project_name", "offer_name"]}
+  },
+  "not_applicable_value": "not_applicable",
+  "allowed_funnel_stage": ["discovery", "consideration", "intent", "lead"],
+  "forbidden_keys": ["nome", "name", "email", "e-mail", "telefone", "phone", "tel", "texto-livre", "l_", "p_id", "lead_id", "client_id"],
+  "conversion_rules": [
+    "Somente mnt_lead_success e conversao primaria (generate_lead).",
+    "mnt_intent, mnt_form_start e mnt_form_submit_attempt nunca contam como lead.",
+    "Recusa de consentimento analytics: zero eventos mnt_* e zero requisicao a fornecedores; o envio ao CRM continua funcionando.",
+    "Revogacao: apos revogar, zero novos eventos mnt_* e GA4 desabilitado (ga-disable); sem backfill ao reconceder.",
+    "Falha, timeout, retry e clique duplo: no maximo um marcador e um mnt_lead_success por envio aceito."
+  ]
+}
