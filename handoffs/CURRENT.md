@@ -1,3 +1,9 @@
+## 13/12/2026 — MNT mensuração: contact_channel (GTM v17/v18), PR #702, guarda lead.id (#704)
+
+Resumo e ponteiro: [estado da mensuração](/docs/cro/MNT_TRACKING_STATE_2026-12-13.md) (IDs, versões GTM v17/v18, eventos, dimensões, contrato da Green, lacunas, leads de teste). Não define próxima ação; `docs/NEXT_SAFE_ACTION.md` segue autoritativo. PR #704 aberto, CI verde, aguardando ordem de merge do Wagner.
+
+---
+
 ## 12/12/2026 — MNT GTM V16 / Consent V3, equalização administrativa JDP V7
 
 Estado observado, não inferido: runtime main 752a907586f4b9ae8ef3f22f6fbe2925039cf35c; Vercel Production READY dpl_96o3wXfgM1WMUmt7YkW4im3VqaVc, mesmo SHA. PR #698 MERGED após revisão independente APPROVED e CI 5/5; push 2/2. GTM V16 Live confirmado no painel de versões; rollback V15. JDP V7 Live, rollback V6. Publicações efetuadas pelo Wagner. [Checkpoint detalhado](/docs/sfjm/MNT_GTM_V16_JDP_V7_CYR_HANDOFF_2026-12-12.md), [QA Preview V6](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654942779), [recibo V16](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654986769). Registros históricos abaixo não constituem estado live; ordens sobre versões anteriores superadas somente nesta frente.
