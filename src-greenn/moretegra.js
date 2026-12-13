@@ -685,6 +685,7 @@
       const player = mount();
       // Manual intent exposes the controls even if autoplay is blocked by the browser.
       if (manual && player) {
+        if (overlay) overlay.hidden = true;
         player.style.visibility = "visible";
         player.style.pointerEvents = "";
         player.removeAttribute("aria-hidden");
@@ -753,7 +754,7 @@
     if (mobileStatus) mobileStatus.value = state.status;
 
     const syncZoneControls = () => {
-      if (zoneQuickField) { zoneQuickField.hidden = state.city !== "São Paulo"; zoneQuickField.style.display = state.city !== "São Paulo" ? "none" : ""; }
+      if (zoneQuickField) { zoneQuickField.hidden = state.city !== "São Paulo"; zoneQuickField.style.display = state.city !== "São Paulo" ? "none" : "flex"; }
       if (zone) zone.disabled = state.city !== "São Paulo";
       if (!zoneField) return;
       if (state.city !== "São Paulo" || mobileZoneQuery?.matches) zoneField.style.display = "none";
