@@ -259,12 +259,25 @@ await run('FT-21', {}, async s => {
   R.must('FT-21.b', by(ev, 'mnt_form_start').length === 1 && by(ev, 'mnt_form_start')[0].page_identity === 'nova_vivere_project', 'exact project page: form_start carries page_identity of the project');
   R.must('FT-21.c', lead[0]?.project_name === 'Nova Vivere', 'exact project page: confirmed lead carries project_name=Nova Vivere (got ' + lead[0]?.project_name + ')');
 });
-// FT-22 Green semantics (S04-B stays OPEN: the real response contract is NOT verified) ---------------------------
-await run('FT-22', {green: [{status: 200, body: '{"status":false,"message":"simulated business error"}'}]}, async s => {
+// FT-22 Green semantics: success = HTTP 200 + body.lead.id (shape observed in real HAR 2026-12-13). A 200 without lead.id
+// never counts as a confirmed lead, never blocks the customer, and emits a PII-free diagnostic event. --------------
+for (const [tag, body] of [['a', '{"status":false,"message":"simulated business error"}'], ['b', 'not-json'], ['c', '{"lead":{"status":"active"}}'], ['d', '{"lead":{"id":null}}']]) {
+  await run('FT-22' + tag, {green: [{status: 200, body}]}, async s => {
+    await s.open('/'); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
+    await s.page.waitForURL('**/obrigado/', {timeout: 5000}).catch(() => {});
+    await s.page.waitForTimeout(600);
+    const ev = await s.events();
+    R.must('FT-22' + tag + '.a', by(mnt(ev), 'mnt_lead_success').length === 0 && (await marker(s.page)).v2 === null, '200 without lead.id (' + tag + '): no marker, no mnt_lead_success/generate_lead');
+    const diag = ev.filter(e => e.event === 'mnt_lead_unconfirmed');
+    R.must('FT-22' + tag + '.b', diag.length === 1 && diag[0].reason === 'missing_lead_id' && !JSON.stringify(diag).match(/example\.invalid|FAKE/i), '200 without lead.id (' + tag + '): exactly one PII-free diagnostic event');
+    R.must('FT-22' + tag + '.c', s.page.url().endsWith('/obrigado/') && s.ledger.green.length === 1, '200 without lead.id (' + tag + '): customer is not blocked (reaches /obrigado/), one POST only');
+  });
+}
+await run('FT-22e', {consent: [false, false], green: [{status: 200, body: '{}'}]}, async s => {
   await s.open('/'); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
-  await s.page.waitForTimeout(1200);
-  const redirected = s.page.url().endsWith('/obrigado/');
-  R.gap('FT-22.a', !redirected, 'HTTP 200 with a failure-looking body is NOT treated as a confirmed lead (S04-B: real Green contract unverified; today any response.ok counts)');
+  await s.page.waitForURL('**/obrigado/', {timeout: 5000}).catch(() => {});
+  const ev = await s.events();
+  R.must('FT-22e', ev.filter(e => e.event === 'mnt_lead_unconfirmed').length === 0, 'analytics refused: no diagnostic event either (consent respected)');
 });
 // FT-23 timeout -------------------------------------------------------------------------------------------------
 await run('FT-23', {green: [{status: 200, delay: 20000}]}, async s => {

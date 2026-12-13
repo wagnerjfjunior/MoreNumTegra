@@ -99,6 +99,34 @@
     }
   }
 
+  // Green devolve 200 + {"lead":{"id":...}} no sucesso (HAR 13/12/2026). 200 sem lead.id nao e prova de lead:
+  // o cliente segue o fluxo normal, mas sem marcador (logo sem generate_lead) e com evento de diagnostico sem PII.
+  async function leadConfirmed(response) {
+    try {
+      const body = await response.clone().json();
+      return Boolean(body && body.lead && body.lead.id !== undefined && body.lead.id !== null && body.lead.id !== "");
+    } catch {
+      return false;
+    }
+  }
+
+  function reportUnconfirmedLead(form) {
+    try {
+      if (!window.MNTConsent?.allowed("analytics")) return;
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: "mnt_lead_unconfirmed",
+        mnt_event_version: 1,
+        funnel_stage: "intent",
+        form_provider: "green",
+        form_id: Number(formIdOf(form)) || 46,
+        reason: "missing_lead_id"
+      });
+    } catch {
+      // Diagnostico nunca bloqueia o envio.
+    }
+  }
+
   function selectedInterest() {
     return String(document.documentElement.dataset.moretegraInterest || "").trim();
   }
@@ -627,7 +655,8 @@
       try {
         const response = await fetch(FORM_ENDPOINT, {method:"POST",body:payload,mode:"cors",credentials:"omit",signal:controller.signal});
         if (!response.ok) throw new Error(`Green Form respondeu HTTP ${response.status}`);
-        setPendingLead(form);
+        if (await leadConfirmed(response)) setPendingLead(form);
+        else reportUnconfirmedLead(form);
         showMessage(status, "Solicitação recebida. Redirecionando...");
         // S04-C: identificadores do provedor (l_, p_id) nunca entram na URL de agradecimento.
         window.location.assign("/obrigado/");

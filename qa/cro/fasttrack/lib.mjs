@@ -81,7 +81,7 @@ export async function scenario(browser, {root = process.cwd(), consent = [true, 
       if (mode === 'http500') return route.fulfill({status: 500, headers: cors, body: 'mock-error'});
       const m = typeof mode === 'object' ? mode : {status: 200};
       if (m.delay) await new Promise(r => setTimeout(r, m.delay));
-      return route.fulfill({status: m.status ?? 200, headers: cors, contentType: 'application/json', body: m.body ?? '{"mock":true}'});
+      return route.fulfill({status: m.status ?? 200, headers: cors, contentType: 'application/json', body: m.body ?? '{"lead":{"id":3030,"status":"active"},"query_params":{}}'});
     }
     if (VENDOR.test(u.hostname)) {
       ledger.vendor.push(u.hostname + u.pathname);

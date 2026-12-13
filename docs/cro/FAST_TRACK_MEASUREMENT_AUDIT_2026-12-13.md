@@ -41,3 +41,8 @@ Não alterei runtime nesta PR: (a) `measurement-form.js` está em revisão no #7
 
 ## 6. Rollback
 Esta PR só adiciona `qa/cro/fasttrack/**`, `docs/cro/MNT_FUNNEL_EVENT_CONTRACT_V1.json`, este documento e um workflow de CI. Reverter a PR remove tudo sem efeito em produção (docs e QA ignoram o build, ADR-004).
+
+## Atualização G1 (2026-12-13, PR guarda lead.id)
+
+Evidência real (HAR de Wagner, leads de teste 3030/3032/3033): sucesso da Green = HTTP 200 + corpo com `lead.id`. Formato de falha continua desconhecido.
+Regra implementada em `runtime.js` (Form46) e `runtime-resf-phone-v1.js`: `setPendingLead` só roda com `lead.id` presente; sem `lead.id` o cliente segue para `/obrigado/` (não bloqueia), não há marcador nem `generate_lead`, e é emitido `mnt_lead_unconfirmed` (sem PII, só com consentimento de analytics). Harness: FT-22a..e viraram `must`.
