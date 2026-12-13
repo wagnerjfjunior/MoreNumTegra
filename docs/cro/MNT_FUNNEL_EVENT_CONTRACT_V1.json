@@ -29,5 +29,67 @@
     "Recusa de consentimento analytics: zero eventos mnt_* e zero requisicao a fornecedores; o envio ao CRM continua funcionando.",
     "Revogacao: apos revogar, zero novos eventos mnt_* e GA4 desabilitado (ga-disable); sem backfill ao reconceder.",
     "Falha, timeout, retry e clique duplo: no maximo um marcador e um mnt_lead_success por envio aceito."
-  ]
+  ],
+  "green_ack": {
+    "observed": "HAR real 13/12/2026, Forms 46, 47 e 48 (4 respostas, formato identico)",
+    "success": {
+      "http_status": 200,
+      "lead.id": "inteiro seguro > 0 (tipo number; rejeita string, boolean, objeto, array, 0, negativo, float)",
+      "lead.register_form": "== form_id enviado",
+      "lead.status": "active",
+      "lead.origin": "Cadastro formulario",
+      "lead.name/email/phone": "eco do enviado (nome NFC/trim/lowercase, e-mail lowercase, telefone so digitos, resposta com +)"
+    },
+    "failure_format": "DESCONHECIDO (nunca observado). Regra conservadora: tudo que nao for o ACK acima e 'nao confirmado'.",
+    "on_unconfirmed": "sem redirect, sem 'Solicitacao recebida', sem marcador/generate_lead, dados mantidos, formulario travado no documento (sem reenvio automatico), link de WhatsApp sem PII, evento diagnostico",
+    "implemented_in": [
+      "src-greenn/preview/runtime.js (Form46/47)",
+      "src-greenn/preview/runtime-resf-phone-v1.js (Form46/47)"
+    ],
+    "reference": "Form48 JDP: src/runtime/lead-form48-adapter.js validateAck (repo MoreJardimdasPerdizes)"
+  },
+  "diagnostic_events": {
+    "mnt_lead_unconfirmed": {
+      "purpose": "HTTP 2xx da Green sem ACK valido. Diagnostico apenas no dataLayer; NAO ha tag/trigger GTM (nenhum envio ao GA4).",
+      "required": [
+        "mnt_event_id",
+        "mnt_event_version",
+        "page_identity",
+        "product_identity",
+        "route",
+        "funnel_stage",
+        "contact_channel",
+        "form_provider",
+        "form_id",
+        "form_name",
+        "placement",
+        "project_name",
+        "offer_name",
+        "reason"
+      ],
+      "fixed": {
+        "funnel_stage": "intent",
+        "contact_channel": "form",
+        "form_provider": "green",
+        "mnt_event_version": 1
+      },
+      "reason_enum": [
+        "ack_http_status",
+        "ack_unreadable",
+        "ack_no_lead",
+        "ack_bad_id",
+        "ack_form_mismatch",
+        "ack_status_origin",
+        "ack_identity_mismatch"
+      ],
+      "forbidden": [
+        "lead_id",
+        "nome",
+        "email",
+        "telefone",
+        "qualquer corpo da resposta"
+      ],
+      "consent": "so com analytics permitido"
+    }
+  }
 }

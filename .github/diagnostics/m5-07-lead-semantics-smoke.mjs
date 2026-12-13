@@ -1,3 +1,4 @@
+import {ackBody} from "../../qa/cro/fasttrack/green-ack.mjs";
 import { chromium, firefox, webkit } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +23,7 @@ function typeOf(file){
 async function localRoute(route){
   const u=new URL(route.request().url());
   if(u.origin==="https://back.gdigital.com.br" && u.pathname==="/form/register"){
-    return route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":BASE},body:JSON.stringify({lead:{id:2992,status:"active"},query_params:"?l_=2992&p_id=0"})});
+    return route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":BASE},body:ackBody(route.request().postData()||"")});
   }
   if(u.origin!==BASE) return route.abort();
   let rel=MAP.get(u.pathname);

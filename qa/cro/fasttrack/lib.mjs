@@ -2,6 +2,7 @@
 // Runs the REAL site files from the working tree under the canonical host name, with every
 // outbound request intercepted. The Green Sales endpoint is MOCKED: no real lead can ever be sent,
 // and any request to an unknown host is aborted and recorded as a leak.
+import {ackBody} from './green-ack.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {chromium} from 'playwright';
@@ -81,7 +82,7 @@ export async function scenario(browser, {root = process.cwd(), consent = [true, 
       if (mode === 'http500') return route.fulfill({status: 500, headers: cors, body: 'mock-error'});
       const m = typeof mode === 'object' ? mode : {status: 200};
       if (m.delay) await new Promise(r => setTimeout(r, m.delay));
-      return route.fulfill({status: m.status ?? 200, headers: cors, contentType: 'application/json', body: m.body ?? '{"lead":{"id":3030,"status":"active"},"query_params":{}}'});
+      return route.fulfill({status: m.status ?? 200, headers: cors, contentType: 'application/json', body: typeof m.body === 'function' ? m.body(req.postData() || '') : (m.body ?? ackBody(req.postData() || ''))});
     }
     if (VENDOR.test(u.hostname)) {
       ledger.vendor.push(u.hostname + u.pathname);

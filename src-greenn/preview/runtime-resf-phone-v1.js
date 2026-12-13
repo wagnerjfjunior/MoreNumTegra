@@ -99,32 +99,77 @@
     }
   }
 
-  // Green devolve 200 + {"lead":{"id":...}} no sucesso (HAR 13/12/2026). 200 sem lead.id nao e prova de lead:
-  // o cliente segue o fluxo normal, mas sem marcador (logo sem generate_lead) e com evento de diagnostico sem PII.
-  async function leadConfirmed(response) {
-    try {
-      const body = await response.clone().json();
-      return Boolean(body && body.lead && body.lead.id !== undefined && body.lead.id !== null && body.lead.id !== "");
-    } catch {
-      return false;
-    }
+  // ACK da Green. Contrato observado em HAR real (13/12/2026) nos Forms 46, 47 e 48, todos iguais:
+  // HTTP 200 + {"lead":{"id":<inteiro>,"register_form":<form_id enviado>,"status":"active",
+  // "origin":"Cadastro formulario","name","email","phone"(+E.164)}}. So esse conjunto confirma o recebimento.
+  // O formato de FALHA da Green segue desconhecido: qualquer coisa diferente disso e "nao confirmado".
+  // Nunca guarda nem emite lead.id, nome, e-mail ou telefone.
+  const ACK_ORIGIN = "Cadastro formulario";
+  const ACK_REASONS = Object.freeze(["ack_http_status", "ack_unreadable", "ack_no_lead", "ack_bad_id", "ack_form_mismatch", "ack_status_origin", "ack_identity_mismatch"]);
+  function ackText(value) {
+    return String(value).normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+  }
+  async function readAck(response, sent) {
+    if (!response || response.status !== 200) return {ok: false, reason: "ack_http_status"};
+    let body;
+    try { body = await response.json(); } catch { return {ok: false, reason: "ack_unreadable"}; }
+    const lead = body && body.lead;
+    if (!lead || typeof lead !== "object" || Array.isArray(lead)) return {ok: false, reason: "ack_no_lead"};
+    if (typeof lead.id !== "number" || !Number.isSafeInteger(lead.id) || lead.id <= 0) return {ok: false, reason: "ack_bad_id"};
+    if (lead.register_form !== sent.form_id) return {ok: false, reason: "ack_form_mismatch"};
+    if (lead.status !== "active" || lead.origin !== ACK_ORIGIN) return {ok: false, reason: "ack_status_origin"};
+    if (typeof lead.name !== "string" || typeof lead.email !== "string" || typeof lead.phone !== "string") return {ok: false, reason: "ack_identity_mismatch"};
+    const phone = /^\+[\d\s().-]+$/.test(lead.phone) ? lead.phone.replace(/\D/g, "") : "";
+    const same = ackText(lead.name) === ackText(sent.nome) && ackText(lead.email) === ackText(sent.email) &&
+      phone !== "" && phone === String(sent.telefone).replace(/\D/g, "");
+    return same ? {ok: true, reason: ""} : {ok: false, reason: "ack_identity_mismatch"};
   }
 
-  function reportUnconfirmedLead(form) {
+  // Diagnostico sem PII: enum fechado em `reason`, id de evento e contexto comum do funil. Sem redirect, o
+  // evento permanece no dataLayer da pagina. Ainda nao ha tag/gatilho GTM para ele (nenhum envio ao GA4).
+  function reportUnconfirmedLead(form, reason) {
     try {
       if (!window.MNTConsent?.allowed("analytics")) return;
+      const root = document.documentElement.dataset;
+      const formId = Number(formIdOf(form)) || 46;
+      const ctx = measurementProjectContext(form);
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({
         event: "mnt_lead_unconfirmed",
+        mnt_event_id: window.crypto?.randomUUID?.() || `mnt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`,
         mnt_event_version: 1,
+        page_identity: String(root.mntPageIdentity || "moretegra_home"),
+        product_identity: String(root.mntProductIdentity || "moretegra_portfolio"),
+        route: String(root.mntRoute || window.location.pathname || "/"),
         funnel_stage: "intent",
+        contact_channel: "form",
         form_provider: "green",
-        form_id: Number(formIdOf(form)) || 46,
-        reason: "missing_lead_id"
+        form_id: formId,
+        form_name: FORM_TITLE,
+        placement: `form_${formId}`,
+        project_name: ctx.project_name || "not_applicable",
+        offer_name: ctx.offer_name || "not_applicable",
+        reason: ACK_REASONS.includes(reason) ? reason : "ack_http_status"
       });
     } catch {
-      // Diagnostico nunca bloqueia o envio.
+      // Diagnostico nunca bloqueia o fluxo.
     }
+  }
+
+  // Alternativa de contato sem PII: so o link publico de WhatsApp do site. Dados digitados ficam no formulario.
+  function showUnconfirmedContact(anchorNode) {
+    if (!anchorNode || !anchorNode.parentNode) return;
+    let link = anchorNode.parentNode.querySelector("[data-mnt-unconfirmed-contact]");
+    if (!link) {
+      link = document.createElement("a");
+      link.setAttribute("data-mnt-unconfirmed-contact", "");
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "Falar pelo WhatsApp";
+      link.style.cssText = "display:inline-block;margin-top:8px;font-weight:600;text-decoration:underline";
+      anchorNode.insertAdjacentElement("afterend", link);
+    }
+    link.href = whatsappUrl();
   }
 
   function selectedInterest() {
@@ -546,6 +591,7 @@
     const error = form.querySelector("#mt-lead-error");
     const status = form.querySelector("#mt-lead-status");
     let sending = false;
+    let ackLocked = false;
 
     const syncCountry = () => {
       phone.placeholder = country.value === "BR" ? "(11) 99999-9999" : country.value === "OTHER" ? "+ Código do país e telefone" : "Telefone com código local";
@@ -620,7 +666,7 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (sending) return;
+      if (sending || ackLocked) return;
       showMessage(error, "");
       showMessage(status, "");
       if (honeypot?.value) {
@@ -651,12 +697,23 @@
       payload.append("email", result.email);
       payload.append("telefone", result.phone);
       if (result.leadContext) payload.append("texto-livre", result.leadContext);
+      const sentForm = {form_id: Number(formIdOf(form)), nome: result.name, email: result.email, telefone: result.phone};
 
       try {
         const response = await fetch(FORM_ENDPOINT, {method:"POST",body:payload,mode:"cors",credentials:"omit",signal:controller.signal});
-        if (!response.ok) throw new Error(`Green Form respondeu HTTP ${response.status}`);
-        if (await leadConfirmed(response)) setPendingLead(form);
-        else reportUnconfirmedLead(form);
+        if (!response.ok) throw new Error(`Green Form ${sentForm.form_id} respondeu HTTP ${response.status}`);
+        const ack = await readAck(response, sentForm);
+        if (!ack.ok) {
+          // HTTP 2xx sem ACK valido: nao e confirmacao comercial e nao e erro de rede. Sem marcador (logo sem
+          // generate_lead), sem redirect e sem "Solicitacao recebida". Dados mantidos, sem reenvio automatico
+          // (risco de duplicar o cadastro): o formulario fica travado neste documento.
+          ackLocked = true;
+          reportUnconfirmedLead(form, ack.reason);
+          showMessage(error, "Não conseguimos confirmar o recebimento dos seus dados. Para não duplicar seu cadastro, não vamos reenviar sozinhos. Fale com a gente pelo WhatsApp.");
+          showUnconfirmedContact(error);
+          return;
+        }
+        setPendingLead(form);
         showMessage(status, "Solicitação recebida. Redirecionando...");
         // S04-C: identificadores do provedor (l_, p_id) nunca entram na URL de agradecimento.
         window.location.assign("/obrigado/");
@@ -666,7 +723,7 @@
       } finally {
         window.clearTimeout(timeout);
         sending = false;
-        submit.disabled = false;
+        submit.disabled = ackLocked;
         submitLabel.textContent = idleSubmitLabel;
       }
     });
