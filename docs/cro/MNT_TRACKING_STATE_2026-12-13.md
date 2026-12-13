@@ -101,14 +101,14 @@ Sem lead real, campanha, gasto, alteração de CRM/Maps/Supabase; nenhuma altera
 
 | ID | Tema | Estado |
 |---|---|---|
-| QA-01 | `contact_channel` ausente no `mnt_form_start` | causa provada na V18 (mapeamento); hit pós-V19 observado na home SP (Rio/projetos pendentes) |
+| QA-01 | `contact_channel` ausente no `mnt_form_start` | **fechado** (HAR_OBSERVED pós-V19) em SP home, SP+projeto, Form47 projeto e Form47 home; causa na V18 era o mapeamento da tag 49; demais projetos/JDP não repetidos |
 | QA-02 | landing page "(not set)" | aberto |
 | QA-03 | ACK/CRM (confirmação do cadastro) | depende do #704 (candidato) e de homologação |
 | QA-04 | agregação dos relatórios | aberto |
 | QA-05 | repetição de eventos | aberto; harness não observa duplicação (FD-04 e funil) |
 | QA-06 | resíduo técnico | aberto |
 | QA-07 | cobertura universal de eventos de intenção | em andamento no #707 (ver §15) |
-| QA-08 | `project_name` ausente em attempt/contrato | explicado pelo mapeamento histórico (ver §7); contrato mantém `not_applicable` |
+| QA-08 | `project_name` ausente em attempt/contrato | **não reproduzido pós-V19** nos mesmos 4 cenários; causa histórica = mapeamento antigo da tag 50 (§7); contrato mantém `not_applicable` |
 Fonte: handoff #706 (comentário `7680628933`); estados acima são os do handoff, não verificados novamente nos painéis do GA4.
 
 ## 14. Produção × candidatos (resumo)
