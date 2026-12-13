@@ -157,7 +157,19 @@
   }
 
   // Alternativa de contato sem PII: so o link publico de WhatsApp do site. Dados digitados ficam no formulario.
-  function showUnconfirmedContact(anchorNode) {
+  // Canal de atendimento por regiao do formulario validado (Form46 = SP, Form47 = RJ). O contrato canonico
+  // (scripts/lib/commercial-channels.mjs + validate-commercial-channels-rj-sp) proibe o numero RJ nos runtimes
+  // compartilhados: no Form47 o canal e lido do proprio HTML da pagina Rio (primeiro wa.me diferente do canal SP).
+  // Sem canal RJ na pagina, nao se oferece o canal SP a um lead do Rio: o link e omitido. So afeta este fallback.
+  function regionalWhatsapp(formId) {
+    if (String(formId) !== "47") return CAPIITOLO_WHATSAPP;
+    for (const a of document.querySelectorAll('a[href*="wa.me/"]:not([data-mnt-unconfirmed-contact])')) {
+      const m = /wa\.me\/(\d{10,15})/.exec(a.getAttribute("href") || "");
+      if (m && m[1] !== CAPIITOLO_WHATSAPP) return m[1];
+    }
+    return "";
+  }
+  function showUnconfirmedContact(anchorNode, formId) {
     if (!anchorNode || !anchorNode.parentNode) return;
     let link = anchorNode.parentNode.querySelector("[data-mnt-unconfirmed-contact]");
     if (!link) {
@@ -169,7 +181,9 @@
       link.style.cssText = "display:inline-block;margin-top:8px;font-weight:600;text-decoration:underline";
       anchorNode.insertAdjacentElement("afterend", link);
     }
-    link.href = whatsappUrl();
+    const number = regionalWhatsapp(formId);
+    if (number) link.href = `https://wa.me/${number}`;
+    else link.remove();
   }
 
   function selectedInterest() {
@@ -710,7 +724,7 @@
           ackLocked = true;
           reportUnconfirmedLead(form, ack.reason);
           showMessage(error, "Não conseguimos confirmar o recebimento dos seus dados. Para não duplicar seu cadastro, não vamos reenviar sozinhos. Fale com a gente pelo WhatsApp.");
-          showUnconfirmedContact(error);
+          showUnconfirmedContact(error, sentForm.form_id);
           return;
         }
         setPendingLead(form);

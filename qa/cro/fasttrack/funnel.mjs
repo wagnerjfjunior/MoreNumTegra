@@ -304,7 +304,8 @@ for (const [pg, route, fid] of PAGES) for (const [name, status, mk, reason] of N
     const msg = (await s.page.locator('#mt-lead-status').textContent().catch(() => '')) + ' ' + (await s.page.locator('#mt-lead-error').textContent().catch(() => ''));
     R.must(T + '.b', !/Solicitação recebida|Redirecionando/i.test(msg) && /não conseguimos confirmar/i.test(msg) && await s.page.locator('#mt-lead-error').isVisible(), 'user is NOT told the request was received; honest message shown');
     const wa = await s.page.locator('[data-mnt-unconfirmed-contact]').getAttribute('href').catch(() => null);
-    R.must(T + '.c', !!wa && /^https:\/\/wa\.me\/\d+$/.test(wa), 'WhatsApp alternative present, href carries no PII/text (' + wa + ')');
+    const WA = {46: 'https://wa.me/5511960779328', 47: 'https://wa.me/5511951667227'};
+    R.must(T + '.c', wa === WA[fid], 'WhatsApp alternative is the exact regional channel (Form' + fid + ' -> ' + WA[fid] + '), no query/PII (got ' + wa + ')');
     R.must(T + '.d', (await s.page.inputValue('#mt-lead-name')) === FAKE.name && (await s.page.inputValue('#mt-lead-email')) === FAKE.email, 'typed data kept in the form');
     await s.page.locator(SUBMIT).click({force: true}).catch(() => {});
     await s.page.waitForTimeout(500);
@@ -331,6 +332,27 @@ await run('FT-22-no-consent', {consent: [false, false], green: [{status: 200, bo
   const ev = await s.events();
   R.must('FT-22-no-consent', ev.filter(e => e.event === 'mnt_lead_unconfirmed').length === 0 && s.page.url() === ORIGIN + '/' && await s.page.locator('[data-mnt-unconfirmed-contact]').count() === 1, 'analytics refused: no diagnostic event; customer still gets the honest message and WhatsApp');
 });
+// FT-22 canal regional no fallback mesmo sem consentimento de analytics (SP e RJ) e revogacao durante ACK pendente
+for (const [pg, route, fid, wa] of [['sp', '/', 46, 'https://wa.me/5511960779328'], ['rj', '/rio-de-janeiro/', 47, 'https://wa.me/5511951667227'], ['rj-kronos', '/empreendimentos/kronos-by-tegra/', 47, 'https://wa.me/5511951667227'], ['sp-project', '/empreendimentos/nova-vivere/', 46, 'https://wa.me/5511960779328']]) {
+  await run('FT-22-no-consent-' + pg, {consent: [false, false], green: [{status: 200, body: () => '{}'}]}, async s => {
+    await s.open(route); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
+    await s.page.waitForTimeout(800);
+    const ev = await s.events();
+    const href = await s.page.locator('[data-mnt-unconfirmed-contact]').getAttribute('href').catch(() => null);
+    R.must('FT-22-no-consent-' + pg, href === wa && ev.filter(e => e.event === 'mnt_lead_unconfirmed').length === 0 && s.ledger.green.length === 1, 'analytics refused, invalid ACK on Form' + fid + ': regional WhatsApp ' + wa + ' and no diagnostic (got ' + href + ')');
+  });
+  // Revogacao com ACK pendente: o Consent V3 recarrega a pagina ao revogar (comportamento existente, nao alterado aqui),
+  // o que cancela a continuacao do fetch. Caracterizacao: nada e coletado; o POST ja saiu uma unica vez.
+  await run('FT-22-revoke-pending-' + pg, {green: [{status: 200, delay: 1500}]}, async s => {
+    await s.open(route); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
+    await s.page.waitForTimeout(300);
+    await s.page.evaluate(() => window.MNTConsent.save(false, false));
+    await s.page.waitForTimeout(2500);
+    const ev = await s.events();
+    R.must('FT-22-revoke-pending-' + pg + '.a', s.ledger.green.length === 1 && by(mnt(ev), 'mnt_lead_success').length === 0 && ev.filter(e => e.event === 'mnt_lead_unconfirmed').length === 0, 'consent revoked while ACK pending (Form' + fid + '): one POST, nothing collected (no mnt_lead_success, no diagnostic)');
+    R.gap('FT-22-revoke-pending-' + pg + '.b', s.page.url().includes('/obrigado/'), 'KNOWN GAP (Consent V3 reload cancels the in-flight fetch continuation): after revocation during a pending ACK the customer is not redirected to the thank-you page; url=' + s.page.url());
+  });
+}
 // FT-23 timeout -------------------------------------------------------------------------------------------------
 await run('FT-23', {green: [{status: 200, delay: 20000}]}, async s => {
   await s.open('/'); await s.page.click('#mt-lead-name'); await s.fillForm();
