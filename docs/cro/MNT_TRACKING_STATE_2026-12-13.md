@@ -69,8 +69,8 @@ GTM `GTM-PGCR4R47`; GA4 `G-57M2XR0CY2`; Clarity `yyop6wf72m`; Green: `POST https
 ## 7. Lacunas conhecidas
 
 - **`mnt_form_submit_attempt` dispara por clique no botão**, não por submissão válida: contam cliques que a validação bloqueia (YPY: 4 attempts, 1 POST). Não dispara em envio por tecla Enter, pois o listener é de `click` (hipótese a verificar, ver slice de cobertura).
-- Attempt não apareceu nos HARs das homes SP/RJ nem nos envios válidos do YPY; apareceu nos cliques inválidos. Padrão em amostra pequena; causa **`NOT_VERIFIED`**. A réplica local do container V18 mostra que o hit de um envio válido só sai no descarregamento (agrupamento do GA4) mas não reproduziu a perda. Diagnóstico completo e procedimento de homologação: `docs/cro/FORM_EVENT_DIAGNOSIS_2026-12-13.md` (#707).
-- **QA-01** (`contact_channel` ausente no `mnt_form_start`, 0/3 em 13/12): o dataLayer sempre o emite; os HARs são do container **V18**, cuja tag 49 não mapeava o parâmetro. V19 corrige a configuração; hit pós-V19: `NOT_VERIFIED`.
+- Pós-V19, em um envio válido da home SP (HAR com Tag Assistant) o attempt foi entregue 13 ms antes do POST; não prova que o problema anterior sumiu (modo depuração pode mudar o timing). Antes: attempt não apareceu nos HARs das homes SP/RJ nem nos envios válidos do YPY; apareceu nos cliques inválidos. Padrão em amostra pequena; causa **`NOT_VERIFIED`**. A réplica local do container V18 mostra que o hit de um envio válido só sai no descarregamento (agrupamento do GA4) mas não reproduziu a perda. Diagnóstico completo e procedimento de homologação: `docs/cro/FORM_EVENT_DIAGNOSIS_2026-12-13.md` (#707).
+- **QA-01** (`contact_channel` ausente no `mnt_form_start`, 0/3 em 13/12): o dataLayer sempre o emite; os HARs são do container **V18**, cuja tag 49 não mapeava o parâmetro. V19 corrige a configuração; **HAR_OBSERVED pós-V19** (13/12 ~22:25 UTC, `gtm.js` v19, home SP/Form46, com Tag Assistant): `mnt_form_start` com `ep.contact_channel=form` → QA-01 fechado para MNT/home SP (Rio e projetos não repetidos). Dados anteriores à V19 não têm o parâmetro.
 - **QA-08** (`project_name` ausente em parte dos attempts): o dataLayer sempre o carrega (`not_applicable` sem seleção); a tag 50 histórica (export de 10/11) não o mapeava; a V18 live o mapeia. Data exata da mudança: `NOT_VERIFIED`.
 - **JDP também registrou lacuna de attempt:** HAR pós-publicação (issue #5, comentário `7653197429`) mostra POST Form48 sem `submit_attempt` observado; o próprio recibo trata navegação rápida/batching como hipótese, **sem causa provada**.
 - Sem tag/gatilho GTM para `mnt_lead_unconfirmed` (e candidato não integrado).
@@ -101,7 +101,7 @@ Sem lead real, campanha, gasto, alteração de CRM/Maps/Supabase; nenhuma altera
 
 | ID | Tema | Estado |
 |---|---|---|
-| QA-01 | `contact_channel` ausente no `mnt_form_start` | causa provada na V18 (mapeamento); V19 aguarda hit de homologação |
+| QA-01 | `contact_channel` ausente no `mnt_form_start` | causa provada na V18 (mapeamento); hit pós-V19 observado na home SP (Rio/projetos pendentes) |
 | QA-02 | landing page "(not set)" | aberto |
 | QA-03 | ACK/CRM (confirmação do cadastro) | depende do #704 (candidato) e de homologação |
 | QA-04 | agregação dos relatórios | aberto |
