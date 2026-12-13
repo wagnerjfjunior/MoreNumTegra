@@ -30,7 +30,7 @@ for (const id of [46,47]) {
   fire('input');
   granted = false;
   fire('input');
-  assert.deepEqual(window.dataLayer.map(e=>[e.event,e.form_id,e.placement]),
-    [['mnt_form_start',id,'form_'+id]]);
+  assert.deepEqual(window.dataLayer.map(e=>[e.event,e.form_id,e.placement,e.contact_channel]),
+    [['mnt_form_start',id,'form_'+id,'form']]);
   console.log('PASS Form'+id+' consent, no replay, single start');
 }
