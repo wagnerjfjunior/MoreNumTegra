@@ -51,7 +51,7 @@ Proposta: manter `mnt_form_submit_attempt` como **tentativa de envio anterior à
   - D. Mover o attempt para depois da validação: altera a semântica histórica e quebra a série.
   - E. Endurecer o transporte (configuração da tag GA4 no GTM ou atraso controlado do redirecionamento): não autorizado nesta frente (`não atrasar redirect/introduzir retry sem prova e aprovação`); só deve ser considerado após o §6 provar a causa.
 - Compatibilidade histórica: attempts anteriores ao mapeamento completo da tag 50 não têm `project_name`/`offer_name`/`contact_channel` no GA4 (§3); qualquer série deve ser lida por janela de versão do GTM (V16–V19).
-- Decisão necessária do Wagner: aprovar (ou não) a opção A como semântica de G2 e se deseja abrir uma slice separada para B/C/E depois da homologação do §6.
+- **Decisão do Wagner (13/12/2026 19:45, registrada):** **opção A aprovada**, preservando a semântica atual do `mnt_form_submit_attempt` (tentativa de envio antes da validação, não equivale a POST nem a lead). Alternativas **B, C, D e E não serão implementadas neste momento**. A investigação histórica da V18 (ausência de attempts de envios válidos) fica como **risco residual** sem reabrir o GTM; não serão pedidos novos testes de lead repetindo os quatro cenários pós-V19. QA-01 encerrado no escopo testado; QA-08 registrado como não reproduzido pós-V19.
 
 ## 6. Procedimento mínimo de homologação (para ChatGPT/Wagner, sem lead real e sem tocar a produção de dados)
 Pré-requisito: container **V19** Live (ou o preview do workspace) e `main` com o `measurement-form.js` atual.
