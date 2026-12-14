@@ -15,8 +15,9 @@ const REQUIRED = {
     label: 'Receber localização exata'
   }
 };
-// Pages whose map markup differs (CAPIITOLO: runtime-injected card + a static duplicate card). Investigated separately below.
-const EXCLUDED_GENERIC = new Set(['/empreendimentos/capiitolo-piero-lissoni/']);
+// Páginas fora da varredura genérica. CAPIITOLO saiu desta lista: a duplicidade do card foi eliminada na
+// origem (o card do runtime é o canônico) e a página tem teste dedicado em qa/cro/fasttrack/capiitolo-map.mjs.
+const EXCLUDED_GENERIC = new Set([]);
 
 const hitTest = page => page.evaluate(() => {
   const a = document.querySelector('.mnt-map-whatsapp');
@@ -90,24 +91,8 @@ for (const route of routes) {
 }
 R.must('MAP.coverage', checked.size >= 10 && Object.keys(REQUIRED).every(r => checked.has(r)), `${checked.size} páginas verificadas (>=10) e todas as obrigatórias presentes`);
 
-// 3) CAPIITOLO (investigation, no element removed): two map cards exist. Record the facts as they are.
-{
-  const route = '/empreendimentos/capiitolo-piero-lissoni/';
-  const s = await scenario(browser, {root});
-  try {
-    await s.open(route);
-    await s.page.waitForTimeout(2000);
-    const info = await s.page.evaluate(() => [...document.querySelectorAll('.mnt-map-whatsapp')].map(a => {
-      a.scrollIntoView({block: 'center', behavior: 'instant'});
-      const q = a.getBoundingClientRect(); const t = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2);
-      return {inLocationCard: !!a.closest('.location-card'), text: a.textContent.trim(), clickable: t === a || a.contains(t)};
-    }));
-    R.must('MAP.capiitolo.cards', info.length === 2, `CAPIITOLO tem 2 cards de mapa (got ${info.length}): 1 injetado pelo runtime dentro de .location-card + 1 estático do HTML (duplicado)`);
-    const injected = info.find(i => i.inLocationCard), stat = info.find(i => !i.inLocationCard);
-    R.must('MAP.capiitolo.injected-clickable', !!injected && injected.clickable, `card injetado ("${injected?.text}") recebe clique`);
-    R.gap('MAP.capiitolo.static-clickable', !!stat && stat.clickable, `card estático ("${stat?.text}") coberto por .location:after — mesma causa do DSG; HTML do CAPIITOLO é do Codex/ChatGPT, não alterado aqui`);
-  } catch (e) { R.fail('MAP.capiitolo', 'erro de execução: ' + String(e.message).slice(0, 120)); }
-  await s.close();
-}
+// 3) CAPIITOLO: duplicidade eliminada na origem; as asserções estritas (1 card, clique natural, 1 mnt_intent,
+// identidade e destino) vivem em qa/cro/fasttrack/capiitolo-map.mjs, com workflow próprio. Aqui a página
+// entra apenas na varredura genérica acima, como qualquer outra.
 await browser.close();
 process.exit(R.summary() ? 0 : 1);
