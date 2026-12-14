@@ -1,0 +1,20 @@
+name: RESF UPD V1 candidate
+on:
+  pull_request:
+    paths:
+      - 'qa/resf-upd-v1/**'
+      - 'src-greenn/preview/**'
+      - '.github/workflows/resf-upd-v1.yml'
+permissions:
+  contents: read
+jobs:
+  upd-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test qa/resf-upd-v1/*.test.cjs
+      - run: node scripts/test-vercel-thank-you-consent.mjs
+      - run: node --check src-greenn/preview/runtime.js && node --check src-greenn/preview/runtime-resf-phone-v1.js && node --check src-greenn/preview/consent-v3.js
