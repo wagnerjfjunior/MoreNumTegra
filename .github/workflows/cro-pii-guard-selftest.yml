@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # lib.mjs importa playwright no topo; o autoteste nao abre navegador, entao basta o pacote, sem browsers.
+      - run: npm install --no-save playwright@1.55.0
       - run: node --check qa/cro/fasttrack/pii-diagnostics.mjs
       - run: node --check qa/cro/fasttrack/pii-guard-selftest.mjs
       - name: Guard still catches every leak, diagnostics expose no values
