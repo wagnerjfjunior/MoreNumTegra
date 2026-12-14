@@ -309,15 +309,17 @@ w.addEventListener("storage",function(e){
     var box=d.createElement('input'), label=d.createElement('label'), wrap=d.createElement('div'), reason=d.createElement('p'), preferences=d.createElement('button');
     
     box.type='checkbox'; box.id='mnt-upd-consent'; box.autocomplete='off'; box.checked=false;
-    box.style.width='auto'; box.style.minHeight='0';
+    box.style.cssText='width:18px;height:18px;min-height:0;padding:0;margin:2px 0 0;flex:none';
+    wrap.style.cssText='display:grid;gap:4px;min-width:0;max-width:100%';
+    label.style.cssText='display:flex;align-items:flex-start;gap:8px;font-size:.85rem;line-height:1.35;margin:0';
     reason.id='mnt-upd-unavailable'; box.setAttribute('aria-describedby',reason.id);
     label.htmlFor=box.id; label.className='resf-upd-consent';
     label.appendChild(box);
     label.appendChild(d.createTextNode(' Autorizo, opcionalmente, o compartilhamento do meu e-mail e telefone em formato hash com o Google para medir conversões de anúncios. Recusar não impede o atendimento. Posso revogar nas preferências de privacidade e cookies.'));
-    reason.textContent='Para habilitar esta opção, autorize análise e publicidade nas preferências. O atendimento continua disponível.';
-    reason.style.fontSize='0.85em'; reason.setAttribute('aria-live','polite');
+    reason.textContent='Ative análise e publicidade para habilitar esta opção.';
+    reason.style.cssText='font-size:.85rem;line-height:1.35;margin:0'; reason.setAttribute('aria-live','polite');
     preferences.type='button'; preferences.textContent='Preferências de privacidade e cookies';
-    preferences.style.cssText='min-height:44px;width:auto;max-width:100%;white-space:normal;margin:0 0 8px';
+    preferences.style.cssText='min-height:44px;width:auto;max-width:100%;white-space:normal;margin:0;padding:4px 0;border:0;background:transparent;color:inherit;text-align:left;text-decoration:underline;font:inherit;font-size:.85rem;line-height:1.25;justify-self:start;cursor:pointer';
     preferences.addEventListener('click',function(){try{w.MNTConsent.open();}catch(_){}});
     function sync(reset){
       var permitted=allowed(), wasChecked=box.checked;
