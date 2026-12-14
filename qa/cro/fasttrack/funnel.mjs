@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import {ackBody} from './green-ack.mjs';
 import {launch, scenario, reporter, piiFindings, outboundUrlFindings, FAKE, GA4_ID, ORIGIN} from './lib.mjs';
-import {classifyFindings, summarizeFindings} from './pii-diagnostics.mjs';
+import {classifyFindings, summarizeFindings, safeEventName} from './pii-diagnostics.mjs';
 
 const contract = JSON.parse(fs.readFileSync('docs/cro/MNT_FUNNEL_EVENT_CONTRACT_V1.json', 'utf8'));
 const R = reporter();
@@ -329,7 +329,7 @@ for (const [pg, route, fid] of PAGES) for (const [name, status, mk, reason] of N
         fs.writeFileSync('qa/cro/fasttrack/.diagnostics/pii-guard-' + T + '.json', JSON.stringify(
           {teste: T, quando: new Date().toISOString(), guardaDisparou: piiHits.length > 0, idDeLead: idLeak,
            categorias: resumo.categorias, caminhos: resumo.caminhos,
-           sequencia: ev.map((e) => e.event)}, null, 1));
+           sequencia: ev.map((e) => safeEventName(e && e.event))}, null, 1));
       } catch { /* diagnostico nunca derruba a suite */ }
     }
     R.must(T + '.h1', piiHits.length === 0, 'no PII in the dataLayer' + (piiHits.length && resumo ? ' :: ' + summarizeFindings(resumo) : ''));
