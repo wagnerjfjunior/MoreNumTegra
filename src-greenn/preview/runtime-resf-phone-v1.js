@@ -8,6 +8,115 @@
   const FORM_ID = "46";
   // RESF G01: canal explícito SP/46 ou RJ/47; configuração inválida bloqueia envio.
   const FORM_IDS = Object.freeze(["46", "47"]);
+  // ATRIBUICAO COMERCIAL (G07) — finalidade e governanca
+  // UTMs descrevem a campanha, nao a pessoa. Seguem junto do formulario que o visitante preenche, com a
+  // finalidade de atribuir comercialmente a propria solicitacao que ele esta enviando, e ficam na sessao.
+  // Click IDs (gclid/gbraid/wbraid/fbclid/gad_source/gad_campaignid) e o cookie _fbp sao identificadores
+  // publicitarios: so com consentimento de marketing, NUNCA persistidos antes dele, e apagados na revogacao.
+  // Chaves exatamente como no catalogo da Green: grafia divergente nao gera erro la, gera campo paralelo.
+  // Nada aqui entra em `sentForm`, no readAck ou no dataLayer. Qualquer falha e engolida: atribuicao nunca
+  // pode impedir o cadastro comercial.
+  const CAMPAIGN_UTM_KEYS = Object.freeze(["utm_source","utm_medium","utm_campaign","utm_content"]);
+  const CAMPAIGN_AD_KEYS = Object.freeze(["gclid","gbraid","wbraid","gad_source","gad_campaignid","fbclid"]);
+  const CAMPAIGN_PRIVILEGED = Object.freeze(CAMPAIGN_AD_KEYS.concat("fbp"));
+  const CAMPAIGN_KEYS = Object.freeze(CAMPAIGN_UTM_KEYS.concat(CAMPAIGN_AD_KEYS, "fbp"));
+  const CAMPAIGN_STORE_KEY = "mnt.campaign.v1";
+  const CAMPAIGN_MAX_LEN = 300;
+  // Sanitizacao: recusa caracteres de controle, aspas e barra invertida (o que teria risco na montagem do
+  // corpo multipart ou no armazenamento). Espaco e acento sao validos em nome de campanha e passam.
+  const CAMPAIGN_UNSAFE = /[\u0000-\u001F\u007F"\\]/;
+  let campaignTouch = null; // conjunto do toque corrente, em memoria; nunca mistura toques diferentes
+
+  function campaignClean(raw) {
+    const value = String(raw == null ? "" : raw).trim().slice(0, CAMPAIGN_MAX_LEN);
+    return value && !CAMPAIGN_UNSAFE.test(value) ? value : "";
+  }
+
+  function campaignMarketingOk() {
+    return !!(window.MNTConsent && window.MNTConsent.allowed("marketing"));
+  }
+
+  function campaignFbp() {
+    const hit = /(?:^|;\s*)_fbp=([^;]+)/.exec(document.cookie || "");
+    if (!hit) return "";
+    let decoded = hit[1];
+    try { decoded = decodeURIComponent(hit[1]); } catch { /* valor nao-encodado */ }
+    return campaignClean(decoded);
+  }
+
+  // Impressao digital do toque: hash nao reversivel da query string. Nunca guardamos a query crua, porque
+  // ela carrega o proprio click ID — persistir isso antes do consentimento seria o que queremos evitar.
+  function campaignSig(search) {
+    let h = 0x811c9dc5;
+    const text = String(search || "");
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return text ? h.toString(16) : "";
+  }
+
+  // Le o toque corrente como UM conjunto: o que veio nesta URL, junto. `sig` identifica o toque.
+  function campaignReadTouch() {
+    const touch = {sig: "", utm: {}, ad: {}};
+    let params = null;
+    try { params = new URLSearchParams(window.location.search); } catch { return touch; }
+    touch.sig = campaignSig(window.location.search);
+    for (const key of CAMPAIGN_UTM_KEYS) { const v = campaignClean(params.get(key)); if (v) touch.utm[key] = v; }
+    for (const key of CAMPAIGN_AD_KEYS) { const v = campaignClean(params.get(key)); if (v) touch.ad[key] = v; }
+    return touch;
+  }
+
+  function campaignStored() {
+    try {
+      const raw = JSON.parse(window.sessionStorage.getItem(CAMPAIGN_STORE_KEY) || "null");
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const values = raw.v && typeof raw.v === "object" && !Array.isArray(raw.v) ? raw.v : null;
+      if (!values) return null;
+      const clean = {};
+      for (const key of CAMPAIGN_KEYS) { const v = campaignClean(values[key]); if (v) clean[key] = v; }
+      return Object.keys(clean).length ? {sig: String(raw.sig || ""), v: clean} : null;
+    } catch { return null; }
+  }
+
+  function campaignPersist(entry) {
+    try {
+      if (entry && Object.keys(entry.v).length) window.sessionStorage.setItem(CAMPAIGN_STORE_KEY, JSON.stringify(entry));
+      else window.sessionStorage.removeItem(CAMPAIGN_STORE_KEY);
+    } catch { /* storage indisponivel: a atribuicao e descartada, o cadastro segue */ }
+  }
+
+  function captureCampaign() {
+    try {
+      const marketing = campaignMarketingOk();
+      if (!campaignTouch) campaignTouch = campaignReadTouch();
+      const touch = campaignTouch;
+      let entry = campaignStored();
+
+      if (!entry) {
+        // Primeiro toque com origem: grava o conjunto desta URL, inteiro e coerente.
+        const values = Object.assign({}, touch.utm);
+        if (marketing) {
+          Object.assign(values, touch.ad);
+          const fbp = campaignFbp();
+          if (fbp) values.fbp = fbp;
+        }
+        entry = Object.keys(values).length ? {sig: touch.sig, v: values} : null;
+      } else if (marketing && entry.sig === touch.sig) {
+        // Mesmo toque, consentimento concedido depois: completa os identificadores que nao podiam ser
+        // guardados antes. So do MESMO toque, nunca de outro, para nao misturar campanhas.
+        for (const key of CAMPAIGN_AD_KEYS) if (!entry.v[key] && touch.ad[key]) entry.v[key] = touch.ad[key];
+        if (!entry.v.fbp) { const fbp = campaignFbp(); if (fbp) entry.v.fbp = fbp; }
+      }
+
+      if (entry && !marketing) {
+        // Sem consentimento de marketing, ou apos revogacao: nenhum identificador publicitario fica guardado.
+        for (const key of CAMPAIGN_PRIVILEGED) delete entry.v[key];
+        if (!Object.keys(entry.v).length) entry = null;
+      }
+
+      campaignPersist(entry);
+      return entry ? entry.v : {};
+    } catch { return {}; }
+  }
+
   function formIdOf(form) {
     const declared = String(form?.dataset?.formId || "");
     const expected = form?.dataset?.resfRegion === "RJ" ? "47" : form?.dataset?.resfRegion === "SP" ? "46" : "";
@@ -711,6 +820,10 @@
       payload.append("email", result.email);
       payload.append("telefone", result.phone);
       if (result.leadContext) payload.append("texto-livre", result.leadContext);
+      try {
+        const campaign = captureCampaign();
+        for (const key of CAMPAIGN_KEYS) if (campaign[key]) payload.append(key, campaign[key]);
+      } catch { /* atribuicao nunca bloqueia o cadastro comercial */ }
       const sentForm = {form_id: Number(formIdOf(form)), nome: result.name, email: result.email, telefone: result.phone};
 
       try {
@@ -747,6 +860,10 @@
   }
 
   function start() {
+    captureCampaign();
+    // Consent V3 nao expoe evento de mudanca: qualquer alteracao de storage (inclusive revogacao em outra
+    // aba) reavalia e apaga os identificadores publicitarios guardados.
+    window.addEventListener("storage", () => { try { captureCampaign(); } catch {} });
     initConsent();
     initCapiitoloExperience();
     initForm();
