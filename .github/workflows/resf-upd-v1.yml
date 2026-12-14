@@ -18,3 +18,7 @@ jobs:
       - run: node --test qa/resf-upd-v1/*.test.cjs
       - run: node scripts/test-vercel-thank-you-consent.mjs
       - run: node --check src-greenn/preview/runtime.js && node --check src-greenn/preview/runtime-resf-phone-v1.js && node --check src-greenn/preview/consent-v3.js
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - name: Actual forms, consent and mobile layout (all network intercepted)
+        run: node qa/resf-upd-v1/browser.mjs
