@@ -1,5 +1,39 @@
 # MNT — Estado da mensuração (GTM / GA4 / formulários) — 13/12/2026
 
+> **Reconciliação de 14/12/2026 — estado efetivamente publicado.** Este documento descreve 13/12. O estado
+> corrente é outro e está registrado aqui para que a leitura do histórico não seja confundida com o presente.
+>
+> **Baseline aprovado pelo proprietário:** MNT main `60b0109e47c8f86b31a7190254ab12bc0d2b8263`; JDP main
+> `260ac61b01dba6b1b972b3bcdbb7bbda5b0bc4e7`. **MNT GTM V21 LIVE**; JDP com preview aprovado e publicação a
+> confirmar. **UPD centralizado no Consent V3**, sem checkbox adicional nos formulários. Clarity visual
+> **aprovado nos dois projetos** — não se reabre sem evidência concreta de regressão. PR #715 com cobertura
+> de **137/137 rotas, 0 falhas, 56 páginas com formulário** (46 do Form 46 e 10 do Form 47) e 81 sem.
+>
+> **Normalização de e-mail:** a remoção de pontos para `gmail.com`/`googlemail.com` está no código LIVE e é
+> contrato vigente. A ressalva que eu havia deixado em aberto fica **encerrada como decisão do proprietário**;
+> não se altera sem evidência de regressão de correspondência.
+
+## Gates de campanha inicial (piloto) — separados dos gates de atribuição avançada
+
+A distinção importa porque misturá-los vinha bloqueando o piloto por pendências que não são pré-requisito dele.
+
+| Gate | Escopo | Estado |
+|---|---|---|
+| Consentimento e privacidade (Consent V3, UPD centralizado, Clarity) | **campanha inicial** | aprovado pelo proprietário |
+| Evento de conversão no GA4 (`generate_lead`, transporte comprovado em produção) | **campanha inicial** | transporte observado; processamento no GA4 não presumido |
+| ACK comercial estrito do #704, escopo piloto Form 46 | **campanha inicial** | homologado contra lead real |
+| Cobertura de rotas e formulários (#715) | **campanha inicial** | 137/137, 0 falhas |
+| GTM publicado (MNT V21 LIVE; JDP a confirmar) | **campanha inicial** | MNT concluído; JDP pendente de confirmação |
+| Persistência das 11 chaves de campanha pela API da Green | **atribuição avançada** | **não comprovada** — depende de lead de teste controlado após deploy |
+| Importação de conversões offline (qualificação e venda) no Google Ads | **atribuição avançada** | pendente; depende da captura de click ID em produção |
+| Reconciliação CRM por campanha, anúncio e palavra-chave | **atribuição avançada** | pendente |
+| Separação S01/S02 por origem | **atribuição avançada** | limitação conhecida |
+
+**Consequência explícita:** as pendências de atribuição no CRM **não são pré-requisito técnico** da conversão
+GA4 usada no piloto. Elas bloqueiam a promoção do #711 e a reconciliação avançada, não o início de uma
+campanha específica já homologada. **PAID_READY global permanece HOLD até decisão explícita do proprietário.**
+
+
 Documento de **estado e parâmetros** para qualquer IA ou pessoa que assuma a frente sem ter visto as conversas. O estado autoritativo é o `main` e `docs/NEXT_SAFE_ACTION.md`; este arquivo **não** define próxima ação, não concede autorização e não encerra S04-B/PAID_READY. Cada fato traz sua **classe de evidência**; o que não foi provado está como `NOT_VERIFIED`.
 
 Classes: `MAIN_OBSERVED` (lido no GitHub), `PROD_OBSERVED` (lido do site em produção), `CI_OBSERVED`, `REPRODUCED` (rodado por Claude), `SCREENSHOT_OBSERVED` (captura enviada pelo Wagner nesta sessão; **não** anexada ao repo público), `EXPORT_OBSERVED` (JSON do GTM lido por programa; **não** anexado), `HAR_OBSERVED` (HAR do Wagner; só estrutura, sem PII), `USER_REPORTED`, `NOT_VERIFIED`.
