@@ -111,3 +111,5 @@ check("every full HTML carries singleton v3",()=>{assert.equal(full.length,157);
 check("no inline GTM/default/iframe",()=>{for(const f of full){const h=fs.readFileSync(f,"utf8");assert(!h.includes("googletagmanager.com/gtm.js"),f);assert(!h.includes("googletagmanager.com/ns.html"),f);assert(!/<script[^>]*>[^<]*gtm\.start/i.test(h),f);}});
 check("footer control created centrally",()=>{assert(code.includes('textContent="Gerenciar cookies"'));assert(code.includes('querySelector("footer")'));});
 console.log("PASS V3: "+t+" cases, "+full.length+" complete HTML pages, 4 fragment files excluded.");
+
+check("legacy grants do not authorize UPD; explicit banner choice and revoke",()=>{const e=env(original);assert.equal(e.win.MNTConsent.allowed("upd"),false);e.win.MNTConsent.save(true,true,true);assert.equal(e.win.MNTConsent.allowed("upd"),true);assert.equal(JSON.parse(e.store.get(key)).updNotice,1);e.win.MNTConsent.save(true,true,false);assert.equal(e.win.MNTConsent.allowed("upd"),false);assert.equal(e.win.MNTConsent.allowed("analytics"),true);});

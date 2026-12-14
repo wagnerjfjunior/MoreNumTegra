@@ -42,27 +42,9 @@ for(const [input,normalized] of [[' A.B+QA@GMAIL.COM ','ab+qa@gmail.com'],[' A.B
  test('GA4 email normalization vector '+normalized.split('@')[1],async()=>{const f=fixture();assert.equal(await f.u.stage({...data,email:input}),true);assert.equal(JSON.parse(f.m.get(key)).p.sha256_email_address,hash(normalized));f.u.clear();});
 }
 
-test('UPD UI denies by default, grant unchecked, revoke immediately, BFCache unchecked',()=>{
- const vm=require('node:vm'),fs=require('node:fs');
- let source=fs.readFileSync('src-greenn/preview/consent-v3.js','utf8');
- source=source.slice(source.indexOf('/* Optional, informed per-form opt-in.'));
- const node=()=>({style:{},children:[],listeners:{},checked:false,disabled:false,hidden:false,
-  appendChild(x){this.children.push(x);},setAttribute(){},addEventListener(k,f){(this.listeners[k]??=[]).push(f);},
-  dispatchEvent(e){for(const f of this.listeners[e.type]||[])f(e);}});
- for(const lang of ['pt-BR']){
-  let allowed=false,clears=0,opens=0;const d=node(),w=node(),parent=node(),submit=node();submit.parentNode=parent;
-  parent.insertBefore=function(x){this.children.push(x);};d.documentElement={lang};d.createElement=node;d.createTextNode=x=>x;
-  w.location={protocol:'https:',hostname:'www.moretegra.com.br'};
-  w.MNTConsent={allowed:()=>allowed,signals:()=>({ad_user_data:allowed?'granted':'denied'}),open:()=>opens++};
-  w.RESFCreateUPD=()=>({clear:()=>clears++,purgeExpired(){}});
-  vm.runInNewContext(source,{window:w,document:d,Event:class {constructor(type){this.type=type;}}});
-  const box=w.MNTUPD.attach(node(),submit),[label,reason,prefs]=parent.children[0].children;
-  assert.equal(box.disabled,true);assert.equal(box.checked,false);assert.equal(reason.hidden,false);
-  prefs.dispatchEvent({type:'click'});assert.equal(opens,1);assert.equal(prefs.type,'button');
-  assert.equal(/[\u4e00-\u9fff]/.test(reason.textContent),lang==='zh-Hans');
-  allowed=true;d.dispatchEvent({type:'mnt:consent-changed'});assert.equal(box.disabled,false);assert.equal(box.checked,false);assert.equal(reason.hidden,true);
-  box.checked=true;allowed=false;d.dispatchEvent({type:'mnt:consent-changed'});assert.equal(box.disabled,true);assert.equal(box.checked,false);assert.ok(clears>0);
-  allowed=true;d.dispatchEvent({type:'mnt:consent-changed'});assert.equal(box.checked,false);
-  box.checked=true;w.dispatchEvent({type:'pageshow',persisted:true});assert.equal(box.checked,false);assert.equal(box.disabled,false);
- }
+test('bridge requires explicit banner authorization; revocation clears',()=>{
+ const vm=require('node:vm'),fs=require('node:fs');let grant=false,clears=0;
+ const events={};const w={location:{hostname:'www.moretegra.com.br',protocol:'https:'},MNTConsent:{allowed:k=>k==='upd'?grant:true,signals:()=>({ad_user_data:'granted'})},RESFCreateUPD:()=>({purgeExpired(){},clear(){clears++}}),addEventListener(){}};
+ const d={addEventListener:(k,fn)=>events[k]=fn};const src=fs.readFileSync('src-greenn/preview/consent-v3.js','utf8').split('/* RESF-UPD-V1 CORE END */')[1];
+ vm.runInNewContext(src,{window:w,document:d});assert.equal(w.MNTUPD.allowed(),false);grant=true;assert.equal(w.MNTUPD.allowed(),true);grant=false;events['mnt:consent-changed']();assert.equal(w.MNTUPD.allowed(),false);assert.equal(clears,1);
 });
