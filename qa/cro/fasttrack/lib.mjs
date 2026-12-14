@@ -114,7 +114,7 @@ export async function scenario(browser, {root = process.cwd(), consent = [true, 
     try {
       if (consent && !sessionStorage.getItem('ft.seeded')) {
         const now = Date.now();
-        localStorage.setItem('mnt.consent.v3', JSON.stringify({version: 3, analytics: consent[0], marketing: consent[1], savedAt: now, expiresAt: now + 365 * 86400000}));
+        localStorage.setItem('mnt.consent.v3', JSON.stringify({version: 3, analytics: consent[0], marketing: consent[1], ...(consent.length>2?{updNotice:1,upd:consent[2]}:{}), savedAt: now, expiresAt: now + 365 * 86400000}));
         sessionStorage.setItem('ft.seeded', '1');
       }
     } catch { /* opaque-origin frames (map iframe, error documents) have no storage */ }
