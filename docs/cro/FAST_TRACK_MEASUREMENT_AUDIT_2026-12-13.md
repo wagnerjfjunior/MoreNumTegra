@@ -41,3 +41,9 @@ Não alterei runtime nesta PR: (a) `measurement-form.js` está em revisão no #7
 
 ## 6. Rollback
 Esta PR só adiciona `qa/cro/fasttrack/**`, `docs/cro/MNT_FUNNEL_EVENT_CONTRACT_V1.json`, este documento e um workflow de CI. Reverter a PR remove tudo sem efeito em produção (docs e QA ignoram o build, ADR-004).
+
+## Atualização G1 (13/12/2026, PR #704 — ACK semântico)
+
+Evidência: 4 respostas reais da Green (HARs do Wagner; Form46, Form47 e Form48) com o **mesmo** ACK: HTTP 200, `lead.id` inteiro, `lead.register_form` igual ao `form_id` enviado, `lead.status:"active"`, `lead.origin:"Cadastro formulario"` e eco de nome/e-mail/telefone (+E.164). Formato de **falha**: nunca observado.
+Regra (`runtime.js` e `runtime-resf-phone-v1.js`, Form46/47): só esse conjunto confirma. Qualquer outra coisa (inclusive 200 sem `lead.id`, `id` não inteiro, 201, corpo ilegível, divergência de form/identidade) é "não confirmado": sem redirect, sem "Solicitação recebida", sem marcador/`generate_lead`, dados mantidos, formulário travado no documento (sem reenvio automático), link de WhatsApp sem PII e evento `mnt_lead_unconfirmed` com `mnt_event_id`, contexto comum e `reason` de enum fechado. Contrato em `MNT_FUNNEL_EVENT_CONTRACT_V1.json` (`green_ack`, `diagnostic_events`). Harness: FT-22 virou matriz de 24 casos negativos × (SP/Form46 em phone-v1, RJ/Form47 em runtime.js) + positivos; mutação (afrouxar o ACK) quebra os casos.
+Limitações: (a) status/origin estritos podem classificar como "não confirmado" um lead que a Green aceitou com outro status (subcontagem, nunca superconta); (b) timeout/rede continuam permitindo novo envio manual (risco de duplicidade preexistente, fora deste PR); (c) não há tag/gatilho GTM para `mnt_lead_unconfirmed`.

@@ -1,3 +1,4 @@
+import {ackBody} from "../../qa/cro/fasttrack/green-ack.mjs";
 import { chromium, firefox, webkit } from "playwright";
 
 const ORIGIN="http://127.0.0.1:4173";
@@ -126,7 +127,7 @@ for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
           await route.fulfill({response});
         }else if(uri.hostname==="back.gdigital.com.br"&&uri.pathname==="/form/register"){
           posted=route.request().postData()||"";
-          await route.fulfill({status:200,headers:{"access-control-allow-origin":"*","content-type":"application/json"},body:'{"query_params":"l_=1&p_id=0"}'});
+          await route.fulfill({status:200,headers:{"access-control-allow-origin":"*","content-type":"application/json"},body:ackBody(route.request().postData()||"")});
         }else{
           await route.abort();
         }

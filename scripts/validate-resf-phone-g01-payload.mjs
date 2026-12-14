@@ -27,6 +27,7 @@ async function testRuntime(source,check){
  {name:"RJ troca país preserva dígitos",region:"RJ",id:"47",iso:"PT",phone:"+351912345678",change:true,want:"+351912345678"},
  {name:"SP preview não envia",region:"SP",id:"46",iso:"BR",phone:"11987654321",preview:true,blocked:true},
  {name:"RJ duplo submit",region:"RJ",id:"47",iso:"US",phone:"2025550123",double:true,want:"+12025550123"},
+ {name:"SP 200 sem ACK valido",region:"SP",id:"46",iso:"BR",phone:"11987654321",ackBad:true,want:"+5511987654321",noAck:true},
  {name:"SP erro de rede",region:"SP",id:"46",iso:"BR",phone:"11987654321",network:true,want:"+5511987654321"}
  ]){
   const form=new Form(),country=new Field(spec.iso),phone=new Field(spec.phone),error=new Field(),status=new Field(),submit=new Field(),label=new Field();label.textContent="Enviar";
@@ -36,7 +37,7 @@ async function testRuntime(source,check){
   const sent=[],redirects=[],storage=[];
   const document={querySelector:()=>form,documentElement:{dataset:{}},addEventListener(){},readyState:"complete"};
   const window={location:{hostname:spec.preview?"preview.vercel.app":"www.moretegra.com.br",search:"",assign:u=>redirects.push(u)},setTimeout:()=>1,clearTimeout(){},sessionStorage:{setItem:(k,v)=>storage.push([k,v]),removeItem(){}}};
-  const fetch=async(url,opts)=>{sent.push({url,payload:opts.body.map});if(spec.network)throw Error("network mock");return {ok:true,json:async()=>({})}};
+  const fetch=async(url,opts)=>{sent.push({url,payload:opts.body.map});if(spec.network)throw Error("network mock");const m=opts.body.map;return {ok:true,status:spec.ackStatus??200,json:async()=>spec.ackBad?{}:{lead:{id:3030,register_form:Number(m.form_id),status:"active",origin:"Cadastro formulario",name:m.nome,email:m.email,phone:m.telefone}}}};
   const isolated=source.replace("    initConsent();\n    initCapiitoloExperience();\n    initForm();","    initForm();");
   check(isolated!==source,"harness startup");
   new Function("document","window","HTMLFormElement","HTMLSelectElement","Element","FormData","AbortController","URLSearchParams","fetch",isolated)(document,window,Form,Field,Field,Data,Abort,Params,fetch);
@@ -45,7 +46,7 @@ async function testRuntime(source,check){
   const event={preventDefault(){}};
   if(spec.double)await Promise.all([form.listeners.submit(event),form.listeners.submit(event)]);else await form.listeners.submit(event);
   if(spec.blocked){check(sent.length===0,spec.name+" blocked");check(redirects.length===0,spec.name+" redirect");}
-  else{check(sent.length===1,spec.name+" single request");const {url,payload}=sent[0];check(url==="https://back.gdigital.com.br/form/register",spec.name+" endpoint");check(payload.form_id===spec.id&&payload.tenant_id==="313"&&payload.title==="MoreEmUmTegra"&&payload.telefone===spec.want,spec.name+" payload "+JSON.stringify(payload));check(payload["texto-livre"]==="Projeto sintético | Condições e disponibilidade",spec.name+" context");check(spec.network?redirects.length===0&&!!error.textContent:redirects[0]==="/obrigado/"&&storage.length===1,spec.name+" success or error");}
+  else{check(sent.length===1,spec.name+" single request");const {url,payload}=sent[0];check(url==="https://back.gdigital.com.br/form/register",spec.name+" endpoint");check(payload.form_id===spec.id&&payload.tenant_id==="313"&&payload.title==="MoreEmUmTegra"&&payload.telefone===spec.want,spec.name+" payload "+JSON.stringify(payload));check(payload["texto-livre"]==="Projeto sintético | Condições e disponibilidade",spec.name+" context");check(spec.network?redirects.length===0&&!!error.textContent:spec.noAck?redirects.length===0&&storage.length===0&&/não conseguimos confirmar/i.test(error.textContent)&&!/recebida/i.test(status.textContent||""):redirects[0]==="/obrigado/"&&storage.length===1,spec.name+" success or error");}
   results.push(spec.name);
  }
  return results;
