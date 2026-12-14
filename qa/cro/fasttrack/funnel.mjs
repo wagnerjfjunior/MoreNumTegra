@@ -2,6 +2,7 @@
 // Hermetic: Green endpoint is mocked, vendors are stubbed, unknown hosts are aborted.
 // Usage: node qa/cro/fasttrack/funnel.mjs [--strict]   (strict turns KNOWN_GAP into FAIL)
 import fs from 'node:fs';
+import {ackBody} from './green-ack.mjs';
 import {launch, scenario, reporter, piiFindings, outboundUrlFindings, FAKE, GA4_ID, ORIGIN} from './lib.mjs';
 
 const contract = JSON.parse(fs.readFileSync('docs/cro/MNT_FUNNEL_EVENT_CONTRACT_V1.json', 'utf8'));
@@ -259,13 +260,99 @@ await run('FT-21', {}, async s => {
   R.must('FT-21.b', by(ev, 'mnt_form_start').length === 1 && by(ev, 'mnt_form_start')[0].page_identity === 'nova_vivere_project', 'exact project page: form_start carries page_identity of the project');
   R.must('FT-21.c', lead[0]?.project_name === 'Nova Vivere', 'exact project page: confirmed lead carries project_name=Nova Vivere (got ' + lead[0]?.project_name + ')');
 });
-// FT-22 Green semantics (S04-B stays OPEN: the real response contract is NOT verified) ---------------------------
-await run('FT-22', {green: [{status: 200, body: '{"status":false,"message":"simulated business error"}'}]}, async s => {
-  await s.open('/'); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
-  await s.page.waitForTimeout(1200);
-  const redirected = s.page.url().endsWith('/obrigado/');
-  R.gap('FT-22.a', !redirected, 'HTTP 200 with a failure-looking body is NOT treated as a confirmed lead (S04-B: real Green contract unverified; today any response.ok counts)');
+// FT-22 ACK semantico da Green (contrato observado em HAR real, Forms 46/47/48): 200 + lead.id inteiro positivo +
+// register_form == form_id + status active + origin + eco de nome/e-mail/telefone. Qualquer outra coisa = NAO confirmado:
+// sem marcador/generate_lead, sem redirect, sem "Solicitacao recebida", dados mantidos, sem reenvio, WhatsApp sem PII,
+// diagnostico com enum fechado e sem PII. Casos negativos explicitos + positivo.
+const REASONS = ['ack_http_status', 'ack_unreadable', 'ack_no_lead', 'ack_bad_id', 'ack_form_mismatch', 'ack_status_origin', 'ack_identity_mismatch'];
+const NEG = [
+  ['no-lead-key', 200, () => '{"status":false,"message":"simulated business error"}', 'ack_no_lead'],
+  ['not-json', 200, () => 'not-json', 'ack_unreadable'],
+  ['empty-body', 200, () => '', 'ack_unreadable'],
+  ['lead-array', 200, raw => JSON.stringify({lead: [3030]}), 'ack_no_lead'],
+  ['lead-string', 200, raw => JSON.stringify({lead: 'ok'}), 'ack_no_lead'],
+  ['id-missing', 200, raw => ackBody(raw, {id: undefined}), 'ack_bad_id'],
+  ['id-null', 200, raw => ackBody(raw, {id: null}), 'ack_bad_id'],
+  ['id-false', 200, raw => ackBody(raw, {id: false}), 'ack_bad_id'],
+  ['id-string', 200, raw => ackBody(raw, {id: '3030'}), 'ack_bad_id'],
+  ['id-whitespace', 200, raw => ackBody(raw, {id: '   '}), 'ack_bad_id'],
+  ['id-zero', 200, raw => ackBody(raw, {id: 0}), 'ack_bad_id'],
+  ['id-negative', 200, raw => ackBody(raw, {id: -5}), 'ack_bad_id'],
+  ['id-float', 200, raw => ackBody(raw, {id: 3030.5}), 'ack_bad_id'],
+  ['id-object', 200, raw => ackBody(raw, {id: {n: 3030}}), 'ack_bad_id'],
+  ['id-array', 200, raw => ackBody(raw, {id: [3030]}), 'ack_bad_id'],
+  ['id-unsafe-int', 200, raw => ackBody(raw, {id: 1e21}), 'ack_bad_id'],
+  ['form-mismatch', 200, raw => ackBody(raw, {register_form: 999}), 'ack_form_mismatch'],
+  ['status-inactive', 200, raw => ackBody(raw, {status: 'inactive'}), 'ack_status_origin'],
+  ['origin-other', 200, raw => ackBody(raw, {origin: 'Outra origem'}), 'ack_status_origin'],
+  ['name-mismatch', 200, raw => ackBody(raw, {name: 'Outra Pessoa'}), 'ack_identity_mismatch'],
+  ['email-mismatch', 200, raw => ackBody(raw, {email: 'outro@example.invalid'}), 'ack_identity_mismatch'],
+  ['phone-mismatch', 200, raw => ackBody(raw, {phone: '+5511900000000'}), 'ack_identity_mismatch'],
+  ['identity-missing', 200, raw => ackBody(raw, {name: undefined}), 'ack_identity_mismatch'],
+  ['http-201-valid-body', 201, raw => ackBody(raw), 'ack_http_status']
+];
+const PAGES = [['sp', '/', 46], ['rj', '/rio-de-janeiro/', 47]];
+for (const [pg, route, fid] of PAGES) for (const [name, status, mk, reason] of NEG) {
+  await run('FT-22-' + pg + '-' + name, {green: [{status, body: mk}]}, async s => {
+    const T = 'FT-22-' + pg + '-' + name;
+    await s.open(route); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
+    await s.page.waitForTimeout(900);
+    const ev = await s.events();
+    const unconf = ev.filter(e => e.event === 'mnt_lead_unconfirmed');
+    const u = unconf[0] || {};
+    R.must(T + '.a', s.page.url() === ORIGIN + route && (await marker(s.page)).v2 === null && by(mnt(ev), 'mnt_lead_success').length === 0, 'no redirect, no marker, no mnt_lead_success/generate_lead');
+    const msg = (await s.page.locator('#mt-lead-status').textContent().catch(() => '')) + ' ' + (await s.page.locator('#mt-lead-error').textContent().catch(() => ''));
+    R.must(T + '.b', !/Solicitação recebida|Redirecionando/i.test(msg) && /não conseguimos confirmar/i.test(msg) && await s.page.locator('#mt-lead-error').isVisible(), 'user is NOT told the request was received; honest message shown');
+    const wa = await s.page.locator('[data-mnt-unconfirmed-contact]').getAttribute('href').catch(() => null);
+    const WA = {46: 'https://wa.me/5511960779328', 47: 'https://wa.me/5511951667227'};
+    R.must(T + '.c', wa === WA[fid], 'WhatsApp alternative is the exact regional channel (Form' + fid + ' -> ' + WA[fid] + '), no query/PII (got ' + wa + ')');
+    R.must(T + '.d', (await s.page.inputValue('#mt-lead-name')) === FAKE.name && (await s.page.inputValue('#mt-lead-email')) === FAKE.email, 'typed data kept in the form');
+    await s.page.locator(SUBMIT).click({force: true}).catch(() => {});
+    await s.page.waitForTimeout(500);
+    R.must(T + '.e', s.ledger.green.length === 1 && await s.page.locator(SUBMIT).isDisabled(), 'no automatic/manual resend in this document (1 POST, submit locked)');
+    R.must(T + '.f', unconf.length === 1 && u.reason === reason && REASONS.includes(u.reason), 'exactly one diagnostic, closed-enum reason=' + reason + ' (got ' + u.reason + ')');
+    const need = ['mnt_event_id', 'mnt_event_version', 'page_identity', 'product_identity', 'route', 'funnel_stage', 'contact_channel', 'form_provider', 'form_id', 'form_name', 'placement', 'project_name', 'offer_name'];
+    R.must(T + '.g', need.every(k => u[k] !== undefined && u[k] !== null && u[k] !== '') && u.contact_channel === 'form' && u.form_id === fid && u.placement === 'form_' + fid && !('lead_id' in u), 'diagnostic carries common funnel context + mnt_event_id');
+    R.must(T + '.h', piiFindings([ev]).length === 0 && !JSON.stringify(ev).includes('3030'), 'no PII and no lead id anywhere in the dataLayer');
+  });
+}
+await run('FT-22-positive', {}, async s => {
+  await submitOk(s, '/');
+  const ev = await s.events();
+  R.must('FT-22-positive.a', by(mnt(ev), 'mnt_lead_success').length === 1 && ev.filter(e => e.event === 'mnt_lead_unconfirmed').length === 0 && s.ledger.green.length === 1, 'valid ACK (echoed identity): redirect, one confirmed lead, no diagnostic');
 });
+await run('FT-22-rj-positive', {}, async s => {
+  await submitOk(s, '/rio-de-janeiro/');
+  const ev = await s.events();
+  R.must('FT-22-rj-positive.a', by(mnt(ev), 'mnt_lead_success').length === 1 && s.ledger.greenBodies[0].includes('name="form_id"') && /name="form_id"\r?\n\r?\n47/.test(s.ledger.greenBodies[0]), 'Form47 (RJ): ACK register_form=47 echoed, lead confirmed');
+});
+await run('FT-22-no-consent', {consent: [false, false], green: [{status: 200, body: () => '{}'}]}, async s => {
+  await s.open('/'); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
+  await s.page.waitForTimeout(800);
+  const ev = await s.events();
+  R.must('FT-22-no-consent', ev.filter(e => e.event === 'mnt_lead_unconfirmed').length === 0 && s.page.url() === ORIGIN + '/' && await s.page.locator('[data-mnt-unconfirmed-contact]').count() === 1, 'analytics refused: no diagnostic event; customer still gets the honest message and WhatsApp');
+});
+// FT-22 canal regional no fallback mesmo sem consentimento de analytics (SP e RJ) e revogacao durante ACK pendente
+for (const [pg, route, fid, wa] of [['sp', '/', 46, 'https://wa.me/5511960779328'], ['rj', '/rio-de-janeiro/', 47, 'https://wa.me/5511951667227'], ['rj-kronos', '/empreendimentos/kronos-by-tegra/', 47, 'https://wa.me/5511951667227'], ['sp-project', '/empreendimentos/nova-vivere/', 46, 'https://wa.me/5511960779328']]) {
+  await run('FT-22-no-consent-' + pg, {consent: [false, false], green: [{status: 200, body: () => '{}'}]}, async s => {
+    await s.open(route); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
+    await s.page.waitForTimeout(800);
+    const ev = await s.events();
+    const href = await s.page.locator('[data-mnt-unconfirmed-contact]').getAttribute('href').catch(() => null);
+    R.must('FT-22-no-consent-' + pg, href === wa && ev.filter(e => e.event === 'mnt_lead_unconfirmed').length === 0 && s.ledger.green.length === 1, 'analytics refused, invalid ACK on Form' + fid + ': regional WhatsApp ' + wa + ' and no diagnostic (got ' + href + ')');
+  });
+  // Revogacao com ACK pendente: o Consent V3 recarrega a pagina ao revogar (comportamento existente, nao alterado aqui),
+  // o que cancela a continuacao do fetch. Caracterizacao: nada e coletado; o POST ja saiu uma unica vez.
+  await run('FT-22-revoke-pending-' + pg, {green: [{status: 200, delay: 1500}]}, async s => {
+    await s.open(route); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
+    await s.page.waitForTimeout(300);
+    await s.page.evaluate(() => window.MNTConsent.save(false, false));
+    await s.page.waitForTimeout(2500);
+    const ev = await s.events();
+    R.must('FT-22-revoke-pending-' + pg + '.a', s.ledger.green.length === 1 && by(mnt(ev), 'mnt_lead_success').length === 0 && ev.filter(e => e.event === 'mnt_lead_unconfirmed').length === 0, 'consent revoked while ACK pending (Form' + fid + '): one POST, nothing collected (no mnt_lead_success, no diagnostic)');
+    R.gap('FT-22-revoke-pending-' + pg + '.b', s.page.url().includes('/obrigado/'), 'KNOWN GAP (Consent V3 reload cancels the in-flight fetch continuation): after revocation during a pending ACK the customer is not redirected to the thank-you page; url=' + s.page.url());
+  });
+}
 // FT-23 timeout -------------------------------------------------------------------------------------------------
 await run('FT-23', {green: [{status: 200, delay: 20000}]}, async s => {
   await s.open('/'); await s.page.click('#mt-lead-name'); await s.fillForm();
