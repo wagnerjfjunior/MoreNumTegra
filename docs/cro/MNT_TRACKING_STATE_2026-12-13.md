@@ -32,6 +32,15 @@ Esta seção descreve **somente o estado atual**. O estado anterior (manhã de 1
 
 **Google Ads (planejado, NÃO executado; frente do ChatGPT + Adspirer):** as conversões já existentes na conta SWL — MNT `generate_lead` (id `7784537645`) e JDP `generate_lead` (id `7941732881`) — estão `HIDDEN`. Meta registrada: tornar `generate_lead` a conversão-alvo **primária** do projeto **depois** da configuração validada (inicialmente secundária, uma por clique, janela 30 dias, atribuição baseada em dados; promoção a primária só após homologação) e WhatsApp como **secundária**; campanhas permanecem **pausadas**. A prévia de habilitação foi **bloqueada por alerta de live delivery**; **nenhuma escrita** foi feita. Nada aqui ativa campanha ou gasto.
 
+> **Correção de 14/12/2026 — divergência ADS-03 reconciliada.** O parágrafo acima descreve o estado de 13/12 e
+> ficou defasado. O recibo ADS-03 no [#706](https://github.com/wagnerjfjunior/MoreNumTegra/issues/706) registra
+> que o owner autorizou e que `primary_for_goal=true` **foi executado** nos dois ids de conversão (MNT e JDP),
+> com readback confirmando `primary=true`. O checkpoint do [#713](https://github.com/wagnerjfjunior/MoreNumTegra/pull/713)
+> confirma o estado atual pela interface: somente duas conversões principais visíveis, as demais secundárias.
+> Portanto: **classificação primária executada historicamente; importação e contagem operacionais seguem
+> pendentes.** O texto original fica preservado acima como registro do que se sabia em 13/12, não como estado
+> corrente. Nenhuma alteração foi feita por Claude em GA4 ou Google Ads.
+
 Exports (apenas identificação, arquivos não anexados): MNT `GTM-PGCR4R47_v8.json` (versão interna 19) SHA256 `1ce12312…6648`; JDP V8 SHA256 `f670132f…92cf`; JDP V9 SHA256 `d2b2b4ca…5ce`. Equivalência de **mapeamentos** não é equivalência **semântica** dos emissores.
 
 ### Histórico de versões do GTM MNT
