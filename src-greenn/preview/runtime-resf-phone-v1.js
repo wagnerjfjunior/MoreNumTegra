@@ -28,9 +28,17 @@
   let campaignTouch = null; // conjunto do toque corrente, em memoria; nunca mistura toques diferentes
   let campaignOwnTouch = false; // o conjunto guardado nasceu NESTE documento, entao completar e seguro
 
-  function campaignClean(raw) {
+  // PII evidente nunca vira parametro de campanha: uma UTM e descricao de campanha, nao de pessoa. A regra
+  // de telefone so vale para as UTMs, porque gad_campaignid e click IDs sao numericos por natureza.
+  const CAMPAIGN_EMAIL = /[^\s@]+@[^\s@]+\.[A-Za-z]{2,}/;
+  const CAMPAIGN_PHONE_SHAPE = /^[\d\s()+.-]{10,}$/;
+
+  function campaignClean(raw, key) {
     const value = String(raw == null ? "" : raw).trim().slice(0, CAMPAIGN_MAX_LEN);
-    return value && !CAMPAIGN_UNSAFE.test(value) ? value : "";
+    if (!value || CAMPAIGN_UNSAFE.test(value)) return "";
+    if (CAMPAIGN_EMAIL.test(value)) return "";
+    if (key && CAMPAIGN_UTM_KEYS.indexOf(key) !== -1 && CAMPAIGN_PHONE_SHAPE.test(value) && value.replace(/\D/g, "").length >= 10) return "";
+    return value;
   }
 
   function campaignMarketingOk() {
@@ -45,13 +53,15 @@
     return campaignClean(decoded);
   }
 
-  // Impressao digital do toque: hash nao reversivel da query string. Nunca guardamos a query crua, porque
-  // ela carrega o proprio click ID — persistir isso antes do consentimento seria o que queremos evitar.
-  function campaignSig(search) {
+  // Identidade do toque: hash nao reversivel montado SO com os parametros de campanha reconhecidos, nunca
+  // com a query inteira — a query pode carregar qualquer coisa alheia, e derivar identidade dela seria
+  // derivar de conteudo nao relacionado. Tambem nao e persistida quando houve click ID sem consentimento.
+  function campaignSig(pares) {
+    const text = pares.slice().sort().join("&");
+    if (!text) return "";
     let h = 0x811c9dc5;
-    const text = String(search || "");
     for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-    return text ? h.toString(16) : "";
+    return h.toString(16);
   }
 
   // Le o toque corrente como UM conjunto: o que veio nesta URL, junto. `sig` identifica o toque.
@@ -59,9 +69,10 @@
     const touch = {sig: "", utm: {}, ad: {}};
     let params = null;
     try { params = new URLSearchParams(window.location.search); } catch { return touch; }
-    touch.sig = campaignSig(window.location.search);
-    for (const key of CAMPAIGN_UTM_KEYS) { const v = campaignClean(params.get(key)); if (v) touch.utm[key] = v; }
-    for (const key of CAMPAIGN_AD_KEYS) { const v = campaignClean(params.get(key)); if (v) touch.ad[key] = v; }
+    const pares = [];
+    for (const key of CAMPAIGN_UTM_KEYS) { const v = campaignClean(params.get(key), key); if (v) { touch.utm[key] = v; pares.push(key + "=" + v); } }
+    for (const key of CAMPAIGN_AD_KEYS) { const v = campaignClean(params.get(key), key); if (v) { touch.ad[key] = v; pares.push(key + "=" + v); } }
+    touch.sig = campaignSig(pares);
     return touch;
   }
 
@@ -72,8 +83,10 @@
       const values = raw.v && typeof raw.v === "object" && !Array.isArray(raw.v) ? raw.v : null;
       if (!values) return null;
       const clean = {};
-      for (const key of CAMPAIGN_KEYS) { const v = campaignClean(values[key]); if (v) clean[key] = v; }
-      if (!Object.keys(clean).length) return null;
+      for (const key of CAMPAIGN_KEYS) { const v = campaignClean(values[key], key); if (v) clean[key] = v; }
+      // A lapide sobrevive mesmo sem nenhum valor: um toque so com click ID, ao ser revogado, ficaria com
+      // `v` vazio e perderia a marca — e um reload na mesma URL com regrant restauraria o identificador.
+      if (!Object.keys(clean).length) return raw.blocked === true ? {sig: "", blocked: true, v: {}} : null;
       // `blocked` e lapide: uma vez que o consentimento foi negado ou revogado para este toque, os
       // identificadores publicitarios nao voltam nesta sessao, nem se o consentimento for reconcedido.
       return {sig: String(raw.sig || ""), blocked: raw.blocked === true, v: clean};
@@ -82,7 +95,7 @@
 
   function campaignPersist(entry) {
     try {
-      if (entry && Object.keys(entry.v).length) window.sessionStorage.setItem(CAMPAIGN_STORE_KEY, JSON.stringify(entry));
+      if (entry && (Object.keys(entry.v).length || entry.blocked === true)) window.sessionStorage.setItem(CAMPAIGN_STORE_KEY, JSON.stringify(entry));
       else window.sessionStorage.removeItem(CAMPAIGN_STORE_KEY);
     } catch { /* storage indisponivel: a atribuicao e descartada, o cadastro segue */ }
   }
@@ -129,7 +142,8 @@
         } else if (semFingerprint) {
           entry.sig = "";
         }
-        if (!Object.keys(entry.v).length) entry = null;
+        // So descarta a entrada quando nao ha nada a lembrar: com lapide, ela fica (sem identificadores).
+        if (!Object.keys(entry.v).length && !entry.blocked) entry = null;
       }
 
       campaignPersist(entry);

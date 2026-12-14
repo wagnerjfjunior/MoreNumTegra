@@ -233,5 +233,41 @@ for (const [pg, route] of [['sp', '/'], ['rj', '/rio-de-janeiro/']]) {
 }
 }
 
+// 15) Toque SÓ com click ID (sem UTM): revogar, recarregar a MESMA URL e reconceder não restaura o ID.
+// É o caso que a lápide perdia quando o conjunto de valores ficava vazio.
+for (const [pg, route] of [['sp', '/'], ['rj', '/rio-de-janeiro/']]) {
+  const s = await scenario(browser, {root});
+  try {
+    const url = `${route}?gclid=SO_CLICKID_123&fbclid=FB_456`;
+    await s.open(url);
+    R.must(`CAMP.${pg}.so-clickid.antes`, String(await stored(s.page)).includes('SO_CLICKID_123'), 'click ID guardado enquanto havia consentimento');
+    await s.page.evaluate(() => window.MNTConsent.save(true, false));
+    await s.page.waitForTimeout(400);
+    const aposRevogar = String(await stored(s.page) || '');
+    R.must(`CAMP.${pg}.so-clickid.lapide`, !aposRevogar.includes('SO_CLICKID_123') && aposRevogar.includes('"blocked":true'), `revogação apaga o ID e PRESERVA a lápide mesmo sem UTM nenhuma (storage: ${aposRevogar.slice(0, 90) || 'vazio'})`);
+    await s.open(url); // reload na MESMA URL, com o click ID de volta na query
+    await s.page.evaluate(() => window.MNTConsent.save(true, true));
+    await s.page.waitForTimeout(400);
+    await s.open(url);
+    const f = await submit(s);
+    const voltou = [...AD].filter((k) => k in f);
+    R.must(`CAMP.${pg}.so-clickid.regrant`, voltou.length === 0, `após revogar, nem reload na mesma URL com regrant restaura o identificador (voltaram: ${voltou.join(',') || 'nenhum'})`);
+  } catch (e) { R.fail(`CAMP.${pg}.so-clickid`, 'erro: ' + String(e.message).slice(0, 140)); }
+  await s.close();
+}
+
+// 16) PII evidente não vira parâmetro de campanha; id numérico de campanha continua passando.
+{
+  const s = await scenario(browser, {root});
+  try {
+    await s.open(`/?utm_source=${encodeURIComponent('alguem@dominio.com.br')}&utm_medium=${encodeURIComponent('(11) 98765-4321')}&utm_campaign=11987654321&utm_content=black_friday&gad_campaignid=21234567890&gclid=ABC`);
+    const f = await submit(s);
+    R.must('CAMP.pii.email', !('utm_source' in f), 'UTM com formato de e-mail é recusada');
+    R.must('CAMP.pii.telefone', !('utm_medium' in f) && !('utm_campaign' in f), 'UTM com formato de telefone é recusada, mascarada ou só dígitos');
+    R.must('CAMP.pii.legitimo', f.utm_content === 'black_friday' && f.gad_campaignid === '21234567890' && f.gclid === 'ABC', `id numérico de campanha e click ID continuam passando (gad_campaignid=${f.gad_campaignid})`);
+  } catch (e) { R.fail('CAMP.pii', 'erro: ' + String(e.message).slice(0, 140)); }
+  await s.close();
+}
+
 await browser.close();
 process.exit(R.summary() ? 0 : 1);
