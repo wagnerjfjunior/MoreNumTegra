@@ -18,6 +18,7 @@
   // bem-sucedido) identifica um lead do Rio; qualquer outro valor mantém o form 46 (São Paulo).
   const RJ_WHATSAPP = "https://wa.me/5511951667227?text=Ol%C3%A1%2C%20acabei%20de%20enviar%20meu%20interesse%20em%20um%20empreendimento%20Tegra%20no%20Rio%20de%20Janeiro%20e%20quero%20continuar%20o%20atendimento.";
   let leadFormId = 46;
+  let updBinding = null;
 
   function normalizedPath() {
     const path = window.location.pathname.replace(/\/+$/, "");
@@ -64,6 +65,7 @@
         try { marker = JSON.parse(rawV2); } catch { marker = null; }
         if (!marker || marker.version !== 2 || !freshTimestamp(marker.submitted_at)) return null;
         leadFormId = marker.form_id === "47" ? 47 : 46;
+        if (typeof marker.upd_nonce === "string") updBinding = marker.upd_nonce;
 
         const projectName = controlledBusinessLabel(marker.project_name);
         const offerName = controlledBusinessLabel(marker.offer_name);
@@ -100,15 +102,17 @@
     if (window[RUN_MARKER]) return false;
     if (window.location.hostname !== ELIGIBLE_HOST || normalizedPath() !== THANK_YOU_ROUTE) return false;
     const leadContext = consumeFreshPendingLead();
-    if (leadContext === null) return false;
+    if (leadContext === null) { window.MNTUPD?.clear(); return false; }
 
     window[RUN_MARKER] = true;
     markAcceptedLeadUi(root);
-    if (!window.MNTConsent?.allowed("analytics")) return true;
+    if (!window.MNTConsent?.allowed("analytics")) { window.MNTUPD?.clear(); return true; }
+    const id = eventId();
+    try { window.MNTUPD?.consume(updBinding, id); } catch (_) {}
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({
       event: "mnt_lead_success",
-      mnt_event_id: eventId(),
+      mnt_event_id: id,
       mnt_event_version: EVENT_VERSION,
       page_identity: "moretegra_thank_you",
       product_identity: "moretegra_portfolio",
