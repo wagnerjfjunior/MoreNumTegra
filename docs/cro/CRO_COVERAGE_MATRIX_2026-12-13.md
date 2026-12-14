@@ -44,6 +44,29 @@ Leitura dos 305 `NOT_CLICKED`: 269 foram apenas **acima do limite de amostragem*
 - `project_interest`: 0/32 pelo auditor por erro de clique; em sonda direta, clicar o próprio `<a data-interest>` emite `mnt_intent:project_interest:catalog_card:<projeto>`; o `funnel.mjs` cobre os cards existentes. Cobertura em massa pelo auditor: `NOT_VERIFIED`.
 - Números anteriores (primeira passada: 238 galeria, 112 plantas, 234 FAQ) não são comparáveis diretamente: o auditor final detecta mais componentes (seletor de FAQ ampliado, âncoras) e separa os cinco baldes.
 
+## 2-B. Segunda dimensão (re-execução isolada, 13/12 noite): clique natural × mudança de estado
+
+A auditoria foi **re-executada** em uma cópia limpa do head do #707 (sem alterar a árvore durante a execução) com duas medidas novas, **separadas** do balde de emissão: `covered` (no ponto do clique, outro elemento receberia um clique natural?) e `stateChanged` (o DOM da seção mudou?). A primeira passada (§2) é preservada como registro histórico; esta é uma segunda execução (nº de componentes detectados varia levemente entre execuções: 1.369 aqui × 1.364 em §2).
+
+Baldes (mesma definição): EMITTED 991 · ACTIVE_NOOP 53 · AUXILIARY 18 · **FAILURE 2** · NOT_CLICKED 305 (mesmos 305: **sem veredito, não são cobertura**).
+
+**Falhas efetivas: 2, ambas o mesmo defeito de sobreposição** — "Receber localização exata" em `dsg-itaim` (#708) e o card **estático duplicado** de `capiitolo-piero-lissoni` (na primeira passada o CAPIITOLO aparecia como coberto porque o outro card, injetado pelo runtime, emite).
+
+| Classe | EMITTED | com mudança de estado | sem mudança detectada |
+|---|---|---|---|
+| faq | 231 | 223 | 8 |
+| gallery | 206 | 187 | 19 |
+| floorplan_area | 78 | 68 | 10 |
+| aerial | 5 | 5 | 0 |
+| siteplan | 3 | 3 | 0 |
+| filter | 7 | 4 | 3 |
+| form_cta, map, nav_internal, whatsapp | 461 | 7 | 454 |
+
+Leitura (honesta, sem promover a "aprovado"):
+- Em links/CTAs/WhatsApp/mapa/navegação o clique **não muda o DOM por desenho** (abre WhatsApp, rola, navega com `preventDefault` no harness): "sem mudança de estado" é esperado e **não** é defeito.
+- Nas classes de **seleção de conteúdo** (faq, gallery, floorplan, aerial, siteplan, filter), 40 de 530 emissões (8+19+10+0+0+3) **não** tiveram mudança de estado detectada. Pode ser cego da assinatura (`SIG` olha atributos aria/classes/imagens da seção) ou emissão sem mudança real. **`NOT_VERIFIED`**: é um ponto de partida para investigação, não um veredito. `selectors.mjs` FT-24.a/.c provam, em famílias representativas, que emissão **com** mudança real ocorre e que no-op não emite.
+- `covered`: 37 componentes apontados, 22 só no RIIO. Isto é **possível obstrução** no ponto de clique após `scrollIntoViewIfNeeded` (ex.: cabeçalho fixo), **não** prova de inclicabilidade: os controles do RIIO são clicáveis naturalmente (FT-23.a riio, sem `force`). Confirmados como inclicáveis por clique natural: apenas o botão do DSG Itaim (`map-click.mjs`, mutação) e o card estático do CAPIITOLO (GAP). Os demais 35: `NOT_VERIFIED` (clicabilidade natural não confirmada).
+
 ## 3. Mudança de código (somente `src-greenn/preview/measurement-core.js`)
 1. `genericSelection(t)`: em páginas de empreendimento (exceto o piloto Nova Vivere, que mantém `pilotSelection`), botões/abas dentro de contêineres de galeria/cena/planta emitem `mnt_section_click` (`section_target` `gallery` ou `floorplans`, `placement` `content`, `component_type` `gallery|floorplan|siteplan`). Emite só quando a seleção muda (ou setas prev/next); respeita consentimento de analytics; exclui forms, `[data-form-intent]`, `[data-interest]`, FAQ, nav/header, calculadoras, WhatsApp/contato.
 2. FAQ: seletor ampliado para `[class*="faq"] summary,[id*="faq"] summary`.
