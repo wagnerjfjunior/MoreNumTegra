@@ -175,5 +175,63 @@ for (const [pg, route, fid] of [['sp', '/', '46'], ['rj', '/rio-de-janeiro/', '4
   await s.close();
 }
 
+// 12-14) Purga imediata, regrant e impressão digital — nas DUAS rotas, porque `/` carrega
+// runtime-resf-phone-v1.js e `/rio-de-janeiro/` carrega runtime.js. Testar só uma deixaria o outro runtime
+// sem cobertura destas regras (verificado por mutação).
+for (const [pg, route] of [['sp', '/'], ['rj', '/rio-de-janeiro/']]) {
+{
+  const s = await scenario(browser, {root});
+  try {
+    await s.open(`${route}?${qs(ALL)}`);
+    R.must(`CAMP.${pg}.purge-imediato.antes`, String(await stored(s.page)).includes('a_gclid'), 'identificador guardado enquanto havia consentimento');
+    // Revogação pela UI: o Consent V3 recarrega quando `restrictReload` permite, e o purge ocorre na carga.
+    await s.page.evaluate(() => window.MNTConsent.save(true, false));
+    await s.page.waitForTimeout(400);
+    const aposUi = String(await stored(s.page) || '');
+    R.must(`CAMP.${pg}.purge-revogacao-ui`, !AD.some(k => aposUi.includes(`a_${k}`)), `revogação pela UI deixa o storage sem identificador publicitário (restou: ${aposUi.slice(0, 80) || 'vazio'})`);
+    // Isolamento do mecanismo de evento: estado remanescente (p.ex. vindo de outra aba) + mnt:consent-changed,
+    // SEM recarga. Sem o listener, nada limparia este estado até o próximo envio.
+    await s.page.evaluate(() => window.sessionStorage.setItem('mnt.campaign.v1', JSON.stringify(
+      {sig: 'deadbeef', blocked: false, v: {utm_source: 'a_utm_source', gclid: 'a_gclid', fbclid: 'a_fbclid'}})));
+    await s.page.evaluate(() => document.dispatchEvent(new Event('mnt:consent-changed')));
+    await s.page.waitForTimeout(200);
+    const guardado = String(await stored(s.page) || '');
+    const sujo = AD.filter(k => guardado.includes(`a_${k}`));
+    R.must(`CAMP.${pg}.purge-imediato`, sujo.length === 0, `evento mnt:consent-changed purga na hora, sem recarga e sem esperar o envio (restaram: ${sujo.join(',') || 'nenhum'})`);
+  } catch (e) { R.fail(`CAMP.${pg}.purge-imediato`, 'erro: ' + String(e.message).slice(0, 140)); }
+  await s.close();
+}
+
+// 13) Regrant NÃO restaura: reconceder marketing depois de revogar não traz os identificadores de volta.
+{
+  const s = await scenario(browser, {root});
+  try {
+    await s.open(`${route}?${qs(ALL)}`);
+    await s.page.evaluate(() => window.MNTConsent.save(true, false));
+    await s.page.waitForTimeout(250);
+    await s.page.evaluate(() => window.MNTConsent.save(true, true));
+    await s.page.waitForTimeout(250);
+    const guardado = String(await stored(s.page) || '');
+    const f = await submit(s);
+    const voltaram = AD.filter(k => k in f);
+    R.must(`CAMP.${pg}.regrant.storage`, !AD.some(k => guardado.includes(`a_${k}`)), 'reconceder não restaura o que foi revogado no storage');
+    R.must(`CAMP.${pg}.regrant.envio`, voltaram.length === 0 && UTM.every(k => f[k] === `a_${k}`), `nenhum identificador revogado volta ao envio (voltaram: ${voltaram.join(',') || 'nenhum'})`);
+  } catch (e) { R.fail(`CAMP.${pg}.regrant`, 'erro: ' + String(e.message).slice(0, 140)); }
+  await s.close();
+}
+
+// 14) Impressão digital de query com click ID negado não é persistida.
+{
+  const s = await scenario(browser, {root, consent: [true, false]});
+  try {
+    await s.open(`${route}?${qs(ALL)}`);
+    const guardado = JSON.parse(await stored(s.page) || '{}');
+    R.must(`CAMP.${pg}.sem-fingerprint`, guardado.sig === '' && guardado.blocked !== true, `sem consentimento, a query com click ID não deixa impressão digital persistida, e sem marcar revogação que não houve (sig=${JSON.stringify(guardado.sig)}, blocked=${guardado.blocked})`);
+    R.must(`CAMP.${pg}.sem-fingerprint.utm`, guardado.v && guardado.v.utm_source === 'a_utm_source', 'as UTMs do mesmo toque continuam guardadas');
+  } catch (e) { R.fail(`CAMP.${pg}.sem-fingerprint`, 'erro: ' + String(e.message).slice(0, 140)); }
+  await s.close();
+}
+}
+
 await browser.close();
 process.exit(R.summary() ? 0 : 1);

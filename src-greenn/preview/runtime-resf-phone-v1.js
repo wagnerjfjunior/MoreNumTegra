@@ -26,6 +26,7 @@
   // corpo multipart ou no armazenamento). Espaco e acento sao validos em nome de campanha e passam.
   const CAMPAIGN_UNSAFE = /[\u0000-\u001F\u007F"\\]/;
   let campaignTouch = null; // conjunto do toque corrente, em memoria; nunca mistura toques diferentes
+  let campaignOwnTouch = false; // o conjunto guardado nasceu NESTE documento, entao completar e seguro
 
   function campaignClean(raw) {
     const value = String(raw == null ? "" : raw).trim().slice(0, CAMPAIGN_MAX_LEN);
@@ -72,7 +73,10 @@
       if (!values) return null;
       const clean = {};
       for (const key of CAMPAIGN_KEYS) { const v = campaignClean(values[key]); if (v) clean[key] = v; }
-      return Object.keys(clean).length ? {sig: String(raw.sig || ""), v: clean} : null;
+      if (!Object.keys(clean).length) return null;
+      // `blocked` e lapide: uma vez que o consentimento foi negado ou revogado para este toque, os
+      // identificadores publicitarios nao voltam nesta sessao, nem se o consentimento for reconcedido.
+      return {sig: String(raw.sig || ""), blocked: raw.blocked === true, v: clean};
     } catch { return null; }
   }
 
@@ -90,6 +94,10 @@
       const touch = campaignTouch;
       let entry = campaignStored();
 
+      // Query com click ID negado nao deixa impressao digital persistida: ela deriva de identificador nao
+      // autorizado. O "mesmo toque" continua reconhecivel por memoria, que nao sobrevive a navegacao.
+      const semFingerprint = !marketing && Object.keys(touch.ad).length > 0;
+
       if (!entry) {
         // Primeiro toque com origem: grava o conjunto desta URL, inteiro e coerente.
         const values = Object.assign({}, touch.utm);
@@ -98,17 +106,29 @@
           const fbp = campaignFbp();
           if (fbp) values.fbp = fbp;
         }
-        entry = Object.keys(values).length ? {sig: touch.sig, v: values} : null;
-      } else if (marketing && entry.sig === touch.sig) {
-        // Mesmo toque, consentimento concedido depois: completa os identificadores que nao podiam ser
-        // guardados antes. So do MESMO toque, nunca de outro, para nao misturar campanhas.
+        // Se havia click ID nesta URL e o consentimento nao permite, nem a impressao digital da query e
+        // persistida: ela deriva de um identificador nao autorizado e permitiria recompor o toque depois.
+        entry = Object.keys(values).length ? {sig: semFingerprint ? "" : touch.sig, blocked: false, v: values} : null;
+        campaignOwnTouch = !!entry;
+      } else if (marketing && !entry.blocked && (campaignOwnTouch || (entry.sig && entry.sig === touch.sig))) {
+        // Mesmo toque, consentimento concedido depois sem revogacao previa: completa os identificadores que
+        // nao podiam ser guardados antes. So do MESMO toque, nunca de outro, para nao misturar campanhas.
         for (const key of CAMPAIGN_AD_KEYS) if (!entry.v[key] && touch.ad[key]) entry.v[key] = touch.ad[key];
         if (!entry.v.fbp) { const fbp = campaignFbp(); if (fbp) entry.v.fbp = fbp; }
       }
 
       if (entry && !marketing) {
-        // Sem consentimento de marketing, ou apos revogacao: nenhum identificador publicitario fica guardado.
+        // Havia identificador publicitario guardado e o consentimento caiu: isto e revogacao. Alem de
+        // apagar, marca a lapide e esvazia o toque em memoria, para que reconceder nao restaure nada.
+        const revogacao = CAMPAIGN_PRIVILEGED.some((key) => !!entry.v[key]);
         for (const key of CAMPAIGN_PRIVILEGED) delete entry.v[key];
+        if (revogacao) {
+          entry.blocked = true;
+          entry.sig = "";
+          campaignTouch = {sig: touch.sig, utm: touch.utm, ad: {}};
+        } else if (semFingerprint) {
+          entry.sig = "";
+        }
         if (!Object.keys(entry.v).length) entry = null;
       }
 
@@ -863,6 +883,9 @@
     captureCampaign();
     // Consent V3 nao expoe evento de mudanca: qualquer alteracao de storage (inclusive revogacao em outra
     // aba) reavalia e apaga os identificadores publicitarios guardados.
+    // Purga imediata na mesma aba: o Consent V3 dispara `mnt:consent-changed` no `document` (consent-v3.js
+    // linha 105). O evento de `storage` cobre a revogacao feita em outra aba.
+    document.addEventListener("mnt:consent-changed", () => { try { captureCampaign(); } catch {} });
     window.addEventListener("storage", () => { try { captureCampaign(); } catch {} });
     initConsent();
     initCapiitoloExperience();
