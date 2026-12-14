@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import {ackBody} from './green-ack.mjs';
 import {launch, scenario, reporter, piiFindings, outboundUrlFindings, FAKE, GA4_ID, ORIGIN} from './lib.mjs';
+import {classifyFindings, summarizeFindings} from './pii-diagnostics.mjs';
 
 const contract = JSON.parse(fs.readFileSync('docs/cro/MNT_FUNNEL_EVENT_CONTRACT_V1.json', 'utf8'));
 const R = reporter();
@@ -314,24 +315,24 @@ for (const [pg, route, fid] of PAGES) for (const [name, status, mk, reason] of N
     const need = ['mnt_event_id', 'mnt_event_version', 'page_identity', 'product_identity', 'route', 'funnel_stage', 'contact_channel', 'form_provider', 'form_id', 'form_name', 'placement', 'project_name', 'offer_name'];
     R.must(T + '.g', need.every(k => u[k] !== undefined && u[k] !== null && u[k] !== '') && u.contact_channel === 'form' && u.form_id === fid && u.placement === 'form_' + fid && !('lead_id' in u), 'diagnostic carries common funnel context + mnt_event_id');
     // Diagnostico: as duas condicoes ficavam numa assercao so, entao a mensagem de falha nao dizia qual
-    // disparou. Separadas, e com artefato mascarado escrito na falha, porque esta guarda ja falhou de forma
-    // intermitente (duas ocorrencias em cenarios diferentes, inclusive na main) sem deixar evidencia.
-    // Nenhuma assercao foi afrouxada: as duas condicoes continuam obrigatorias.
+    // disparou. Separadas, e com artefato de CATEGORIA, CAMINHO e CONTAGEM — sem valores, identificadores,
+    // nomes ou hashes, e sem dump do dataLayer. Nenhuma assercao foi afrouxada: `piiFindings` continua
+    // sendo a guarda que decide a falha.
     const piiHits = piiFindings([ev]);
     const idLeak = JSON.stringify(ev).includes('3030');
+    let resumo = null;
     if (piiHits.length || idLeak) {
       try {
-        const mask = o => JSON.parse(JSON.stringify(o)
-          .replace(/[\w.+-]+@[\w.-]+/g, '<EMAIL>')
-          .replace(/\(?\d{2}\)?[\s-]?\d{4,5}-?\d{4}/g, '<TEL>'));
+        resumo = classifyFindings([ev], {leadIdNeedle: '3030'});
         const fs = await import('node:fs');
         fs.mkdirSync('qa/cro/fasttrack/.diagnostics', {recursive: true});
         fs.writeFileSync('qa/cro/fasttrack/.diagnostics/pii-guard-' + T + '.json', JSON.stringify(
-          {teste: T, quando: new Date().toISOString(), achadosPii: piiHits, vazamentoDeId: idLeak,
-           sequencia: ev.map(e => ({evento: e.event, id: e.mnt_event_id})), eventos: mask(ev)}, null, 1));
+          {teste: T, quando: new Date().toISOString(), guardaDisparou: piiHits.length > 0, idDeLead: idLeak,
+           categorias: resumo.categorias, caminhos: resumo.caminhos,
+           sequencia: ev.map((e) => e.event)}, null, 1));
       } catch { /* diagnostico nunca derruba a suite */ }
     }
-    R.must(T + '.h1', piiHits.length === 0, 'no PII in the dataLayer' + (piiHits.length ? ' :: ' + piiHits.join(' | ').slice(0, 220) : ''));
+    R.must(T + '.h1', piiHits.length === 0, 'no PII in the dataLayer' + (piiHits.length && resumo ? ' :: ' + summarizeFindings(resumo) : ''));
     R.must(T + '.h2', !idLeak, 'no lead id anywhere in the dataLayer');
   });
 }

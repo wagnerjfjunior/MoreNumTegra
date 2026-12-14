@@ -1,0 +1,25 @@
+name: CRO PII guard selftest
+on:
+  pull_request:
+    paths:
+      - 'qa/cro/fasttrack/pii-guard-selftest.mjs'
+      - 'qa/cro/fasttrack/pii-diagnostics.mjs'
+      - 'qa/cro/fasttrack/lib.mjs'
+      - 'qa/cro/fasttrack/funnel.mjs'
+      - '.github/workflows/cro-pii-guard-selftest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pii-guard-selftest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check qa/cro/fasttrack/pii-diagnostics.mjs
+      - run: node --check qa/cro/fasttrack/pii-guard-selftest.mjs
+      - name: Guard still catches every leak, diagnostics expose no values
+        run: node qa/cro/fasttrack/pii-guard-selftest.mjs
