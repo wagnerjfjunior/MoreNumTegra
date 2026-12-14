@@ -36,3 +36,8 @@ test('cannot remove storage means no enrichment',async()=>{const f=fixture();awa
 test('hash timeout is bounded and no late write',async()=>{const f=fixture();f.w.setTimeout=setTimeout;f.w.crypto={subtle:{digest:()=>new Promise(r=>setTimeout(()=>r(new Uint8Array(32)),500))}};assert.equal(await f.u.stage(data),false);await new Promise(r=>setTimeout(r,180));assert.equal(f.m.size,0);});
 test('new stage supersedes earlier pending work',async()=>{const f=fixture();const first=f.u.stage(data);const second=f.u.stage({...data,binding:'marker-87654321',email:'new@example.test'});assert.equal(await first,false);assert.equal(await second,true);assert.equal(JSON.parse(f.m.get(key)).binding,'marker-87654321');});
 test('invalid event id cannot expose UPD',async()=>{const f=fixture();await f.u.stage(data);f.thanks();assert.equal(f.make().consume(binding,123456789),false);});
+
+test('GA4 UPD requires email when no full address exists',async()=>{const f=fixture();assert.equal(await f.u.stage({...data,email:'invalid'}),false);assert.equal(f.m.size,0);});
+for(const [input,normalized] of [[' A.B+QA@GMAIL.COM ','ab+qa@gmail.com'],[' A.B@GoogleMail.com ','ab@googlemail.com'],[' A.B+QA@EXAMPLE.TEST ','a.b+qa@example.test']]){
+ test('GA4 email normalization vector '+normalized.split('@')[1],async()=>{const f=fixture();assert.equal(await f.u.stage({...data,email:input}),true);assert.equal(JSON.parse(f.m.get(key)).p.sha256_email_address,hash(normalized));f.u.clear();});
+}

@@ -36,7 +36,7 @@
     return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2,'0')).join('');
   }
   function validPayload(p) {
-    return p && typeof p === 'object' && !Array.isArray(p) && Object.keys(p).length > 0 &&
+    return p && typeof p === 'object' && !Array.isArray(p) && typeof p.sha256_email_address === 'string' &&
       Object.entries(p).every(([k,v]) => (k === 'sha256_email_address' || k === 'sha256_phone_number') && typeof v === 'string' && HASH.test(v));
   }
   function validId(v) { return typeof v === 'string' && ID.test(v); }
@@ -50,7 +50,8 @@
     clear(); const run = revision;
     if (ack !== true || consentAtSubmit !== true || !allowed() || thanks() || !validId(binding) || !erase()) return false;
     const e = emailValue(email), p = phoneValue(phone);
-    if (!e && !p) return false;
+    // GA4 web UPD requires email or complete address; this integration has no address.
+    if (!e) return false;
     let deadline;
     try {
       const values = await Promise.race([

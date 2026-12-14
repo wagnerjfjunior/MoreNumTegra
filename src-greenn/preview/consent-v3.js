@@ -227,7 +227,7 @@ w.addEventListener("storage",function(e){
     return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2,'0')).join('');
   }
   function validPayload(p) {
-    return p && typeof p === 'object' && !Array.isArray(p) && Object.keys(p).length > 0 &&
+    return p && typeof p === 'object' && !Array.isArray(p) && typeof p.sha256_email_address === 'string' &&
       Object.entries(p).every(([k,v]) => (k === 'sha256_email_address' || k === 'sha256_phone_number') && typeof v === 'string' && HASH.test(v));
   }
   function validId(v) { return typeof v === 'string' && ID.test(v); }
@@ -241,7 +241,8 @@ w.addEventListener("storage",function(e){
     clear(); const run = revision;
     if (ack !== true || consentAtSubmit !== true || !allowed() || thanks() || !validId(binding) || !erase()) return false;
     const e = emailValue(email), p = phoneValue(phone);
-    if (!e && !p) return false;
+    // GA4 web UPD requires email or complete address; this integration has no address.
+    if (!e) return false;
     let deadline;
     try {
       const values = await Promise.race([
@@ -299,19 +300,35 @@ w.addEventListener("storage",function(e){
 (function(w,d){
   'use strict';
   if (typeof w.RESFCreateUPD !== 'function' || w.location.hostname !== 'www.moretegra.com.br' || w.location.protocol !== 'https:') return;
-  function allowed(){return !!(w.MNTConsent && w.MNTConsent.allowed('analytics') && w.MNTConsent.allowed('marketing') && w.MNTConsent.signals().ad_user_data === 'granted');}
+  function allowed(){try{return !!(w.MNTConsent && w.MNTConsent.allowed('analytics') && w.MNTConsent.allowed('marketing') && w.MNTConsent.signals().ad_user_data === 'granted');}catch(_){return false;}}
   var u=w.RESFCreateUPD({window:w,project:'mnt',hasConsent:allowed});
   u.purgeExpired();
   d.addEventListener('mnt:consent-changed',function(){if(!allowed())u.clear();});
   w.addEventListener('pageshow',function(e){if(e.persisted)u.clear();});
   function attach(form,button){
-    var box=d.createElement('input'), label=d.createElement('label');
-    box.type='checkbox'; box.id='mnt-upd-consent'; box.autocomplete='off';
+    var box=d.createElement('input'), label=d.createElement('label'), wrap=d.createElement('div'), reason=d.createElement('p'), preferences=d.createElement('button');
+    
+    box.type='checkbox'; box.id='mnt-upd-consent'; box.autocomplete='off'; box.checked=false;
     box.style.width='auto'; box.style.minHeight='0';
+    reason.id='mnt-upd-unavailable'; box.setAttribute('aria-describedby',reason.id);
     label.htmlFor=box.id; label.className='resf-upd-consent';
     label.appendChild(box);
     label.appendChild(d.createTextNode(' Autorizo, opcionalmente, o compartilhamento do meu e-mail e telefone em formato hash com o Google para medir conversões de anúncios. Recusar não impede o atendimento. Posso revogar nas preferências de privacidade e cookies.'));
-    button.parentNode.insertBefore(label,button);
+    reason.textContent='Para habilitar esta opção, autorize análise e publicidade nas preferências. O atendimento continua disponível.';
+    reason.style.fontSize='0.85em'; reason.setAttribute('aria-live','polite');
+    preferences.type='button'; preferences.textContent='Preferências de privacidade e cookies';
+    preferences.style.cssText='min-height:44px;width:auto;max-width:100%;white-space:normal;margin:0 0 8px';
+    preferences.addEventListener('click',function(){try{w.MNTConsent.open();}catch(_){}});
+    function sync(reset){
+      var permitted=allowed(), wasChecked=box.checked;
+      if(reset||!permitted||box.disabled){box.checked=false;if(wasChecked){u.clear();box.dispatchEvent(new Event('change'));}}
+      box.disabled=!permitted; reason.hidden=permitted;
+    }
+    wrap.appendChild(label);wrap.appendChild(reason);wrap.appendChild(preferences);
+    button.parentNode.insertBefore(wrap,button);
+    sync(false);
+    d.addEventListener('mnt:consent-changed',function(){sync(false);});
+    w.addEventListener('pageshow',function(e){if(e.persisted)sync(true);});
     return box;
   }
   w.MNTUPD=Object.freeze({allowed:allowed,attach:attach,stage:u.stage,consume:u.consume,read:u.read,clear:u.clear});
