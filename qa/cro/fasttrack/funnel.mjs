@@ -313,7 +313,26 @@ for (const [pg, route, fid] of PAGES) for (const [name, status, mk, reason] of N
     R.must(T + '.f', unconf.length === 1 && u.reason === reason && REASONS.includes(u.reason), 'exactly one diagnostic, closed-enum reason=' + reason + ' (got ' + u.reason + ')');
     const need = ['mnt_event_id', 'mnt_event_version', 'page_identity', 'product_identity', 'route', 'funnel_stage', 'contact_channel', 'form_provider', 'form_id', 'form_name', 'placement', 'project_name', 'offer_name'];
     R.must(T + '.g', need.every(k => u[k] !== undefined && u[k] !== null && u[k] !== '') && u.contact_channel === 'form' && u.form_id === fid && u.placement === 'form_' + fid && !('lead_id' in u), 'diagnostic carries common funnel context + mnt_event_id');
-    R.must(T + '.h', piiFindings([ev]).length === 0 && !JSON.stringify(ev).includes('3030'), 'no PII and no lead id anywhere in the dataLayer');
+    // Diagnostico: as duas condicoes ficavam numa assercao so, entao a mensagem de falha nao dizia qual
+    // disparou. Separadas, e com artefato mascarado escrito na falha, porque esta guarda ja falhou de forma
+    // intermitente (duas ocorrencias em cenarios diferentes, inclusive na main) sem deixar evidencia.
+    // Nenhuma assercao foi afrouxada: as duas condicoes continuam obrigatorias.
+    const piiHits = piiFindings([ev]);
+    const idLeak = JSON.stringify(ev).includes('3030');
+    if (piiHits.length || idLeak) {
+      try {
+        const mask = o => JSON.parse(JSON.stringify(o)
+          .replace(/[\w.+-]+@[\w.-]+/g, '<EMAIL>')
+          .replace(/\(?\d{2}\)?[\s-]?\d{4,5}-?\d{4}/g, '<TEL>'));
+        const fs = await import('node:fs');
+        fs.mkdirSync('qa/cro/fasttrack/.diagnostics', {recursive: true});
+        fs.writeFileSync('qa/cro/fasttrack/.diagnostics/pii-guard-' + T + '.json', JSON.stringify(
+          {teste: T, quando: new Date().toISOString(), achadosPii: piiHits, vazamentoDeId: idLeak,
+           sequencia: ev.map(e => ({evento: e.event, id: e.mnt_event_id})), eventos: mask(ev)}, null, 1));
+      } catch { /* diagnostico nunca derruba a suite */ }
+    }
+    R.must(T + '.h1', piiHits.length === 0, 'no PII in the dataLayer' + (piiHits.length ? ' :: ' + piiHits.join(' | ').slice(0, 220) : ''));
+    R.must(T + '.h2', !idLeak, 'no lead id anywhere in the dataLayer');
   });
 }
 await run('FT-22-positive', {}, async s => {
