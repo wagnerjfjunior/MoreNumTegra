@@ -15,7 +15,7 @@ async function click(s, sel, nth = 0) {
   const before = (await s.events()).length;
   const loc = s.page.locator(sel).nth(nth);
   await loc.scrollIntoViewIfNeeded({timeout: 2000}).catch(() => {});
-  await loc.click({force: true, noWaitAfter: true, timeout: 3000});
+  await loc.click({noWaitAfter: true, timeout: 3000}); // natural click (no force): fails if the control is covered or not actionable
   await s.page.waitForTimeout(250);
   return (await s.events()).slice(before);
 }
@@ -99,6 +99,81 @@ for (const [name, route, sel, target, comp] of cases) {
   const ev = await click(s, 'a[href="/rio-de-janeiro/regioes/"]');
   const sc = sec(ev);
   R.must('FT-23.i', sc.length === 1 && sc[0].section_target === 'region' && sc[0].placement === 'header_nav' && sc[0].component_type === 'navigation', `Rio header "Bairros do Rio": 1 section_click region/header_nav/navigation (got ${sc.map(e => e.section_target + '/' + e.placement).join(',') || 'none'})`);
+  await s.close();
+}
+
+// FT-24 (natural interaction regressions). Everything here uses real, non-forced interaction.
+// Vocabulary: "classified click" = the handler classified the event; "state change" = the DOM actually changed.
+// A classified click is NOT proof of a state change; FT-24.a/.c assert both, FT-24.b/.d assert that no state change => no event.
+const snap = (s, sel) => s.page.locator(sel).first().evaluate(el => { const r = el.closest('section') || document.body; return r.innerHTML.length + ':' + [...r.querySelectorAll('[aria-selected],[aria-pressed],[aria-current],[data-active],.is-active,.active')].map(n => n.getAttribute('aria-selected') + n.getAttribute('aria-pressed') + n.getAttribute('aria-current') + n.className).join('|') + ':' + [...r.querySelectorAll('img')].map(i => i.currentSrc || i.src).join('|'); });
+// FT-24.a keyboard (Enter and Space) on real buttons/tabs: 1 classified click AND a real state change
+for (const [name, route, sel] of [
+  ['ampere gallery next', '/empreendimentos/ampere-brooklin/', '[data-gallery-next]'],
+  ['gaea scene tab', '/empreendimentos/gaea-home-resort/', '[data-scene-nav] [role="tab"][aria-selected="false"]'],
+]) for (const key of ['Enter', 'Space']) {
+  const s = await open(route);
+  const loc = s.page.locator(sel).first();
+  await loc.scrollIntoViewIfNeeded({timeout: 2000}).catch(() => {});
+  const b0 = await snap(s, sel);
+  const before = (await s.events()).length;
+  await loc.focus();
+  await s.page.keyboard.press(key === 'Space' ? ' ' : 'Enter');
+  await s.page.waitForTimeout(400);
+  const sc = sec((await s.events()).slice(before));
+  const changed = (await snap(s, sel)) !== b0;
+  R.must(`FT-24.a.${name}.${key}`, sc.length === 1, `${name} via ${key}: exactly 1 section_click (got ${sc.length})`);
+  R.must(`FT-24.a.${name}.${key}.state`, changed, `${name} via ${key}: the DOM state really changed (classified click != state change)`);
+  await s.close();
+}
+// FT-24.b disabled control: a natural click cannot activate it; nothing may be emitted. No real disabled control exists on the 40+ routes scanned
+// (13/12/2026), so the control is disabled at runtime: this proves the handler never classifies a click that Playwright cannot perform.
+{
+  const s = await open('/empreendimentos/ampere-brooklin/');
+  await s.page.locator('[data-gallery-next]').first().evaluate(el => { el.disabled = true; });
+  const before = (await s.events()).length;
+  let blocked = false;
+  await s.page.locator('[data-gallery-next]').first().click({noWaitAfter: true, timeout: 800}).catch(() => { blocked = true; });
+  await s.page.waitForTimeout(250);
+  R.must('FT-24.b', blocked && sec((await s.events()).slice(before)).length === 0, `disabled gallery control: natural click not actionable (blocked=${blocked}) and no section_click`);
+  await s.close();
+}
+// FT-24.c already-active (no-op) control: no state change => no event (aria-pressed=true filter, aria-selected=true tab)
+for (const [name, route, sel] of [
+  ['riio active filter', '/empreendimentos/riio-by-piero-lissoni/', '.riio-filters button[aria-pressed="true"]'],
+  ['gaea active tab', '/empreendimentos/gaea-home-resort/', '[data-scene-nav] [role="tab"][aria-selected="true"]'],
+]) {
+  const s = await open(route);
+  if (!(await s.page.locator(sel).count())) { R.fail('FT-24.c.' + name, 'control not found: ' + sel); await s.close(); continue; }
+  const b0 = await snap(s, sel);
+  const ev = await click(s, sel);
+  const changed = (await snap(s, sel)) !== b0;
+  R.must('FT-24.c.' + name, !changed && sec(ev).length === 0, `${name}: no state change (${!changed}) and no section_click (got ${sec(ev).length})`);
+  await s.close();
+}
+// FT-24.d auxiliary/inert actions: clicking plain text emits nothing
+{
+  const s = await open('/empreendimentos/ampere-brooklin/');
+  const before = (await s.events()).length;
+  await s.page.locator('h1').first().click({noWaitAfter: true, timeout: 3000});
+  await s.page.waitForTimeout(250);
+  const ev = (await s.events()).slice(before).filter(e => /^mnt_(section_click|intent)$/.test(e.event || ''));
+  R.must('FT-24.d', ev.length === 0, `click on inert heading emits no section_click/intent (got ${ev.length})`);
+  await s.close();
+}
+// FT-24.e KNOWN GAP (delimited, not fixed here): interactive elements that are neither <a> nor <button>. The core handler uses closest("a,button").
+// Real case found by scanning all project/home/Rio routes: the home hero video frame (div[role=button], aria-label "Reproduzir filme da campanha"). No real
+// role=tab outside button/a exists. Changing this needs a new event contract (video play), which is out of scope for this PR.
+{
+  const s = await open('/');
+  const before = (await s.events()).length;
+  const sel = '[data-hero-video][role="button"]';
+  const n = await s.page.locator(sel).count();
+  await s.page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {});
+  await s.page.locator(sel).first().click({noWaitAfter: true, timeout: 3000}).catch(() => {});
+  await s.page.waitForTimeout(300);
+  const ev = (await s.events()).slice(before).filter(e => /^mnt_(section_click|intent)$/.test(e.event || ''));
+  R.must('FT-24.e.present', n === 1, `home hero video control present (div[role=button], count=${n})`);
+  R.gap('FT-24.e', ev.length === 1, `home hero video play (div[role=button]) is not measured: core selector is a,button (got ${ev.length} classified events)`);
   await s.close();
 }
 

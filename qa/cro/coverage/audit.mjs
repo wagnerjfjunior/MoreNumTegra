@@ -43,6 +43,9 @@ const CLASSIFY = () => {
   return out;
 };
 
+// State signature of the control's section (attributes that carry selection + image sources + markup length).
+const SIG = e => { const r = e.closest('section') || document.body; return r.innerHTML.length + ':' + [...r.querySelectorAll('[aria-selected],[aria-pressed],[aria-current],[open],.is-active,.active')].map(n => [n.getAttribute('aria-selected'), n.getAttribute('aria-pressed'), n.getAttribute('aria-current'), n.hasAttribute('open'), n.className].join(',')).join('|') + ':' + [...r.querySelectorAll('img')].map(i => i.currentSrc || i.src).join('|') + ':' + location.hash; };
+
 const browser = await launch();
 const rows = [];
 for (const route of routes) {
@@ -56,17 +59,22 @@ for (const route of routes) {
       perCls[c.cls] = (perCls[c.cls] || 0) + 1;
       if (perCls[c.cls] > CAP) { rows.push({route, ...c, clicked: false, emitted: null}); continue; }
       const before = (await s.events()).length;
-      let clicked = true, wasActive = false, clickErr = null;
+      let clicked = true, wasActive = false, clickErr = null, covered = null, sig0 = null, sig1 = null;
       try {
         const loc = s.page.locator(`[data-cov-i="${c.i}"]`).first();
         // Already-selected controls intentionally emit nothing (selection did not change): record that instead of calling it a gap.
         wasActive = await loc.evaluate(e => e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-current') === 'true' || /\b(is-)?active\b/.test(typeof e.className === 'string' ? e.className : ''));
         await loc.scrollIntoViewIfNeeded({timeout: 1500});
+        // Two extra facts, separate from "emitted": would a NATURAL click reach the element (hit-test), and did the DOM state really change?
+        // The click itself stays forced (exploratory audit, historical numbers preserved); force can hide a covered control, `covered` exposes it.
+        covered = await loc.evaluate(e => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return !(t === e || e.contains(t)); });
+        sig0 = await loc.evaluate(SIG);
         await loc.click({timeout: 2500, force: true, noWaitAfter: true});
         await s.page.waitForTimeout(120);
+        sig1 = await loc.evaluate(SIG).catch(() => null);
       } catch (e) { clicked = false; clickErr = String(e).split('\n')[0].slice(0, 90); }
       const ev = (await s.events()).slice(before);
-      rows.push({route, ...c, clicked, clickErr, wasActive, emitted: clicked ? ev.map(e => e.event + (e.intent_type ? ':' + e.intent_type : '') + (e.section_target ? ':' + e.section_target : '') + (e.component_type && e.component_type !== 'not_applicable' ? ':' + e.component_type : '')) : null});
+      rows.push({route, ...c, clicked, clickErr, wasActive, covered, stateChanged: sig0 !== null && sig1 !== null ? sig0 !== sig1 : null, emitted: clicked ? ev.map(e => e.event + (e.intent_type ? ':' + e.intent_type : '') + (e.section_target ? ':' + e.section_target : '') + (e.component_type && e.component_type !== 'not_applicable' ? ':' + e.component_type : '')) : null});
     }
   } catch (e) { rows.push({route, cls: 'PAGE_ERROR', text: String(e).split('\n')[0]}); }
   await s.close();
@@ -129,6 +137,12 @@ for (const k of classes) {
   console.log(`${k} | ${r.length} | ${c('EMITTED')} | ${c('ACTIVE_NOOP')} | ${c('AUXILIARY')} | ${c('FAILURE')} | ${c('NOT_CLICKED')}`);
 }
 console.log('TOTAL', JSON.stringify(tot));
+// Second dimension (does not change the buckets above): a classified/emitted click is NOT proof of a state change, and force:true can click through a covered control.
+const em = rows.filter(r => r.outcome === 'EMITTED');
+const dim = {emitted: em.length, emitted_state_changed: em.filter(r => r.stateChanged === true).length, emitted_no_state_change: em.filter(r => r.stateChanged === false).length, emitted_covered_by_other_element: em.filter(r => r.covered === true).length,
+  all_clicked_covered_by_other_element: rows.filter(r => r.clicked && r.covered === true).length, failure_covered: rows.filter(r => r.outcome === 'FAILURE' && r.covered === true).length};
+console.log('SECOND_DIMENSION', JSON.stringify(dim));
+for (const r of rows.filter(x => x.clicked && x.covered === true)) console.log('  COVERED', r.route, r.cls, JSON.stringify((r.text || '').slice(0, 40)), '|', r.outcome);
 console.log('\nFAILURES (should emit, did not):');
 for (const r of rows.filter(x => x.outcome === 'FAILURE')) console.log(' ', r.route, r.cls, r.tag, JSON.stringify((r.text || '').slice(0, 40)), r.href || '', '|', (r.place || '').slice(0, 50));
 if (OUT) fs.writeFileSync(OUT, JSON.stringify(rows, null, 1));

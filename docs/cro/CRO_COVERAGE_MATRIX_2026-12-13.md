@@ -13,6 +13,8 @@ Classes de evidência: `REPRODUCED` (harness local), `NOT_VERIFIED` (não provad
   - `FAILURE`: interação que **deveria** emitir e não emitiu (falha efetiva de emissão).
   - `NOT_CLICKED`: não clicado (acima do limite de amostragem, ou erro/timeout do clique do auditor). **Não** conta como cobertura nem como falha.
 - Limitações: heurística de DOM; amostragem limitada a 8 por classe/página; o auditor não envia nada ao GA4.
+- **Semântica (correção):** `EMITTED` significa **clique classificado** (o handler empurrou um `mnt_*`), **não** prova de mudança efetiva de estado, nem de que um usuário real conseguiria clicar. A auditoria usa `click({force:true})` (exploratória; preserva os números históricos), e `force` pode atravessar um elemento que cobre o controle (foi o caso do DSG). Por isso a auditoria registra, em separado, `covered` (um clique natural alcançaria o elemento?) e `stateChanged` (o DOM da seção mudou?) — ver §2-B. Prova de clicabilidade natural e de estado vem dos testes com clique sem `force` (`selectors.mjs` FT-23/FT-24, `map-click.mjs`).
+- **Os 305 `NOT_CLICKED` NÃO são cobertura nem aprovação**: permanecem como lacuna de cobertura sem veredito.
 
 ## 2. Resultado da auditoria final (candidato, 37 rotas: home, /rio-de-janeiro/ e 35 empreendimentos)
 Auditoria completa de 13/12/2026 (`node qa/cro/coverage/audit.mjs --out <arquivo>`; saída JSON não versionada). Contagens por classe: componentes detectados | EMITTED | ACTIVE_NOOP | AUXILIARY | FAILURE | NOT_CLICKED.
@@ -33,7 +35,7 @@ Auditoria completa de 13/12/2026 (`node qa/cro/coverage/audit.mjs --out <arquivo
 
 Leitura dos 305 `NOT_CLICKED`: 269 foram apenas **acima do limite de amostragem** (8 por classe/página); 36 tiveram **erro/timeout do clique do auditor** (30 s em cards do catálogo e links da home; botões de planta fora da área visível em 4 empreendimentos, `scrollIntoView` 1,5 s; botões "Tipo/Decorado" de `universo-tatuape-orbita`). Esses 305 ficam **sem veredito** desta auditoria (não é cobertura provada).
 
-**Única falha efetiva:** WhatsApp "Receber localização exata" do mapa em `/empreendimentos/dsg-itaim/` — página sem `measurement-core.js` (HTML do Codex/ChatGPT; não alterado aqui; ver §6).
+**Única falha efetiva:** WhatsApp "Receber localização exata" do mapa em `/empreendimentos/dsg-itaim/`. **Causa real (REPRODUCED, corrige a primeira leitura deste documento):** a página **carrega** `measurement-core.js` (via adaptador); o `.mnt-map-card` é filho direto de `section.location` e ficava coberto pelo overlay `.location:after`, então o botão **não recebia clique de usuário real** (Playwright: "section.location intercepts pointer events") e nada era emitido. A auditoria clica com `force:true`, que despachou o clique sobre o overlay. Correção candidata, isolada e já revisada como tecnicamente adequada: **#708** (`position:relative;z-index:2` no card; sem alteração de JS). Até o #708 ser integrado e publicado, a falha **continua em produção**.
 
 **Resíduos investigados:**
 - FAQ "Créditos e licenças" (`bem-moema-studios-offices`, `mozae`), rodapé legal (`ode-perdizes`), "Ampliar"/asset, links externos e âncoras "Plantas" do topo: `AUXILIARY` (não são seleção de conteúdo).
@@ -50,7 +52,7 @@ Leitura dos 305 `NOT_CLICKED`: 269 foram apenas **acima do limite de amostragem*
 Nenhum enum novo (paridade com `docs/measurement/MNT_SECTION_CLICK_REGISTRY_V1.json` preservada); nenhum dado pessoal; `consent-v3.js` e `runtime*.js` intocados.
 
 ## 4. Testes
-- `qa/cro/fasttrack/selectors.mjs` (novo, no CI): 20 casos PASS com o candidato (inclui RIIO, FT-23.h attempt por clique/Enter e FT-23.i "Bairros do Rio"). **Mutation:** com o `measurement-core.js` de `main`, 11 falham nos 19 casos anteriores (o caso FT-23.i foi adicionado depois).
+- `qa/cro/fasttrack/selectors.mjs` (novo, no CI): **cliques naturais (sem `force`)**; 33 PASS + 1 GAP conhecido com o candidato (FT-23: RIIO, FT-23.h attempt por clique/Enter, FT-23.i "Bairros do Rio"; **FT-24**: teclado Enter/Espaço com mudança de estado comprovada, controle desabilitado, controle já ativo/no-op, ação auxiliar inerte, e o GAP FT-24.e do vídeo da home). **Mutation** com o `measurement-core.js` de `main`: 16 FAIL (12 de FT-23 + 4 de FT-24.a). **Mutation:** com o `measurement-core.js` de `main`, 11 falham nos 19 casos anteriores (o caso FT-23.i foi adicionado depois).
 - `qa/cro/fasttrack/form-diagnostic.mjs` (novo, no CI): 27 verificações (payload `contact_channel`/`project_name`/`offer_name`/`form_id`/`placement`/`funnel_stage` em 5 contextos, clique × Enter, 4 entradas inválidas, duplo clique, consentimento concedido/negado/revogado, ausência de PII, `mnt_event_id` único).
 - `qa/cro/fasttrack/funnel.mjs`: 143 PASS / 6 gaps conhecidos / 0 FAIL. `validate-global-measurement`, `validate-measurement-region-rj`, `validate-m5-07-lead-semantics`, `test-consent-v3` e mais 5 validadores: exit 0. `validate-resf-html-regression` e `validate-resf-v2-postal-address-contract` falham igual em `main` (dependem de ref git do ambiente local), não são regressão.
 
@@ -58,7 +60,10 @@ Nenhum enum novo (paridade com `docs/measurement/MNT_SECTION_CLICK_REGISTRY_V1.j
 Movida e ampliada em `docs/cro/FORM_EVENT_DIAGNOSIS_2026-12-13.md` (camadas dataLayer × GTM × transporte × GA4; QA-01; QA-08; réplica do container V18; avaliação do G2; procedimento de homologação). Resumo: o dataLayer emite 1 attempt por clique e por Enter; a causa da ausência dos hits de envios válidos nos HARs **permanece `NOT_VERIFIED`**. A decisão G2 é do Wagner (opção A recomendada).
 
 ## 6. Lacunas declaradas
-- Páginas sem scripts de medição: `capiitolo-piero-lissoni` e `dsg-itaim` não carregam `measurement-core.js` (apenas consent-v3); o WhatsApp do mapa nelas emite via `mnt-map-*` próprio, mas galeria/plantas/FAQ ficam fora até receberem o core (HTML = área do Codex).
+- **Correção de uma afirmação anterior:** `capiitolo-piero-lissoni` e `dsg-itaim` **carregam** `measurement-core.js` via adaptador (o HTML-fonte em `experiments/` inclui o script; confirmado por execução). A causa do DSG é o overlay (§2), não a ausência do core.
+- **CAPIITOLO (investigação, nada removido):** a página tem **dois** cards de mapa: um injetado por `runtime-resf-phone-v1.js` dentro de `.location-card` ("Solicitar localização", recebe clique e emite) e um **estático duplicado** do HTML-fonte ("Receber localização exata", fora do `.location-card`, coberto pelo mesmo overlay: não recebe clique natural). Registrado como GAP em `map-click.mjs`; HTML do CAPIITOLO é do Codex/ChatGPT; não alterado, nenhum elemento removido.
+- **Elementos interativos que não são `<a>`/`<button>`:** o handler usa `closest("a,button")`. Varredura de home, Rio e empreendimentos: **nenhum** `role=tab` fora de button/a; o único caso real é o quadro de vídeo da home (`div[role=button]`, "Reproduzir filme da campanha"), **não medido** (GAP FT-24.e). Medi-lo exigiria evento novo (contrato), fora deste PR.
+- **Sem controles `disabled` reais** nas rotas varridas (13/12/2026); FT-24.b desabilita um botão em tempo de execução para provar que o handler não classifica clique impossível.
 - Âncoras "Plantas" do topo, links "Ampliar" e "Créditos e licenças" não emitem (decisão de produto: não são seleção de conteúdo).
 - GA4: nenhum destes eventos tem prova de chegada; as dimensões `component_type`/`selected_area_m2` dependem do mapeamento já existente na tag de `mnt_section_click` (**NOT_VERIFIED** para estas combinações novas).
 - `selected_area_m2` depende do rótulo visível; rótulos sem "NN m²" emitem `null`.
