@@ -1,5 +1,7 @@
 # Decisões do Wagner e sequência de integração #704 → #707 — 13/12/2026
 
+> **Atualização 13/12/2026 (noite):** a sequência avançou — #704 foi integrado (`main` `7894a4e`, fix `ea0d764`, revisão independente aprovada, CI 12/12, deploy READY). A tabela abaixo é o plano original; os heads citados são históricos. Estado vigente: `docs/cro/MNT_TRACKING_STATE_2026-12-13.md`. #707 está em `3f2bba3` (CI 8/8) aguardando revisão independente; homologação comercial do ACK pendente (passiva).
+
 Documento **informativo**: não concede merge, deploy, publicação GTM, campanha nem gasto. Autoridade de próxima ação: `docs/NEXT_SAFE_ACTION.md` no `main`. Fonte das decisões: mensagem do Wagner de 13/12/2026 19:45 (USER_REPORTED), registrada também no #706.
 
 ## 1. Decisões registradas
