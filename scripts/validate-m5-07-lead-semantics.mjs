@@ -16,11 +16,21 @@ assert(runtime.includes('const LEAD_PENDING_KEY = "mnt.lead.pending.v2";'),"runt
 assert(runtime.includes('const LEGACY_LEAD_PENDING_KEY = "mnt.lead.pending.v1";'),"runtime.explicitly cleans legacy v1 marker");
 assert(runtime.includes("version: 2")&&runtime.includes("submitted_at: Date.now()"),"v2 marker contains version + submit timestamp");
 assert(runtime.includes("project_name: PROJECT_NAME_OVERRIDES[offerName] || offerName")&&runtime.includes("offer_name: offerName"),"v2 marker contains only controlled project/offer business context");
-assert(runtime.includes("setPendingLead(form);"),"marker is written only after successful Form46 response path");
+for (const [name, source] of [["runtime", runtime], ["runtime-resf-phone-v1", read("src-greenn/preview/runtime-resf-phone-v1.js")]]) {
+  const ack = source.indexOf("const ack = await readAck(response, sentForm);");
+  const reject = source.indexOf("if (!ack.ok)", ack);
+  const binding = source.indexOf("const binding = setPendingLead(form, updAccepted);", reject);
+  const stage = source.indexOf("window.MNTUPD.stage({ack:true,binding", binding);
+  const redirect = source.indexOf('window.location.assign("/obrigado/");', stage);
+  assert(ack >= 0 && reject > ack && binding > reject && stage > binding && redirect > stage &&
+    /return;\s*\}\s*const updAccepted/.test(source.slice(reject,binding)) &&
+    (source.match(/setPendingLead\(/g)||[]).length === 2,
+    name + ": marker and UPD only after validated ACK; redirect remains last");
+}
 
 assert(thankyou.includes('const LEAD_PENDING_KEY = "mnt.lead.pending.v2";'),"thank-you consumes v2 marker");
 assert(thankyou.includes('const LEGACY_LEAD_PENDING_KEY = "mnt.lead.pending.v1";'),"thank-you preserves rollout compatibility with v1");
-assert(thankyou.includes("if (leadContext === null) return false;"),"invalid/missing marker fails closed");
+assert(thankyou.includes("if (leadContext === null) { window.MNTUPD?.clear(); return false; }"),"invalid/missing marker clears UPD and fails closed");
 assert(thankyou.includes("...leadContext"),"lead success carries controlled project context");
 assert(thankyou.includes("/[<>@\\r\\n]/"),"thank-you rejects obviously unsafe business-label input");
 
