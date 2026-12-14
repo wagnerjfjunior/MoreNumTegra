@@ -213,7 +213,7 @@
     return `(${value.slice(0, 2)}) ${value.slice(2, 7)}-${value.slice(7)}`;
   }
 
-  function setPendingLead(form) {
+  function setPendingLead(form, updAllowed) {
     try {
       const marker = {
         version: 2,
@@ -221,8 +221,12 @@
         form_id: formIdOf(form),
         ...measurementProjectContext(form)
       };
+      if (updAllowed && typeof window.crypto?.randomUUID === 'function') {
+        try { marker.upd_nonce = window.crypto.randomUUID(); } catch (_) {}
+      }
       window.sessionStorage.setItem(LEAD_PENDING_KEY, JSON.stringify(marker));
       window.sessionStorage.removeItem(LEGACY_LEAD_PENDING_KEY);
+      return marker.upd_nonce || null;
     } catch {
       // Lead conversion may be undercounted if storage is unavailable; PII is never stored.
     }
@@ -735,6 +739,9 @@
     const status = form.querySelector("#mt-lead-status");
     let sending = false;
     let ackLocked = false;
+    let updRevision = 0;
+    try { if (window.MNTUPD && submit) window.MNTUPD.attach(form, submit); } catch (_) {}
+    document.addEventListener('mnt:consent-changed', () => { if (!window.MNTConsent?.allowed('upd') || !window.MNTUPD?.allowed()) updRevision++; });
 
     const syncCountry = () => {
       phone.placeholder = country.value === "BR" ? "(11) 99999-9999" : country.value === "OTHER" ? "+ Código do país e telefone" : "Telefone com código local";
@@ -827,6 +834,8 @@
         return;
       }
 
+      const updAtSubmit = !!(window.MNTConsent?.allowed('upd') && window.MNTUPD?.allowed()), updAtRevision = updRevision;
+      if (window.MNTUPD) window.MNTUPD.clear();
       sending = true;
       submit.disabled = true;
       submitLabel.textContent = "Enviando...";
@@ -860,7 +869,9 @@
           showUnconfirmedContact(error, sentForm.form_id);
           return;
         }
-        setPendingLead(form);
+        const updAccepted = !!(updAtSubmit && updRevision === updAtRevision && window.MNTConsent?.allowed('upd') && window.MNTUPD?.allowed());
+        const binding = setPendingLead(form, updAccepted);
+        try { if (binding && updAccepted) await window.MNTUPD.stage({ack:true,binding,email:sentForm.email,phone:sentForm.telefone,consentAtSubmit:true}); } catch (_) {}
         showMessage(status, "Solicitação recebida. Redirecionando...");
         // S04-C: identificadores do provedor (l_, p_id) nunca entram na URL de agradecimento.
         window.location.assign("/obrigado/");
