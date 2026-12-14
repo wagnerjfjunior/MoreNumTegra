@@ -598,7 +598,7 @@
     let ackLocked = false;
     let updRevision = 0;
     try { if (window.MNTUPD && submit) window.MNTUPD.attach(form, submit); } catch (_) {}
-    document.addEventListener('mnt:consent-changed', () => { if (!window.MNTUPD?.allowed()) updRevision++; });
+    document.addEventListener('mnt:consent-changed', () => { if (!window.MNTConsent?.allowed('upd') || !window.MNTUPD?.allowed()) updRevision++; });
 
     const syncCountry = () => {
       phone.placeholder = country.value === "+55" ? "(11) 99999-9999" : "Telefone com código local";
@@ -680,7 +680,7 @@
         return;
       }
 
-      const updAtSubmit = !!(window.MNTUPD?.allowed()), updAtRevision = updRevision;
+      const updAtSubmit = !!(window.MNTConsent?.allowed('upd') && window.MNTUPD?.allowed()), updAtRevision = updRevision;
       if (window.MNTUPD) window.MNTUPD.clear();
       sending = true;
       submit.disabled = true;
@@ -711,7 +711,7 @@
           showUnconfirmedContact(error, sentForm.form_id);
           return;
         }
-        const updAccepted = !!(updAtSubmit && updRevision === updAtRevision && window.MNTUPD?.allowed());
+        const updAccepted = !!(updAtSubmit && updRevision === updAtRevision && window.MNTConsent?.allowed('upd') && window.MNTUPD?.allowed());
         const binding = setPendingLead(form, updAccepted);
         try { if (binding && updAccepted) await window.MNTUPD.stage({ack:true,binding,email:sentForm.email,phone:sentForm.telefone,consentAtSubmit:true}); } catch (_) {}
         showMessage(status, "Solicitação recebida. Redirecionando...");

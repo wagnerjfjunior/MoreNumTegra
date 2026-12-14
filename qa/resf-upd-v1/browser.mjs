@@ -15,6 +15,7 @@ async function lead(s,route,opt,mode){
  await s.open(route);
  ok(mode+' no checkbox in commercial form',await s.page.locator('#mnt-upd-consent').count()===0);
  ok(mode+' explicit permission',await s.page.evaluate(()=>window.MNTUPD.allowed())===opt);
+ if(mode==='no-opt')await s.page.evaluate(()=>{const old=window.MNTUPD;window.MNTUPD={...old,allowed:()=>true,stage:()=>{sessionStorage.setItem('qa_old_bridge_stage','1');return Promise.resolve(false)}};});
  if(mode==='storage')await s.page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='mnt.upd.pending.v1')throw Error('blocked');return original.call(this,k,v);};});
  if(mode==='hash')await s.page.evaluate(()=>{Object.defineProperty(crypto.subtle,'digest',{value:()=>new Promise(()=>{}),configurable:true});});
  await s.fillForm();await s.page.click(submit);
@@ -25,6 +26,7 @@ async function lead(s,route,opt,mode){
  ok(mode+' one commercial POST',s.ledger.green.length===1);
  ok(mode+' normal conversion count',events.length===(mode==='deny'?0:1));
  ok(mode+' UPD only when authorized',JSON.stringify(data)===JSON.stringify(exp));
+ if(mode==='no-opt')ok('mixed-cache permissive legacy bridge never stages',await s.page.evaluate(()=>sessionStorage.getItem('qa_old_bridge_stage')===null));
  ok(mode+' no pending envelope',await s.page.evaluate(()=>sessionStorage.getItem('mnt.upd.pending.v1')===null));
  const log=JSON.stringify(await s.log()).toLowerCase();
  ok(mode+' no identifier in ordinary events',!log.includes(FAKE.email.toLowerCase())&&!log.includes(FAKE.phoneDigits)&&!log.includes(FAKE.name.toLowerCase())&&!log.includes('sha256_')&&!log.includes(sha(FAKE.email)));
