@@ -13,6 +13,28 @@
 > contrato vigente. A ressalva que eu havia deixado em aberto fica **encerrada como decisão do proprietário**;
 > não se altera sem evidência de regressão de correspondência.
 
+## Captura de dados do formulário pelo Clarity — ENCERRADO
+
+Item registrado aqui porque chegou a constar como verificação em aberto em comentários meus no #706, por
+leitura minha a partir de HAR. **A dúvida era minha e estava errada: a questão já estava resolvida desde a
+PR #689.** A prova não está em captura de rede — corpos do Clarity vão comprimidos e não provam ausência —
+e sim no código.
+
+- **Mecanismo:** `src-greenn/preview/consent-v3.js` percorre todos os `<form>` da página e aplica
+  `data-clarity-mask="true"` em cada um. O atributo faz o Clarity **não capturar aquele nó nem os filhos**,
+  ou seja, rótulos, `input`, `select`, `radio`, `checkbox` e o texto do botão não saem do navegador.
+- **Origem:** PR #689, commit `25a3e554`, por ordem do proprietário, com CI verde e `maskForms` confirmado
+  em produção (registro em `docs/PROJECT_STATUS.md`).
+- **Confirmação visual (SCREENSHOT_OBSERVED, 14/12):** replay do Clarity no JDP mostra toda a área do
+  formulário mascarada, inclusive rótulos e o texto do botão, enquanto o menu do topo e os botões de
+  WhatsApp aparecem normalmente — assinatura de máscara **por elemento** no formulário, e não de modo
+  global do painel.
+- **Por que isso é mais forte que a configuração do painel:** o atributo está versionado e coberto por CI.
+  Uma troca acidental do modo de masking no painel do Clarity **não** expõe o formulário.
+
+Fora do formulário o restante da página segue o modo configurado no painel, que captura texto comum da
+página (nomes de seção, rótulos de botão). Isso é conteúdo do site, não dado de visitante.
+
 ## Gates de campanha inicial (piloto) — separados dos gates de atribuição avançada
 
 A distinção importa porque misturá-los vinha bloqueando o piloto por pendências que não são pré-requisito dele.
@@ -44,15 +66,18 @@ Esta seção descreve **somente o estado atual**. O estado anterior (manhã de 1
 
 | Item | Estado atual | Classe |
 |---|---|---|
-| `main` MNT | `7894a4eb99416ce82f9d597f29d420beea06139e` (inclui #704, ACK semântico da Greenn + fallback WhatsApp regional SP/RJ) | MAIN_OBSERVED |
+| `main` MNT | **`60b0109e47c8f86b31a7190254ab12bc0d2b8263`** em 14/12 (baseline aprovado pelo proprietário; inclui UPD centralizado no Consent V3). O SHA `7894a4e` citado adiante neste documento é o de 13/12 e vale como registro datado, não como estado corrente | MAIN_OBSERVED |
 | Produção Vercel | deployment `dpl_4tQ9TKX2XTsHSb8MCjFMeC2yEGZe` READY no SHA `7894a4e`; rollback `dpl_19Z6jjZhb3NwSoqKHhm8jJGFUMRw`; CI pós-merge 5/5 (registro do ChatGPT, #706) | PROD_OBSERVED / USER_REPORTED (deploy/CI via #706) |
 | Runtimes em produção | `runtime.js`, `runtime-resf-phone-v1.js`, `measurement-form.js`, `measurement-core.js`, `consent-v3.js` **byte-idênticos** ao `main` (curl, 13/12 noite); `readAck`/`ack_no_lead` e `regionalWhatsapp` presentes; número RJ ausente dos runtimes compartilhados; URLs versionadas referenciadas por home SP, /rio-de-janeiro/, Kronos e Nova Vivere servem o runtime novo | PROD_OBSERVED |
 | #704 | **integrado e em produção**; fix `ea0d764` (CI 12/12), revisão independente aprovada (#704 comentário 7683495585). **Homologação comercial pós-deploy: pendente** (§6) | MAIN_OBSERVED / CI_OBSERVED |
-| #707 (cobertura CRO, rascunho) | candidato **não integrado**, baseado em `7894a4e`; head vigente consta no PR; revisão independente com HOLD de aceite (correções em andamento) | CI_OBSERVED |
-| #708 (DSG Itaim, rascunho) | candidato **não integrado**; correção CSS isolada; revisão independente favorável à correção, com reforço de teste solicitado e atendido no PR | CI_OBSERVED |
+| #707 (cobertura CRO, rascunho) | candidato **não integrado**; atualizado sobre `60b0109` em 14/12, head `612841e`, CI 9/9; regressão reexecutada sobre a main nova: `selectors` 33 PASS/1 known gap, `form-diagnostic` 29 PASS | CI_OBSERVED |
+| #708 (DSG Itaim) | **incorporada à branch do #709**; não é mais candidata separada e não deve ser integrada em duplicidade | MAIN_OBSERVED (branch) |
+| #709 (CAPIITOLO + #708, rascunho) | candidato **não integrado**; atualizado sobre `60b0109`, head `3ae28a8`, CI 10/10; `map-click` 54 PASS/0 gap/0 FAIL, `capiitolo-map` 22 PASS, UPD 41 PASS | CI_OBSERVED |
+| #711 (atribuição CRM, rascunho) | candidato **não integrado**; head `b9c42e3`, CI 14/14; 51 PASS; persistência das 11 chaves pela Green **não comprovada** (gate operacional pós-deploy) | CI_OBSERVED |
+| #712 (guarda de PII, rascunho) | candidato **não integrado**; head `10a5b09`, CI 2/2; autoteste 28 PASS; artefato sanitizado publicado também em falha | CI_OBSERVED |
 | #705 (este documento, docs-only) | candidato não integrado; revisão documental preliminar pediu esta consolidação | CI_OBSERVED |
 | JDP #28 (MoreJardimDasPerdizes, privado) | **integrado/publicado pelo Wagner** (13/12); JDP `main` `e7701d9620890a07f4216cadd619fbcc39d2e28d`; QA ponta a ponta de `contact_channel=form` pós-deploy no JDP: `NOT_VERIFIED` | USER_REPORTED (handoff #706) |
-| GTM MNT `GTM-PGCR4R47` | **V19 Live** (publicada 13/12 12:32); rollback V18 | SCREENSHOT_OBSERVED |
+| GTM MNT `GTM-PGCR4R47` | **V21 LIVE** em 14/12 (baseline aprovado); V19 publicada 13/12 12:32 fica como registro datado | USER_REPORTED (checkpoint #706) |
 | GTM JDP `GTM-PZF2JG2P` | **V9 Live**; rollback V8 | USER_REPORTED (handoff #706) |
 | Paridade MNT V19 × JDP V9 | 8/8 eventos GA4, 90/90 mapeamentos equivalentes após normalizar namespaces; 24 DLV (equivalência de mapeamento ≠ equivalência semântica dos emissores) | EXPORT_OBSERVED (relato do ChatGPT; Claude não leu os JSON) |
 | Dimensões personalizadas GA4 (escopo de evento) | **7/7 nas duas propriedades**: MNT `G-57M2XR0CY2`, JDP `G-1LRQ3740HB` (`placement`, `intent_type`, `contact_channel`, `project_name`, `offer_name`, `funnel_stage`, `component_type`) | SCREENSHOT_OBSERVED / USER_REPORTED |
