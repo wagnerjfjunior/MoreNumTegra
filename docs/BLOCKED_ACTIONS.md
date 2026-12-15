@@ -1,3 +1,18 @@
+<!-- SFJM-PONTEIRO-INICIO -->
+> ## ⚠️ Leia o checkpoint executivo antes deste arquivo
+> **Estado vigente:** issue [#706](https://github.com/wagnerjfjunior/MoreNumTegra/issues/706) —
+> checkpoint de 15/12/2026 ([7724375863](https://github.com/wagnerjfjunior/MoreNumTegra/issues/706#issuecomment-7724375863))
+> e adendo do GTM JDP ([7724626222](https://github.com/wagnerjfjunior/MoreNumTegra/issues/706#issuecomment-7724626222)).
+>
+> **Os cabeçalhos e seções abaixo são HISTÓRICOS.** Datas, SHAs e pendências neste arquivo podem estar
+> defasados e **não** devem ser lidos como estado corrente sem reconciliar com o checkpoint acima.
+>
+> **Assuntos ENCERRADOS — não reabrir sem evidência concreta de regressão:** mascaramento de formulários
+> pelo Clarity (`FORM_MASKING = CLOSED`, `data-clarity-mask` no código dos dois projetos, MNT PR #689 /
+> `25a3e554`); Consent V3 e UPD centralizado no banner, sem checkbox nos formulários; cobertura integral
+> das 137 rotas (PR #715); publicação do GTM do JDP.
+<!-- SFJM-PONTEIRO-FIM -->
+
 ## 12/12/2026 — MNT GTM V16 / Consent V3, equalização administrativa JDP V7
 
 Estado observado, não inferido: runtime main 752a907586f4b9ae8ef3f22f6fbe2925039cf35c; Vercel Production READY dpl_96o3wXfgM1WMUmt7YkW4im3VqaVc, mesmo SHA. PR #698 MERGED após revisão independente APPROVED e CI 5/5; push 2/2. GTM V16 Live confirmado no painel de versões; rollback V15. JDP V7 Live, rollback V6. Publicações efetuadas pelo Wagner. [Checkpoint detalhado](/docs/sfjm/MNT_GTM_V16_JDP_V7_CYR_HANDOFF_2026-12-12.md), [QA Preview V6](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654942779), [recibo V16](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654986769). Registros históricos abaixo não constituem estado live; ordens sobre versões anteriores superadas somente nesta frente.
