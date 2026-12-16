@@ -131,7 +131,8 @@ function reopen(){
 function save(analytics,marketing,upd){
  if(!live)return false;
  var prior=state,now=Date.now(),p={version:3,analytics:analytics===true,marketing:marketing===true,upd:upd===true&&analytics===true&&marketing===true,updNotice:2,savedAt:now,expiresAt:now+TTL};
- var revoked=!!prior&&((prior.analytics&&!p.analytics)||(prior.marketing&&!p.marketing)||(prior.upd&&!p.upd));
+ // Revogar so o UPD (e-mail/telefone em hash) nao descarrega tag nem apaga cookie: sem reload, o formulario preenchido nao se perde.
+ var revoked=!!prior&&((prior.analytics&&!p.analytics)||(prior.marketing&&!p.marketing));
  // Disable before persistence or cleanup; a loaded vendor script cannot be unloaded.
  gate(p);
  var persisted=false,safeReload=true;
@@ -187,7 +188,7 @@ w.addEventListener("storage",function(e){
  // Storage clear also revokes. Read errors are not proof that an old grant is gone.
  var v=peek(),p=v?read():null,previous=state;
  if(same(previous,p))return;
- var revoked=!!previous&&((previous.analytics&&!(p&&p.analytics))||(previous.marketing&&!(p&&p.marketing))||(previous.upd&&!(p&&p.upd)));
+ var revoked=!!previous&&((previous.analytics&&!(p&&p.analytics))||(previous.marketing&&!(p&&p.marketing)));
  gate(p);
  var safeReload=!revoked||restrictReload(p||{analytics:false,marketing:false},Date.now());
  apply(p,true);

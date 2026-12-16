@@ -27,7 +27,7 @@ function env(record = null) {
   const parent = el("div"), button = el("button"); parent.children.push(button); button.parentNode = parent;
   parent.insertBefore = function (n, ref) { n.parentNode = parent; const i = this.children.indexOf(ref); this.children.splice(i < 0 ? this.children.length : i, 0, n); return n; };
   const doc = {
-    readyState: "loading", cookie: "", head: { appendChild() {} },
+    readyState: "loading", cookieWrites: [], set cookie(v) { this.cookieWrites.push(String(v)); }, get cookie() { return "_ga=1; _fbp=fb.1.1.1"; }, head: { appendChild() {} },
     createElement: (t) => { const e = el(t); e.async = false; e.src = ""; return e; },
     createTextNode: (t) => ({ text: t }),
     querySelectorAll: () => [], querySelector: () => null,
@@ -35,7 +35,7 @@ function env(record = null) {
     dispatchEvent: (e) => { (docL[e.type] || []).forEach((cb) => cb(e)); return true; }
   };
   const win = {
-    dataLayer: [], crypto: globalThis.crypto, TextEncoder, URL, location: { hostname: "www.moretegra.com.br", protocol: "https:", pathname: "/", reload() {} },
+    dataLayer: [], crypto: globalThis.crypto, TextEncoder, URL, reloads: 0, location: { hostname: "www.moretegra.com.br", protocol: "https:", pathname: "/", reload() { win.reloads++; } },
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     addEventListener: (n, cb) => { winL[n] = cb; }, setTimeout, clearTimeout
@@ -67,6 +67,15 @@ check("o checkbox e o banner apontam para a politica de privacidade", () => {
   const hrefs = []; (function w(n) { if (n && n.href) hrefs.push(n.href); ((n && n.children) || []).forEach(w); })(e.parent);
   assert(hrefs.includes("/politicadeprivacidade/"));
   assert.match(code, /<a href="\/politicadeprivacidade\/">Política de Privacidade<\/a>/);
+});
+
+check("desmarcar o checkbox nao recarrega a pagina nem apaga cookies; revogar analytics continua recarregando", () => {
+  const e = env(rec({ upd: true })); const box = attach(e);
+  box.checked = false; box.fire("change");
+  assert.equal(e.win.reloads, 0); assert.equal(e.doc.cookieWrites.length, 0);
+  assert.equal(stored(e).upd, false);
+  const f = env(rec({ upd: true })); f.win.MNTConsent.save(true, false, false);
+  assert.equal(f.win.reloads, 1); assert(f.doc.cookieWrites.length > 0);
 });
 
 check("sem analytics e publicidade o checkbox fica desabilitado e nao grava nada", () => {

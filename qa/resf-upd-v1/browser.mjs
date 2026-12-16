@@ -13,7 +13,7 @@ async function run(name,opts,fn){
 }
 async function lead(s,route,opt,mode){
  await s.open(route);
- ok(mode+' optional unchecked UPD checkbox in commercial form',await s.page.locator('#mnt-upd-consent').count()===1&&await s.page.locator('#mnt-upd-consent').isChecked()===false);
+ ok(mode+' optional UPD checkbox in commercial form reflects stored consent',await s.page.locator('#mnt-upd-consent').count()===1&&await s.page.locator('#mnt-upd-consent').isChecked()===opt);
  ok(mode+' explicit permission',await s.page.evaluate(()=>window.MNTUPD.allowed())===opt);
  if(mode==='no-opt')await s.page.evaluate(()=>{const old=window.MNTUPD;window.MNTUPD={...old,allowed:()=>true,stage:()=>{sessionStorage.setItem('qa_old_bridge_stage','1');return Promise.resolve(false)}};});
  if(mode==='storage')await s.page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='mnt.upd.pending.v1')throw Error('blocked');return original.call(this,k,v);};});
@@ -46,7 +46,11 @@ try{
     await s.page.evaluate(()=>window.MNTConsent.open());
     ok('preferences opens',await s.page.locator('[data-mnt-v3]').isVisible());
     await s.page.click('[data-mnt-v3-accept]');
-    ok('accept all grants UPD',await s.page.evaluate(()=>window.MNTUPD.allowed()));
+    ok('accept all does not grant UPD',await s.page.evaluate(()=>window.MNTUPD.allowed()===false));
+    await s.page.check('#mnt-upd-consent');
+    ok('form checkbox grants UPD',await s.page.evaluate(()=>window.MNTUPD.allowed()));
+    await s.page.uncheck('#mnt-upd-consent');
+    ok('unticking keeps the page (no reload) and analytics',await s.page.evaluate(()=>window.MNTUPD.allowed()===false&&window.MNTConsent.allowed('analytics')));
     await s.page.evaluate(()=>window.MNTConsent.save(true,true,false));
     await s.page.waitForFunction(()=>window.MNTUPD&&!window.MNTUPD.allowed());
     ok('UPD revoked, analytics retained',await s.page.evaluate(()=>window.MNTConsent.allowed('analytics')));
