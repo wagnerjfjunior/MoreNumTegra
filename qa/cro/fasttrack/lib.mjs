@@ -59,7 +59,7 @@ export async function launch() {
 export async function scenario(browser, {root = process.cwd(), consent = [true, true], green = ['ok'], viewport = {width: 390, height: 844}} = {}) {
   const routes = loadRoutes(root);
   const ctx = await browser.newContext({viewport, serviceWorkers: 'block'});
-  const ledger = {static: [], green: [], vendor: [], wa: [], assets: [], leaks: [], greenBodies: []};
+  const ledger = {static: [], green: [], vendor: [], wa: [], assets: [], leaks: [], greenBodies: [], gateway: []};
   let greenIdx = 0;
   await ctx.route('**/*', async route => {
     const req = route.request(), u = new URL(req.url());
@@ -83,6 +83,13 @@ export async function scenario(browser, {root = process.cwd(), consent = [true, 
       const m = typeof mode === 'object' ? mode : {status: 200};
       if (m.delay) await new Promise(r => setTimeout(r, m.delay));
       return route.fulfill({status: m.status ?? 200, headers: cors, contentType: 'application/json', body: typeof m.body === 'function' ? m.body(req.postData() || '') : (m.body ?? ackBody(req.postData() || ''))});
+    }
+    // SWL Tracking Gateway (cliente gateway-meta.js): resposta simulada, nada sai do harness; o corpo fica no ledger para auditoria.
+    if (u.hostname === 't.moretegra.com.br' && u.pathname === '/v1/browser-events') {
+      const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST'};
+      if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers: cors});
+      ledger.gateway.push({method: req.method(), url: u.href, body: req.postData() || ''});
+      return route.fulfill({status: 202, headers: cors, contentType: 'application/json', body: '{}'});
     }
     if (VENDOR.test(u.hostname)) {
       ledger.vendor.push(u.hostname + u.pathname);
@@ -114,7 +121,7 @@ export async function scenario(browser, {root = process.cwd(), consent = [true, 
     try {
       if (consent && !sessionStorage.getItem('ft.seeded')) {
         const now = Date.now();
-        localStorage.setItem('mnt.consent.v3', JSON.stringify({version: 3, analytics: consent[0], marketing: consent[1], ...(consent.length>2?{updNotice:1,upd:consent[2]}:{}), savedAt: now, expiresAt: now + 365 * 86400000}));
+        localStorage.setItem('mnt.consent.v3', JSON.stringify({version: 3, analytics: consent[0], marketing: consent[1], ...(consent.length>2?{updNotice:2,upd:consent[2]}:{}), savedAt: now, expiresAt: now + 365 * 86400000}));
         sessionStorage.setItem('ft.seeded', '1');
       }
     } catch { /* opaque-origin frames (map iframe, error documents) have no storage */ }

@@ -1,3 +1,17 @@
+## 16/12/2026 — Gateway Meta (CAPI) em todo o site: PR proposta, sem merge/deploy
+
+Estado observado: `main` `60b0109` (PR #714, 14/12). Este kit estava defasado: a seção anterior (12/12) não cita #700-#704 (ACK semântico da Green com `lead.id`), #710 e #714 (UPD consentido e centralizado). Declarado como divergência material ao Wagner em 16/12; o Wagner ordenou seguir.
+
+Ordens do Wagner em 16/12/2026: (1) autorizada a mudança de consentimento; (2) enviar dados a Google e Meta; (3) liberar o gateway para todas as páginas do moretegra, depois morejardimdasperdizes e jordanacyrela; (4) Pixel no GTM (web) e gateway (servidor). Merge, deploy, publicação do GTM, envio real à Meta, Lead de teste e JDP/Cyrela continuam dependendo de ordem específica.
+
+Entrega na branch `feat/gw-meta-sitewide`: `src-greenn/preview/gateway-meta.js` (cliente), `consent-v3.js` (texto Google+Meta, aviso de UPD v2, carregador), `runtime.js` (uma chamada `MNTGW.stage` após o ACK), testes `scripts/test-gateway-meta.mjs` e ajustes em `scripts/test-consent-v3.mjs`/`qa/cro/fasttrack/lib.mjs`, workflow `gateway-meta.yml`. Detalhes, especificação do Pixel no GTM, liberação e rollback: [GATEWAY_META_SITEWIDE_2026-12-16.md](/docs/measurement/GATEWAY_META_SITEWIDE_2026-12-16.md).
+
+Próxima ação: revisão da PR e CI; depois, com ordem do Wagner, merge/deploy, importar as 4 tags do Pixel em workspace atualizado do GTM-PGCR4R47 (rollback V16), teste em Test Events antes de remover o código de teste do gateway. Efeito a aceitar: aceites de UPD sob o texto antigo (só Google) deixam de valer até nova escolha. Revisão jurídica LGPD recomendada antes de ligar e-mail/telefone. Decisão posterior do Wagner em 16/12 (reverte em parte a #714, que removera os checkboxes comerciais e centralizara o UPD no banner): o aceite de e-mail e telefone volta como **checkbox opcional, desmarcado, no formulário** (Form 46/47), gravado no mesmo registro `upd` do banner; "Aceitar todos" deixa de conceder UPD. Motivo: consentimento específico (LGPD art. 8 §4) e auditoria LGPD de 16/12. Texto do checkbox: e-mail e telefone em hash, Google e Meta; o nome nunca é enviado. O gancho `MNTGW.stage` agora existe nos dois runtimes (`runtime.js`, 62 páginas, e `runtime-resf-phone-v1.js`, 30 páginas). Testes: `scripts/test-upd-form-checkbox.mjs` (9 casos). `qa/resf-upd-v1/browser.mjs` foi ajustado (esperava ausência do checkbox) e NÃO foi executado (sem playwright no ambiente): rodar no CI antes do merge.
+
+Não alterado: ACK da Green, `measurement-core.js`, `thank-you-measurement.js`, GTM live, Cyrela, núcleo RESF-UPD (hash e marcador).
+
+---
+
 ## 12/12/2026 — MNT GTM V16 / Consent V3, equalização administrativa JDP V7
 
 Estado observado, não inferido: runtime main 752a907586f4b9ae8ef3f22f6fbe2925039cf35c; Vercel Production READY dpl_96o3wXfgM1WMUmt7YkW4im3VqaVc, mesmo SHA. PR #698 MERGED após revisão independente APPROVED e CI 5/5; push 2/2. GTM V16 Live confirmado no painel de versões; rollback V15. JDP V7 Live, rollback V6. Publicações efetuadas pelo Wagner. [Checkpoint detalhado](/docs/sfjm/MNT_GTM_V16_JDP_V7_CYR_HANDOFF_2026-12-12.md), [QA Preview V6](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654942779), [recibo V16](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654986769). Registros históricos abaixo não constituem estado live; ordens sobre versões anteriores superadas somente nesta frente.
