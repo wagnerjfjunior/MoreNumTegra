@@ -1,0 +1,205 @@
+/* MoreNumTegra -> SWL Tracking Gateway (Meta Conversions API, lado servidor).
+ * Carregado por consent-v3.js somente com consentimento de marketing.
+ * Eventos: PageView, ViewContent (pagina de empreendimento), Contact (WhatsApp), Lead (apos ACK da Green).
+ * Regras: sem consentimento nada e enviado; e-mail/telefone so em SHA-256 e so com o aceite especifico (upd);
+ * nunca envia query string, nome, CPF ou texto livre. O mesmo event_id e publicado no dataLayer para o Pixel
+ * (GTM) deduplicar contra o evento do servidor. */
+(function (w, d) {
+  "use strict";
+  var HOST = "www.moretegra.com.br";
+  if (w.MNTGW || !w.location || w.location.hostname !== HOST || w.location.protocol !== "https:") return;
+
+  var ENDPOINT = "https://t.moretegra.com.br/v1/browser-events?k=pk_mnt_VGY2nl821WnpNR75WKSUHlGY";
+  var PROJECT = "mnt";
+  var STAGE_KEY = "mnt.gw.lead.v1";
+  var TTL = 60000;
+  var HASH_BUDGET = 350;
+  var DEFAULT_PRODUCT = "moretegra_portfolio";
+  var ID_RE = /^[A-Za-z0-9_-]{16,128}$/;
+  var HASH_RE = /^[a-f0-9]{64}$/;
+  var FBP_RE = /^fb\.\d\.\d{10,13}\.\d{1,20}$/;
+  var FBC_RE = /^fb\.\d\.\d{10,13}\.[A-Za-z0-9_-]{1,500}$/;
+  var LABEL_RE = /^[A-Za-z0-9_ .:\-]{1,120}$/;
+  var sent = Object.create(null);
+  var pageDone = false;
+  var thanks = /^\/obrigado\/?$/.test(w.location.pathname);
+  var stageTimer;
+
+  function marketingOk() {
+    try { return !!(w.MNTConsent && w.MNTConsent.allowed("marketing")); } catch (_) { return false; }
+  }
+  function updOk() {
+    try {
+      return !!(w.MNTConsent && w.MNTConsent.allowed("analytics") && w.MNTConsent.allowed("marketing") &&
+        w.MNTConsent.allowed("upd") && w.MNTConsent.signals().ad_user_data === "granted");
+    } catch (_) { return false; }
+  }
+  function uuid() {
+    var c = w.crypto;
+    if (c && c.randomUUID) return c.randomUUID();
+    var b = new Uint8Array(16);
+    c.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+  function cookie(name) {
+    try {
+      var parts = (d.cookie || "").split(";");
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i].replace(/^\s+/, "");
+        if (p.indexOf(name + "=") === 0) return decodeURIComponent(p.slice(name.length + 1));
+      }
+    } catch (_) {}
+    return "";
+  }
+  function fbp() { var v = cookie("_fbp"); return FBP_RE.test(v) ? v : ""; }
+  function fbc() {
+    var v = cookie("_fbc");
+    if (FBC_RE.test(v)) return v;
+    try {
+      var id = new URLSearchParams(w.location.search).get("fbclid");
+      if (id && /^[A-Za-z0-9_-]{1,500}$/.test(id)) return "fb.1." + Date.now() + "." + id;
+    } catch (_) {}
+    return "";
+  }
+  function props() {
+    var ds = (d.documentElement && d.documentElement.dataset) || {}, out = {};
+    if (ds.mntPageIdentity && LABEL_RE.test(ds.mntPageIdentity)) out.page_identity = ds.mntPageIdentity;
+    if (ds.mntProductIdentity && ds.mntProductIdentity !== DEFAULT_PRODUCT && LABEL_RE.test(ds.mntProductIdentity)) out.development = ds.mntProductIdentity;
+    return out;
+  }
+  function exactProject() {
+    var ds = (d.documentElement && d.documentElement.dataset) || {};
+    return !!ds.mntProductIdentity && ds.mntProductIdentity !== DEFAULT_PRODUCT;
+  }
+  function push(o) { try { (w.dataLayer = w.dataLayer || []).push(o); } catch (_) {} }
+
+  // Hash unico (SHA-256 hex minusculo) sobre o valor ja normalizado, como a Meta exige.
+  function emailNorm(v) {
+    var e = typeof v === "string" ? v.trim().toLowerCase() : "";
+    return e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : "";
+  }
+  // Telefone: so digitos com codigo do pais, sem "+" (formato Meta). Entrada vem em E.164 do formulario.
+  function phoneNorm(v) {
+    var p = typeof v === "string" ? v.replace(/\D/g, "") : "";
+    return /^[1-9]\d{9,14}$/.test(p) ? p : "";
+  }
+  function sha256(s) {
+    if (!s) return Promise.resolve(undefined);
+    return w.crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+
+  function post(name, id, extra) {
+    if (!marketingOk() || typeof id !== "string" || !ID_RE.test(id)) return false;
+    var key = name + ":" + id;
+    if (sent[key]) return false;
+    sent[key] = 1;
+    var state = null;
+    try { state = w.MNTConsent.get(); } catch (_) {}
+    if (!state || !Number.isSafeInteger(state.savedAt)) return false;
+    var body = {
+      schema_version: 1,
+      project_key: PROJECT,
+      event_name: name,
+      event_id: id,
+      occurred_at: new Date().toISOString(),
+      source_url: w.location.origin + w.location.pathname,
+      consent: { marketing_granted: true, version: "v3", record_ref: "v3:" + state.savedAt },
+      properties: props()
+    };
+    var b = fbp(), c = fbc();
+    if (b) body.fbp = b;
+    if (c) body.fbc = c;
+    if (extra && HASH_RE.test(extra.em || "")) body.em = extra.em;
+    if (extra && HASH_RE.test(extra.ph || "")) body.ph = extra.ph;
+    try {
+      w.fetch(ENDPOINT, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+        keepalive: true, credentials: "omit", mode: "cors"
+      }).catch(function () {});
+    } catch (_) {}
+    return true;
+  }
+
+  function clearStage() {
+    if (stageTimer !== undefined) { w.clearTimeout(stageTimer); stageTimer = undefined; }
+    try { w.sessionStorage.removeItem(STAGE_KEY); } catch (_) {}
+  }
+  function takeStage() {
+    var raw = null;
+    try { raw = w.sessionStorage.getItem(STAGE_KEY); w.sessionStorage.removeItem(STAGE_KEY); } catch (_) { return null; }
+    if (!raw) return null;
+    try {
+      var o = JSON.parse(raw), now = Date.now();
+      if (!o || o.v !== 1 || !Number.isSafeInteger(o.iat) || !Number.isSafeInteger(o.exp) || o.exp - o.iat !== TTL || o.iat > now || now >= o.exp) return null;
+      var out = {};
+      if (HASH_RE.test(o.em || "")) out.em = o.em;
+      if (HASH_RE.test(o.ph || "")) out.ph = o.ph;
+      return out.em || out.ph ? out : null;
+    } catch (_) { return null; }
+  }
+  // Chamado por runtime.js SO depois do ACK valido da Green, com o aceite especifico (upd) vigente no envio.
+  function stage(a) {
+    clearStage();
+    if (!a || a.ack !== true || a.consentAtSubmit !== true || thanks || !updOk()) return Promise.resolve(false);
+    var e = emailNorm(a.email), p = phoneNorm(a.phone);
+    if (!e && !p) return Promise.resolve(false);
+    var deadline;
+    var timeout = new Promise(function (resolve) { deadline = w.setTimeout(function () { resolve(null); }, HASH_BUDGET); });
+    return Promise.race([Promise.all([sha256(e), sha256(p)]), timeout]).then(function (v) {
+      w.clearTimeout(deadline);
+      if (!v || !updOk()) return false;
+      var iat = Date.now(), o = { v: 1, iat: iat, exp: iat + TTL };
+      if (v[0]) o.em = v[0];
+      if (v[1]) o.ph = v[1];
+      if (!o.em && !o.ph) return false;
+      try { w.sessionStorage.setItem(STAGE_KEY, JSON.stringify(o)); } catch (_) { return false; }
+      stageTimer = w.setTimeout(clearStage, TTL);
+      return true;
+    }).catch(function () { w.clearTimeout(deadline); clearStage(); return false; });
+  }
+
+  function lead(o) {
+    var id = String(o.mnt_event_id || "");
+    if (!thanks || !ID_RE.test(id)) return;
+    var extra = updOk() ? takeStage() : (clearStage(), null);
+    post("Lead", id, extra);
+  }
+  function onPush(o) {
+    if (!o || typeof o !== "object" || typeof o.event !== "string") return;
+    if (o.event === "mnt_intent" && o.contact_channel === "whatsapp") post("Contact", String(o.mnt_event_id || ""), null);
+    else if (o.event === "mnt_lead_success") lead(o);
+  }
+  function hook() {
+    var dl = w.dataLayer = w.dataLayer || [];
+    // Race na pagina de obrigado: o evento de lead pode ter sido empilhado antes deste script carregar.
+    if (thanks) for (var i = 0; i < dl.length; i++) { try { if (dl[i] && dl[i].event === "mnt_lead_success") onPush(dl[i]); } catch (_) {} }
+    var orig = dl.push;
+    dl.push = function () {
+      var r = orig.apply(this, arguments);
+      for (var i = 0; i < arguments.length; i++) { try { onPush(arguments[i]); } catch (_) {} }
+      return r;
+    };
+  }
+  function pageEvents() {
+    if (pageDone || !marketingOk()) return;
+    pageDone = true;
+    var id = uuid();
+    if (post("PageView", id)) push({ event: "mnt_gw_pageview", mnt_gw_event_id: id });
+    if (exactProject()) {
+      var v = uuid();
+      if (post("ViewContent", v)) push({ event: "mnt_gw_viewcontent", mnt_gw_event_id: v });
+    }
+  }
+
+  d.addEventListener("mnt:consent-changed", function () { if (!updOk()) clearStage(); });
+  w.addEventListener("pageshow", function (e) { if (e.persisted) clearStage(); });
+  w.MNTGW = Object.freeze({ stage: stage });
+
+  function start() { hook(); pageEvents(); }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", start, { once: true });
+  else start();
+})(window, document);

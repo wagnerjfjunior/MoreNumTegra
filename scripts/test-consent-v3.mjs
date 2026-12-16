@@ -102,6 +102,7 @@ function formEnv(p,formsAtStart){
  const e=env(p,"www.moretegra.com.br",null,false,docExtra);
  return{e,forms,log,addForm(){const f={attrs:{},setAttribute(k,v){this.attrs[k]=v;log.push("mask");}};forms.push(f);return f;}};
 }
+check("UPD accepted under the old notice (Google only) does not authorize Google+Meta sharing",()=>{const e=env({...original,analytics:true,marketing:true,upd:true,updNotice:1});assert.equal(e.win.MNTConsent.allowed("marketing"),true);assert.equal(e.win.MNTConsent.allowed("upd"),false);});
 check("analytics only masks every form before Clarity starts",()=>{const x=formEnv(null,[1,2]);x.e.win.MNTConsent.save(true,false);assert.equal(x.forms.length,2);for(const f of x.forms)assert.equal(f.attrs["data-clarity-mask"],"true");assert(x.log.indexOf("mask")>=0&&x.log.indexOf("mask")<x.log.indexOf("script"));});
 check("analytics only returning visitor masks forms parsed after head script",()=>{const x=formEnv({...original,analytics:true,marketing:false},[]);const f=x.addForm();x.e.doc.dispatchEvent({type:"DOMContentLoaded"});assert.equal(f.attrs["data-clarity-mask"],"true");});
 check("Clarity never starts twice when GTM or another loader already did",()=>{const x=formEnv(null,[1]);x.e.win.__mntClarityLoaded=true;x.e.win.MNTConsent.save(true,false);assert.equal(x.e.requests.filter(r=>r.src.includes("clarity.ms")).length,0);});
@@ -112,4 +113,4 @@ check("no inline GTM/default/iframe",()=>{for(const f of full){const h=fs.readFi
 check("footer control created centrally",()=>{assert(code.includes('textContent="Gerenciar cookies"'));assert(code.includes('querySelector("footer")'));});
 console.log("PASS V3: "+t+" cases, "+full.length+" complete HTML pages, 4 fragment files excluded.");
 
-check("legacy grants do not authorize UPD; explicit banner choice and revoke",()=>{const e=env(original);assert.equal(e.win.MNTConsent.allowed("upd"),false);e.win.MNTConsent.save(true,true,true);assert.equal(e.win.MNTConsent.allowed("upd"),true);assert.equal(JSON.parse(e.store.get(key)).updNotice,1);e.win.MNTConsent.save(true,true,false);assert.equal(e.win.MNTConsent.allowed("upd"),false);assert.equal(e.win.MNTConsent.allowed("analytics"),true);});
+check("legacy grants do not authorize UPD; explicit banner choice and revoke",()=>{const e=env(original);assert.equal(e.win.MNTConsent.allowed("upd"),false);e.win.MNTConsent.save(true,true,true);assert.equal(e.win.MNTConsent.allowed("upd"),true);assert.equal(JSON.parse(e.store.get(key)).updNotice,2);e.win.MNTConsent.save(true,true,false);assert.equal(e.win.MNTConsent.allowed("upd"),false);assert.equal(e.win.MNTConsent.allowed("analytics"),true);});

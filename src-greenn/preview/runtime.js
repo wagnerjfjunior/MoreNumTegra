@@ -714,6 +714,8 @@
         const updAccepted = !!(updAtSubmit && updRevision === updAtRevision && window.MNTConsent?.allowed('upd') && window.MNTUPD?.allowed());
         const binding = setPendingLead(form, updAccepted);
         try { if (binding && updAccepted) await window.MNTUPD.stage({ack:true,binding,email:sentForm.email,phone:sentForm.telefone,consentAtSubmit:true}); } catch (_) {}
+        // Gateway Meta: mesmo aceite especifico (upd), hash proprio no formato Meta; falha nunca bloqueia o cadastro.
+        try { if (updAccepted && window.MNTGW) await window.MNTGW.stage({ack:true,email:sentForm.email,phone:sentForm.telefone,consentAtSubmit:true}); } catch (_) {}
         showMessage(status, "Solicitação recebida. Redirecionando...");
         // S04-C: identificadores do provedor (l_, p_id) nunca entram na URL de agradecimento.
         window.location.assign("/obrigado/");
