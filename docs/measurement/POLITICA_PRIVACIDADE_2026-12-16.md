@@ -3,9 +3,9 @@
 Ordem do Wagner em 16/12/2026: publicar a política em `moretegra.com.br/politicadeprivacidade`.
 
 ## O que entra
-- `src-greenn/preview/politica-de-privacidade.html` (página estática, carrega o `consent-v3.js` singleton; o botão "Gerenciar cookies" do rodapé vem do gerenciador).
-- Rewrite `/politicadeprivacidade/` em `vercel.json`.
-- `scripts/test-consent-v3.mjs`: contagem de páginas HTML completas 157 → 158.
+- `politicadeprivacidade/index.html` (página estática servida direto pela raiz do deploy, com `trailingSlash`; carrega o `consent-v3.js` singleton; o botão "Gerenciar cookies" do rodapé vem do gerenciador).
+- Sem alteração em `vercel.json` (a pasta na raiz já resolve `/politicadeprivacidade/`; tocar o `vercel.json` aciona o workflow `mercado-editorial`, cujo validador compara `runtime.js` a um snapshot antigo e falha por motivo alheio a esta PR).
+- Fica fora de `src-greenn/`, então as contagens fixas de 157 páginas dos validadores não mudam.
 
 ## Decisões de redação (origem: minuta v0.1 revisada, Doc privado)
 - Controlador identificado por nome, cidade e e-mail de contato. **CPF, CRECI e endereço residencial ficaram fora do texto público**: o CRECI está sem confirmação (297.586F informado; 209.905-F é o da Sabrina no rodapé do site) e o CEP não foi informado. A LGPD (art. 9º, III) exige identificação e contato do controlador; avaliar com o advogado se CPF/endereço devem constar.
