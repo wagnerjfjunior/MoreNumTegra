@@ -1,3 +1,23 @@
+## 16/12/2026 (tarde) — Política publicada, aceite opcional no formulário (Form 46/47) e réplica no JDP (Form 48): PR proposta
+
+Estado observado: `main` `0dfa732` (PRs #717 `1c2c2fd`, #718 `5f1e4f6`, #719 `0dfa732` mesclados por ordem explícita do Wagner e publicados; Vercel Production success). Fonte das decisões: ordens do Wagner em 16/12/2026 (13:57 a 14:40), registradas aqui.
+
+Decisões do Wagner: (1) política de privacidade em `/politicadeprivacidade/` (página na raiz do repositório, fora de `src-greenn`); controlador e canal do encarregado na seção 14, ao final; (2) caixa opcional no formulário para o compartilhamento de e-mail e telefone (hash) com Google e Meta, desmarcada por padrão; o texto "Recusar não impede o atendimento" foi mantido; (3) "Aceitar todos" não concede mais o compartilhamento; (4) texto, política e formulário aprovados e replicáveis a todas as páginas dos Forms 46 e 47 (a caixa é criada no runtime, então cobre `runtime.js` e `runtime-resf-phone-v1.js`); (5) o JDP recebe política própria e a caixa no Form 48 (MoreJardimDasPerdizes PR #33, só Google).
+
+Isto reverte em parte a decisão do PR #714 (14/12), que eliminava caixas comerciais e centralizava o aceite no banner.
+
+Mudança no núcleo de consentimento, isolada no commit `0c25787` e sem pré-aprovação explícita: desmarcar só o UPD não recarrega a página nem apaga cookies (antes apagava o formulário preenchido). O Wagner aprovou o resultado em 16/12 ("vamos deixar do jeito que está").
+
+Não verificado: teste da caixa em navegador real na página de Vila Nova Conceição; envio real à Meta (flags do gateway `browser_lead_enabled`/`browser_upd_enabled` seguem desligadas e `LIVE_SEND_ENABLED="false"`); nenhum Lead de teste foi enviado.
+
+Pendências abertas (não resolvidas): (a) Diretiva de Privacidade da Tegra (item 3.3) exige autorização escrita para terceiros tratarem dados pessoais: confirmar com a Tegra antes de ativar o envio à Meta; (b) papel de controlador (Wagner x Tegra) e revisão por advogado de LGPD; (c) canal de privacidade em Gmail pessoal (sugestão: e-mail de domínio); (d) CRECI e CEP não confirmados e por isso fora do texto público; (e) link da política da Meta não verificado (bloqueado por robots); (f) revogação no navegador não alcança o gateway por até 24 h e a versão do consentimento deveria incluir o aviso (F3/F4, sem decisão).
+
+Próxima ação: Wagner liga as flags do Worker para `mnt` no wrangler local, faz o deploy do gateway e autoriza (ou não) um Lead de teste em Vila Nova Conceição com o código de Test Events; só depois GTM (importar as 4 tags do Pixel, rollback V16) e `LIVE_SEND_ENABLED="true"`.
+
+Cyrela e JDP seguem congelados para o gateway até terem dataset, token, HMAC e `allowed_hosts` próprios.
+
+---
+
 ## 16/12/2026 — Gateway Meta (CAPI) em todo o site: PR proposta, sem merge/deploy
 
 Estado observado: `main` `60b0109` (PR #714, 14/12). Este kit estava defasado: a seção anterior (12/12) não cita #700-#704 (ACK semântico da Green com `lead.id`), #710 e #714 (UPD consentido e centralizado). Declarado como divergência material ao Wagner em 16/12; o Wagner ordenou seguir.
