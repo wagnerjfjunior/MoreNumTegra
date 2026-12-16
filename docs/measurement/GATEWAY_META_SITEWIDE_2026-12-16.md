@@ -75,3 +75,9 @@ Ordem: os gatilhos 2 a 4 pressupõem que o `fbq` já foi iniciado pela tag 1 na 
 - `validate-consent-v3-migration.mjs` (exige histórico git completo; roda no CI).
 - Que o ID do dataset funciona como ID do Pixel neste caso.
 - Parecer jurídico.
+
+## 9. MNT-EMQ-01 — espera limitada do `_fbp` (branch `fix/mnt-emq-01-fbp-wait`, não publicado)
+- Causa: `pageEvents()` chamava `post()` antes do push no dataLayer que dispara o Pixel; o `_fbp` só é criado pelo `fbevents.js` depois disso. Visitante novo chegava ao servidor sem `fbp` (PageView e ViewContent). Contact e Lead saem mais tarde e já encontram o cookie.
+- Correção (só `gateway-meta.js`): o push no dataLayer continua imediato; o POST de PageView/ViewContent espera o `_fbp` por até 1,5 s (consulta a cada 100 ms, sem bloquear a página) e segue sem `fbp` se ele não vier. `event_id` e `occurred_at` são os do momento do evento; `fbc` do clique é capturado no evento e o cookie `_fbc` prevalece se já existir no envio. O consentimento de marketing é revalidado antes do envio e a fila é descartada se for revogado (`mnt:consent-changed`). `pagehide`/aba oculta enviam na hora com o que houver (`keepalive`).
+- Não alterado: consentimento, UPD, e-mail/telefone, Lead, JDP, Cyrela, correspondência automática, `disablePushState`, GTM.
+- Medição: o `fbp` não é gravado no D1. Conferir pela Meta (Qualidade de correspondência / desempenho do parâmetro) só depois do deploy.

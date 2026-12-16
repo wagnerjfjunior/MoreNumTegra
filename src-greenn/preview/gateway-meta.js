@@ -3,7 +3,10 @@
  * Eventos: PageView, ViewContent (pagina de empreendimento), Contact (WhatsApp), Lead (apos ACK da Green).
  * Regras: sem consentimento nada e enviado; e-mail/telefone so em SHA-256 e so com o aceite especifico (upd);
  * nunca envia query string, nome, CPF ou texto livre. O mesmo event_id e publicado no dataLayer para o Pixel
- * (GTM) deduplicar contra o evento do servidor. */
+ * (GTM) deduplicar contra o evento do servidor.
+ * MNT-EMQ-01: PageView e ViewContent aguardam o cookie _fbp (criado pelo Pixel depois do push no dataLayer) por no
+ * maximo FBP_WAIT_MS, sem bloquear a pagina; se o cookie nao vier, seguem sem fbp. occurred_at e event_id sao os do
+ * momento do evento; o consentimento e revalidado imediatamente antes do envio. */
 (function (w, d) {
   "use strict";
   var HOST = "www.moretegra.com.br";
@@ -13,6 +16,8 @@
   var PROJECT = "mnt";
   var STAGE_KEY = "mnt.gw.lead.v1";
   var TTL = 60000;
+  var FBP_WAIT_MS = 1500;
+  var FBP_POLL_MS = 100;
   var HASH_BUDGET = 350;
   var DEFAULT_PRODUCT = "moretegra_portfolio";
   var ID_RE = /^[A-Za-z0-9_-]{16,128}$/;
@@ -24,6 +29,9 @@
   var pageDone = false;
   var thanks = /^\/obrigado\/?$/.test(w.location.pathname);
   var stageTimer;
+  var queue = [];
+  var waitTimer;
+  var waitUntil = 0;
 
   function marketingOk() {
     try { return !!(w.MNTConsent && w.MNTConsent.allowed("marketing")); } catch (_) { return false; }
@@ -92,35 +100,86 @@
     });
   }
 
-  function post(name, id, extra) {
-    if (!marketingOk() || typeof id !== "string" || !ID_RE.test(id)) return false;
-    var key = name + ":" + id;
-    if (sent[key]) return false;
-    sent[key] = 1;
+  function savedAt() {
     var state = null;
     try { state = w.MNTConsent.get(); } catch (_) {}
-    if (!state || !Number.isSafeInteger(state.savedAt)) return false;
+    return state && Number.isSafeInteger(state.savedAt) ? state.savedAt : 0;
+  }
+  // Monta o corpo no momento do evento (event_id, occurred_at, fbc de clique). Nao envia.
+  function build(name, id, extra, at) {
+    if (!marketingOk() || typeof id !== "string" || !ID_RE.test(id)) return null;
+    var key = name + ":" + id;
+    if (sent[key]) return null;
+    sent[key] = 1;
+    var saved = savedAt();
+    if (!saved) return null;
     var body = {
       schema_version: 1,
       project_key: PROJECT,
       event_name: name,
       event_id: id,
-      occurred_at: new Date().toISOString(),
+      occurred_at: at || new Date().toISOString(),
       source_url: w.location.origin + w.location.pathname,
-      consent: { marketing_granted: true, version: "v3", record_ref: "v3:" + state.savedAt },
+      consent: { marketing_granted: true, version: "v3", record_ref: "v3:" + saved },
       properties: props()
     };
-    var b = fbp(), c = fbc();
-    if (b) body.fbp = b;
+    var c = fbc();
     if (c) body.fbc = c;
     if (extra && HASH_RE.test(extra.em || "")) body.em = extra.em;
     if (extra && HASH_RE.test(extra.ph || "")) body.ph = extra.ph;
+    return body;
+  }
+  // Envia o corpo ja montado; le _fbp (e o _fbc do cookie, se ja existir) so agora.
+  function deliver(body) {
+    var b = fbp(), cc = cookie("_fbc");
+    if (b) body.fbp = b;
+    if (FBC_RE.test(cc)) body.fbc = cc;
     try {
       w.fetch(ENDPOINT, {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
         keepalive: true, credentials: "omit", mode: "cors"
       }).catch(function () {});
     } catch (_) {}
+  }
+  function post(name, id, extra) {
+    var body = build(name, id, extra, null);
+    if (!body) return false;
+    deliver(body);
+    return true;
+  }
+
+  // PageView/ViewContent: o _fbp so nasce depois que o Pixel carrega (disparado pelo push no dataLayer).
+  function dropQueue() {
+    queue = [];
+    if (waitTimer !== undefined) { w.clearTimeout(waitTimer); waitTimer = undefined; }
+  }
+  function flush() {
+    var items = queue;
+    dropQueue();
+    if (!marketingOk()) return;
+    for (var i = 0; i < items.length; i++) {
+      var saved = savedAt();
+      if (!saved) continue;
+      items[i].consent.record_ref = "v3:" + saved;
+      deliver(items[i]);
+    }
+  }
+  function poll() {
+    waitTimer = undefined;
+    if (!queue.length) return;
+    if (!marketingOk()) { dropQueue(); return; }
+    if (fbp() || Date.now() >= waitUntil) flush();
+    else waitTimer = w.setTimeout(poll, FBP_POLL_MS);
+  }
+  function postWhenFbp(name, id) {
+    var body = build(name, id, null, new Date().toISOString());
+    if (!body) return false;
+    if (fbp()) { deliver(body); return true; }
+    queue.push(body);
+    if (waitTimer === undefined) {
+      waitUntil = Date.now() + FBP_WAIT_MS;
+      waitTimer = w.setTimeout(poll, FBP_POLL_MS);
+    }
     return true;
   }
 
@@ -188,14 +247,16 @@
     if (pageDone || !marketingOk()) return;
     pageDone = true;
     var id = uuid();
-    if (post("PageView", id)) push({ event: "mnt_gw_pageview", mnt_gw_event_id: id });
+    if (postWhenFbp("PageView", id)) push({ event: "mnt_gw_pageview", mnt_gw_event_id: id });
     if (exactProject()) {
       var v = uuid();
-      if (post("ViewContent", v)) push({ event: "mnt_gw_viewcontent", mnt_gw_event_id: v });
+      if (postWhenFbp("ViewContent", v)) push({ event: "mnt_gw_viewcontent", mnt_gw_event_id: v });
     }
   }
 
-  d.addEventListener("mnt:consent-changed", function () { if (!updOk()) clearStage(); });
+  d.addEventListener("mnt:consent-changed", function () { if (!updOk()) clearStage(); if (!marketingOk()) dropQueue(); });
+  w.addEventListener("pagehide", function () { if (queue.length) flush(); });
+  d.addEventListener("visibilitychange", function () { if (d.visibilityState === "hidden" && queue.length) flush(); });
   w.addEventListener("pageshow", function (e) { if (e.persisted) clearStage(); });
   w.MNTGW = Object.freeze({ stage: stage });
 
