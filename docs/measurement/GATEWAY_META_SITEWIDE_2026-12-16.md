@@ -28,6 +28,13 @@ Autoria: Claude, por ordem do Wagner em 2026-12-16 (consentimento Google+Meta, e
 - Versão do aviso de UPD passou de 1 para 2. **Aceites de UPD dados sob o texto antigo (só Google) deixam de valer** para Google e Meta até a pessoa salvar as preferências de novo. Analytics e marketing continuam como estavam. Efeito esperado: queda de UPD para visitantes antigos.
 - Não é parecer jurídico. Recomendada revisão por advogado de LGPD da política de privacidade e dos textos antes de ligar o envio de e-mail/telefone. A frase dos formulários ("não são enviados ao Google Analytics") continua verdadeira e não foi alterada.
 
+## 3.1 Checkbox no formulário (decisão do Wagner, 16/12)
+- Checkbox opcional e desmarcado em cada formulário de lead, inserido por `MNTUPD.attach` (`consent-v3.js`), id `mnt-upd-consent`. Texto: "Autorizo, opcionalmente, o compartilhamento do meu e-mail e telefone, protegidos (hash), com o Google e a Meta para medir anúncios. Recusar não impede o atendimento. Posso revogar nas preferências de privacidade e cookies."
+- Marcar grava `upd` no mesmo registro do banner (`MNTConsent.save`); desmarcar revoga. Revogar o `upd` apaga os cookies de medição (`_ga`, `_fbp`, `_fbc` etc.), comportamento já existente do gerenciador. Fica desabilitado sem análise e publicidade.
+- "Aceitar todos" passa a gravar `upd=false`. O banner continua oferecendo a opção em Personalizar preferências.
+- O texto antigo do checkbox (#710) citava só o Google; foi removido na #714 e volta agora com Google e Meta. O nome não é enviado: o texto diz e-mail e telefone.
+- Gancho `MNTGW.stage` também em `runtime-resf-phone-v1.js` (30 páginas); antes só `runtime.js` o tinha.
+
 ## 4. Pixel da Meta no GTM (GTM-PGCR4R47) — especificação
 Publicar só pelo Wagner, em workspace atualizado. Versão atual live antes da mudança: V16 (rollback). ID do Pixel = ID do dataset `2373704030068752` (confirmar em Events Manager > Configurações).
 

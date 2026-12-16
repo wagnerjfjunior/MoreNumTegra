@@ -5,7 +5,9 @@ on:
       - 'src-greenn/preview/gateway-meta.js'
       - 'src-greenn/preview/consent-v3.js'
       - 'src-greenn/preview/runtime.js'
+      - 'src-greenn/preview/runtime-resf-phone-v1.js'
       - 'scripts/test-gateway-meta.mjs'
+      - 'scripts/test-upd-form-checkbox.mjs'
       - 'scripts/test-consent-v3.mjs'
       - '.github/workflows/gateway-meta.yml'
   workflow_dispatch:
@@ -23,5 +25,7 @@ jobs:
       - run: node --check src-greenn/preview/gateway-meta.js
       - run: node --check src-greenn/preview/consent-v3.js
       - run: node --check src-greenn/preview/runtime.js
+      - run: node --check src-greenn/preview/runtime-resf-phone-v1.js
       - run: node scripts/test-gateway-meta.mjs
+      - run: node scripts/test-upd-form-checkbox.mjs
       - run: node scripts/test-consent-v3.mjs

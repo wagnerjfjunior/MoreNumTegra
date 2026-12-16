@@ -13,7 +13,7 @@ async function run(name,opts,fn){
 }
 async function lead(s,route,opt,mode){
  await s.open(route);
- ok(mode+' no checkbox in commercial form',await s.page.locator('#mnt-upd-consent').count()===0);
+ ok(mode+' optional unchecked UPD checkbox in commercial form',await s.page.locator('#mnt-upd-consent').count()===1&&await s.page.locator('#mnt-upd-consent').isChecked()===false);
  ok(mode+' explicit permission',await s.page.evaluate(()=>window.MNTUPD.allowed())===opt);
  if(mode==='no-opt')await s.page.evaluate(()=>{const old=window.MNTUPD;window.MNTUPD={...old,allowed:()=>true,stage:()=>{sessionStorage.setItem('qa_old_bridge_stage','1');return Promise.resolve(false)}};});
  if(mode==='storage')await s.page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='mnt.upd.pending.v1')throw Error('blocked');return original.call(this,k,v);};});
@@ -41,7 +41,7 @@ try{
   for(const width of [360,390,414]){
    await run('F'+fid+' '+width,{consent:[true,false],viewport:{width,height:844}},async s=>{
     await s.open(route);
-    ok('mobile no form checkbox',await s.page.locator('#mnt-upd-consent').count()===0);
+    ok('mobile form checkbox present',await s.page.locator('#mnt-upd-consent').count()===1);
     ok('mobile notice fits',await s.page.locator('.resf-privacy-notice').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await s.page.evaluate(()=>window.MNTConsent.open());
     ok('preferences opens',await s.page.locator('[data-mnt-v3]').isVisible());
