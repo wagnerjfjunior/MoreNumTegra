@@ -107,7 +107,7 @@ check("analytics only returning visitor masks forms parsed after head script",()
 check("Clarity never starts twice when GTM or another loader already did",()=>{const x=formEnv(null,[1]);x.e.win.__mntClarityLoaded=true;x.e.win.MNTConsent.save(true,false);assert.equal(x.e.requests.filter(r=>r.src.includes("clarity.ms")).length,0);});
 check("reject and marketing only never mask or start Clarity",()=>{for(const [a,m] of [[false,false],[false,true]]){const x=formEnv(null,[1]);x.e.win.MNTConsent.save(a,m);assert.equal(x.log.filter(l=>l==="mask").length,0);assert.equal(x.e.requests.filter(r=>r.src.includes("clarity.ms")).length,0);}});
 const full=files.filter(p=>/<head\b[^>]*>[\s\S]*?<\/head>/i.test(fs.readFileSync(p,"utf8")));
-check("every full HTML carries singleton v3",()=>{assert.equal(full.length,157);for(const f of full){const h=fs.readFileSync(f,"utf8");assert.equal((h.match(/\/src-greenn\/preview\/consent-v3\.js\?v=20261125-final/g)||[]).length,1,f);}});
+check("every full HTML carries singleton v3",()=>{assert.equal(full.length,158);for(const f of full){const h=fs.readFileSync(f,"utf8");assert.equal((h.match(/\/src-greenn\/preview\/consent-v3\.js\?v=20261125-final/g)||[]).length,1,f);}});
 check("no inline GTM/default/iframe",()=>{for(const f of full){const h=fs.readFileSync(f,"utf8");assert(!h.includes("googletagmanager.com/gtm.js"),f);assert(!h.includes("googletagmanager.com/ns.html"),f);assert(!/<script[^>]*>[^<]*gtm\.start/i.test(h),f);}});
 check("footer control created centrally",()=>{assert(code.includes('textContent="Gerenciar cookies"'));assert(code.includes('querySelector("footer")'));});
 console.log("PASS V3: "+t+" cases, "+full.length+" complete HTML pages, 4 fragment files excluded.");

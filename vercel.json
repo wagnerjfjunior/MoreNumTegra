@@ -76,6 +76,10 @@
       "destination": "/src-greenn/preview/obrigado.html"
     },
     {
+      "source": "/politicadeprivacidade/",
+      "destination": "/src-greenn/preview/politica-de-privacidade.html"
+    },
+    {
       "source": "/regioes/higienopolis/",
       "destination": "/src-greenn/regioes/higienopolis/index.html"
     },
