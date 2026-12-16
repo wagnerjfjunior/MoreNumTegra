@@ -62,6 +62,13 @@ check("checkbox nasce desmarcado, com id e rotulo que citam e-mail, telefone, Go
   assert.match(text, /Recusar não impede o atendimento/);
 });
 
+check("o checkbox e o banner apontam para a politica de privacidade", () => {
+  const e = env(rec()); attach(e);
+  const hrefs = []; (function w(n) { if (n && n.href) hrefs.push(n.href); ((n && n.children) || []).forEach(w); })(e.parent);
+  assert(hrefs.includes("/politicadeprivacidade/"));
+  assert.match(code, /<a href="\/politicadeprivacidade\/">Política de Privacidade<\/a>/);
+});
+
 check("sem analytics e publicidade o checkbox fica desabilitado e nao grava nada", () => {
   for (const r of [null, rec({ marketing: false }), rec({ analytics: false })]) {
     const e = env(r); const box = attach(e);
