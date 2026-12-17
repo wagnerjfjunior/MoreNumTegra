@@ -8,6 +8,149 @@
   const FORM_ID = "46";
   // RESF G01: canal explícito SP/46 ou RJ/47; configuração inválida bloqueia envio.
   const FORM_IDS = Object.freeze(["46", "47"]);
+  // ATRIBUICAO COMERCIAL (G07) — finalidade e governanca
+  // UTMs descrevem a campanha, nao a pessoa. Seguem junto do formulario que o visitante preenche, com a
+  // finalidade de atribuir comercialmente a propria solicitacao que ele esta enviando, e ficam na sessao.
+  // Click IDs (gclid/gbraid/wbraid/fbclid/gad_source/gad_campaignid) e o cookie _fbp sao identificadores
+  // publicitarios: so com consentimento de marketing, NUNCA persistidos antes dele, e apagados na revogacao.
+  // Chaves exatamente como no catalogo da Green: grafia divergente nao gera erro la, gera campo paralelo.
+  // Nada aqui entra em `sentForm`, no readAck ou no dataLayer. Qualquer falha e engolida: atribuicao nunca
+  // pode impedir o cadastro comercial.
+  const CAMPAIGN_UTM_KEYS = Object.freeze(["utm_source","utm_medium","utm_campaign","utm_content"]);
+  const CAMPAIGN_AD_KEYS = Object.freeze(["gclid","gbraid","wbraid","gad_source","gad_campaignid","fbclid"]);
+  const CAMPAIGN_PRIVILEGED = Object.freeze(CAMPAIGN_AD_KEYS.concat("fbp"));
+  const CAMPAIGN_KEYS = Object.freeze(CAMPAIGN_UTM_KEYS.concat(CAMPAIGN_AD_KEYS, "fbp"));
+  const CAMPAIGN_STORE_KEY = "mnt.campaign.v1";
+  const CAMPAIGN_MAX_LEN = 300;
+  // Sanitizacao: recusa caracteres de controle, aspas e barra invertida (o que teria risco na montagem do
+  // corpo multipart ou no armazenamento). Espaco e acento sao validos em nome de campanha e passam.
+  const CAMPAIGN_UNSAFE = /[\u0000-\u001F\u007F"\\]/;
+  let campaignTouch = null; // conjunto do toque corrente, em memoria; nunca mistura toques diferentes
+  let campaignOwnTouch = false; // o conjunto guardado nasceu NESTE documento, entao completar e seguro
+
+  // PII evidente nunca vira parametro de campanha: uma UTM e descricao de campanha, nao de pessoa. A regra
+  // de telefone so vale para as UTMs, porque gad_campaignid e click IDs sao numericos por natureza.
+  const CAMPAIGN_EMAIL = /[^\s@]+@[^\s@]+\.[A-Za-z]{2,}/;
+  const CAMPAIGN_PHONE_SHAPE = /^[\d\s()+.-]{10,}$/;
+
+  function campaignClean(raw, key) {
+    const value = String(raw == null ? "" : raw).trim().slice(0, CAMPAIGN_MAX_LEN);
+    if (!value || CAMPAIGN_UNSAFE.test(value)) return "";
+    if (CAMPAIGN_EMAIL.test(value)) return "";
+    if (key && CAMPAIGN_UTM_KEYS.indexOf(key) !== -1 && CAMPAIGN_PHONE_SHAPE.test(value) && value.replace(/\D/g, "").length >= 10) return "";
+    return value;
+  }
+
+  function campaignMarketingOk() {
+    return !!(window.MNTConsent && window.MNTConsent.allowed("marketing"));
+  }
+
+  function campaignFbp() {
+    const hit = /(?:^|;\s*)_fbp=([^;]+)/.exec(document.cookie || "");
+    if (!hit) return "";
+    let decoded = hit[1];
+    try { decoded = decodeURIComponent(hit[1]); } catch { /* valor nao-encodado */ }
+    return campaignClean(decoded);
+  }
+
+  // Identidade do toque: hash nao reversivel montado SO com os parametros de campanha reconhecidos, nunca
+  // com a query inteira — a query pode carregar qualquer coisa alheia, e derivar identidade dela seria
+  // derivar de conteudo nao relacionado. Tambem nao e persistida quando houve click ID sem consentimento.
+  function campaignSig(pares) {
+    const text = pares.slice().sort().join("&");
+    if (!text) return "";
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16);
+  }
+
+  // Le o toque corrente como UM conjunto: o que veio nesta URL, junto. `sig` identifica o toque.
+  function campaignReadTouch() {
+    const touch = {sig: "", utm: {}, ad: {}};
+    let params = null;
+    try { params = new URLSearchParams(window.location.search); } catch { return touch; }
+    const pares = [];
+    for (const key of CAMPAIGN_UTM_KEYS) { const v = campaignClean(params.get(key), key); if (v) { touch.utm[key] = v; pares.push(key + "=" + v); } }
+    for (const key of CAMPAIGN_AD_KEYS) { const v = campaignClean(params.get(key), key); if (v) { touch.ad[key] = v; pares.push(key + "=" + v); } }
+    touch.sig = campaignSig(pares);
+    return touch;
+  }
+
+  function campaignStored() {
+    try {
+      const raw = JSON.parse(window.sessionStorage.getItem(CAMPAIGN_STORE_KEY) || "null");
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const values = raw.v && typeof raw.v === "object" && !Array.isArray(raw.v) ? raw.v : null;
+      if (!values) return null;
+      const clean = {};
+      for (const key of CAMPAIGN_KEYS) { const v = campaignClean(values[key], key); if (v) clean[key] = v; }
+      // A lapide sobrevive mesmo sem nenhum valor: um toque so com click ID, ao ser revogado, ficaria com
+      // `v` vazio e perderia a marca — e um reload na mesma URL com regrant restauraria o identificador.
+      if (!Object.keys(clean).length) return raw.blocked === true ? {sig: "", blocked: true, v: {}} : null;
+      // `blocked` e lapide: uma vez que o consentimento foi negado ou revogado para este toque, os
+      // identificadores publicitarios nao voltam nesta sessao, nem se o consentimento for reconcedido.
+      return {sig: String(raw.sig || ""), blocked: raw.blocked === true, v: clean};
+    } catch { return null; }
+  }
+
+  function campaignPersist(entry) {
+    try {
+      if (entry && (Object.keys(entry.v).length || entry.blocked === true)) window.sessionStorage.setItem(CAMPAIGN_STORE_KEY, JSON.stringify(entry));
+      else window.sessionStorage.removeItem(CAMPAIGN_STORE_KEY);
+    } catch { /* storage indisponivel: a atribuicao e descartada, o cadastro segue */ }
+  }
+
+  function captureCampaign() {
+    try {
+      const marketing = campaignMarketingOk();
+      if (!campaignTouch) campaignTouch = campaignReadTouch();
+      const touch = campaignTouch;
+      let entry = campaignStored();
+
+      // Query com click ID negado nao deixa impressao digital persistida: ela deriva de identificador nao
+      // autorizado. O "mesmo toque" continua reconhecivel por memoria, que nao sobrevive a navegacao.
+      const semFingerprint = !marketing && Object.keys(touch.ad).length > 0;
+
+      if (!entry) {
+        // Primeiro toque com origem: grava o conjunto desta URL, inteiro e coerente.
+        const values = Object.assign({}, touch.utm);
+        if (marketing) {
+          Object.assign(values, touch.ad);
+          const fbp = campaignFbp();
+          if (fbp) values.fbp = fbp;
+        }
+        // Se havia click ID nesta URL e o consentimento nao permite, nem a impressao digital da query e
+        // persistida: ela deriva de um identificador nao autorizado e permitiria recompor o toque depois.
+        entry = Object.keys(values).length ? {sig: semFingerprint ? "" : touch.sig, blocked: false, v: values} : null;
+        campaignOwnTouch = !!entry;
+      } else if (marketing && !entry.blocked && (campaignOwnTouch || (entry.sig && entry.sig === touch.sig))) {
+        // Mesmo toque, consentimento concedido depois sem revogacao previa: completa os identificadores que
+        // nao podiam ser guardados antes. So do MESMO toque, nunca de outro, para nao misturar campanhas.
+        for (const key of CAMPAIGN_AD_KEYS) if (!entry.v[key] && touch.ad[key]) entry.v[key] = touch.ad[key];
+        if (!entry.v.fbp) { const fbp = campaignFbp(); if (fbp) entry.v.fbp = fbp; }
+      }
+
+      if (entry && !marketing) {
+        // Havia identificador publicitario guardado e o consentimento caiu: isto e revogacao. Alem de
+        // apagar, marca a lapide e esvazia o toque em memoria, para que reconceder nao restaure nada.
+        const revogacao = CAMPAIGN_PRIVILEGED.some((key) => !!entry.v[key]);
+        for (const key of CAMPAIGN_PRIVILEGED) delete entry.v[key];
+        if (revogacao) {
+          entry.blocked = true;
+          entry.sig = "";
+          campaignTouch = {sig: touch.sig, utm: touch.utm, ad: {}};
+        } else if (semFingerprint) {
+          entry.sig = "";
+        }
+        // So descarta a entrada quando nao ha nada a lembrar: com lapide, ela fica (sem identificadores).
+        if (!Object.keys(entry.v).length && !entry.blocked) entry = null;
+      }
+
+      campaignPersist(entry);
+      return entry ? entry.v : {};
+    } catch { return {}; }
+  }
+
   function formIdOf(form) {
     const declared = String(form?.dataset?.formId || "");
     const expected = form?.dataset?.resfRegion === "RJ" ? "47" : form?.dataset?.resfRegion === "SP" ? "46" : "";
@@ -720,6 +863,10 @@
       payload.append("email", result.email);
       payload.append("telefone", result.phone);
       if (result.leadContext) payload.append("texto-livre", result.leadContext);
+      try {
+        const campaign = captureCampaign();
+        for (const key of CAMPAIGN_KEYS) if (campaign[key]) payload.append(key, campaign[key]);
+      } catch { /* atribuicao nunca bloqueia o cadastro comercial */ }
       const sentForm = {form_id: Number(formIdOf(form)), nome: result.name, email: result.email, telefone: result.phone};
 
       try {
@@ -760,6 +907,13 @@
   }
 
   function start() {
+    captureCampaign();
+    // Consent V3 nao expoe evento de mudanca: qualquer alteracao de storage (inclusive revogacao em outra
+    // aba) reavalia e apaga os identificadores publicitarios guardados.
+    // Purga imediata na mesma aba: o Consent V3 dispara `mnt:consent-changed` no `document` (consent-v3.js
+    // linha 105). O evento de `storage` cobre a revogacao feita em outra aba.
+    document.addEventListener("mnt:consent-changed", () => { try { captureCampaign(); } catch {} });
+    window.addEventListener("storage", () => { try { captureCampaign(); } catch {} });
     initConsent();
     initCapiitoloExperience();
     initForm();
