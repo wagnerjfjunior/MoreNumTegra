@@ -1,0 +1,38 @@
+name: CRO PII guard selftest
+on:
+  pull_request:
+    paths:
+      - 'qa/cro/fasttrack/pii-guard-selftest.mjs'
+      - 'qa/cro/fasttrack/pii-diagnostics.mjs'
+      - 'qa/cro/fasttrack/lib.mjs'
+      - 'qa/cro/fasttrack/funnel.mjs'
+      - '.github/workflows/cro-pii-guard-selftest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pii-guard-selftest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # lib.mjs importa playwright no topo; o autoteste nao abre navegador, entao basta o pacote, sem browsers.
+      - run: npm install --no-save playwright@1.55.0
+      - run: node --check qa/cro/fasttrack/pii-diagnostics.mjs
+      - run: node --check qa/cro/fasttrack/pii-guard-selftest.mjs
+      - name: Guard still catches every leak, diagnostics expose no values
+        run: node qa/cro/fasttrack/pii-guard-selftest.mjs
+      # O artefato é sanitizado por construção (categoria, caminho e contagem). Publicá-lo mesmo quando o
+      # job falha é o que torna o diagnóstico recuperável — foi a falta disso que deixou as duas primeiras
+      # ocorrências da guarda sem evidência.
+      - name: Publicar diagnóstico sanitizado (também em falha)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pii-guard-diagnostics
+          path: qa/cro/fasttrack/.diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14

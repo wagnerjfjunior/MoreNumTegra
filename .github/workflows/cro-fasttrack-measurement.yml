@@ -27,3 +27,11 @@ jobs:
       - run: node --check qa/cro/fasttrack/lib.mjs && node --check qa/cro/fasttrack/funnel.mjs
       - name: Funnel / consent / failure-path QA (Green endpoint mocked, no real lead)
         run: node qa/cro/fasttrack/funnel.mjs
+      - name: Publicar diagnóstico sanitizado da guarda de PII (também em falha)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pii-guard-diagnostics-funnel
+          path: qa/cro/fasttrack/.diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
