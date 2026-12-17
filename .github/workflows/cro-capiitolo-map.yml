@@ -1,0 +1,27 @@
+name: CRO CAPIITOLO map QA
+on:
+  pull_request:
+    paths:
+      - 'qa/cro/fasttrack/capiitolo-map.mjs'
+      - 'qa/cro/fasttrack/lib.mjs'
+      - 'experiments/capiitolo-editorial-v3/**'
+      - 'src-greenn/empreendimentos/capiitolo-piero-lissoni/**'
+      - 'src-greenn/preview/runtime-resf-phone-v1.js'
+      - '.github/workflows/cro-capiitolo-map.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capiitolo-map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --check qa/cro/fasttrack/capiitolo-map.mjs
+      - name: CAPIITOLO single map card, natural click, one intent (hermetic, no lead)
+        run: node qa/cro/fasttrack/capiitolo-map.mjs
