@@ -1,0 +1,26 @@
+name: CRO campaign attribution QA
+on:
+  pull_request:
+    paths:
+      - 'qa/cro/fasttrack/campaign-attribution.mjs'
+      - 'qa/cro/fasttrack/lib.mjs'
+      - 'src-greenn/preview/runtime.js'
+      - 'src-greenn/preview/runtime-resf-phone-v1.js'
+      - '.github/workflows/cro-campaign-attribution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  campaign-attribution:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --check qa/cro/fasttrack/campaign-attribution.mjs
+      - name: Campaign attribution (hermetic, no real lead, no real identifiers)
+        run: node qa/cro/fasttrack/campaign-attribution.mjs
