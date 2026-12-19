@@ -1,0 +1,26 @@
+name: GA4 confirmation page view
+on:
+  pull_request:
+    paths:
+      - 'src-greenn/preview/obrigado.html'
+      - 'src-greenn/preview/thank-you-pageview.js'
+      - 'src-greenn/preview/thank-you-measurement.js'
+      - 'src-greenn/preview/consent-v3.js'
+      - 'scripts/test-thank-you-pageview.mjs'
+      - 'scripts/test-vercel-thank-you-consent.mjs'
+      - '.github/workflows/ga4-thank-you-pageview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  confirmation-pageview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - run: node --check src-greenn/preview/thank-you-pageview.js
+      - run: node scripts/test-thank-you-pageview.mjs
+      - run: node scripts/test-vercel-thank-you-consent.mjs

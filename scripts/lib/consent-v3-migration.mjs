@@ -107,6 +107,24 @@ export function verifiedPreV3(path){
    expected=expected.replace(oldValue,newValue);
   }
  }
+ // 19/12/2026: Wagner authorized exactly one confirmation page-view script
+ // before the existing lead adapter. Keep full byte equality and all other routes unchanged.
+ if(path==="src-greenn/preview/obrigado.html"){
+  const lead='  <script src="/src-greenn/preview/thank-you-measurement.js?v=20261125-v3" defer></script>';
+  const view='  <script src="/src-greenn/preview/thank-you-pageview.js" defer></script>';
+  assert.equal(expected.split(lead).length,2,path+": existing lead adapter singleton");
+  assert.equal(expected.split(view).length,1,path+": baseline must not already include page-view adapter");
+  expected=expected.replace(lead,view+"\n"+lead);
+  const check=value=>assert.equal(value,expected,path+": differs from exact authorized confirmation measurement delta");
+  check(current);
+  assert.equal(current.split(MANAGER).length,2,path+": V3 singleton");
+  assert.ok(current.indexOf(MANAGER)<current.indexOf(view)&&current.indexOf(view)<current.indexOf(lead),path+": consent / view / lead ordering");
+  assert.throws(()=>check(current.replace(MANAGER,"")),/differs from exact authorized confirmation/);
+  assert.throws(()=>check(current.replace(view+"\n","")),/differs from exact authorized confirmation/);
+  assert.throws(()=>check(current.replace(view,view+"\n"+view)),/differs from exact authorized confirmation/);
+  assert.throws(()=>check(current.replace(lead,"")),/differs from exact authorized confirmation/);
+  assert.throws(()=>check(current+"<!-- unauthorized drift -->"),/differs from exact authorized confirmation/);
+ }
  assert.equal(current,expected,path+": actual HTML differs from the only authorized V3 migration; other business/schema/media changes prohibited");
  return before;
 }
