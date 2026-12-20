@@ -1,4 +1,4 @@
-// Checkbox de aceite especifico (e-mail/telefone em hash -> Google e Meta) no formulario. Sem rede, sem navegador.
+// Consentimento UPD centralizado no banner; formulário independente. Sem rede.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
@@ -13,22 +13,29 @@ function el(tag) {
     tagName: tag, children: [], style: { cssText: "" }, attrs: {}, listeners: {}, hidden: false, disabled: false, checked: false, textContent: "",
     setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.children.push(c); return c; },
     addEventListener(n, cb) { (this.listeners[n] = this.listeners[n] || []).push(cb); },
-    fire(n) { (this.listeners[n] || []).forEach((cb) => cb({ type: n })); },
+    fire(n) { (this.listeners[n] || []).forEach((cb) => cb.call(this, { type: n })); },
+    focus() {},
     dispatchEvent(e) { this.fire(e.type); return true; },
     insertBefore(n, ref) { const i = this.children.indexOf(ref); this.children.splice(i < 0 ? this.children.length : i, 0, n); return n; }
   };
   return o;
 }
 
-function env(record = null) {
+function env(record = null, session = new Map()) {
   const store = new Map();
   if (record) store.set(KEY, JSON.stringify(record));
-  const docL = {}, winL = {};
+  const docL = {}, winL = {}, nodes = {};
   const parent = el("div"), button = el("button"); parent.children.push(button); button.parentNode = parent;
   parent.insertBefore = function (n, ref) { n.parentNode = parent; const i = this.children.indexOf(ref); this.children.splice(i < 0 ? this.children.length : i, 0, n); return n; };
   const doc = {
-    readyState: "loading", cookieWrites: [], set cookie(v) { this.cookieWrites.push(String(v)); }, get cookie() { return "_ga=1; _fbp=fb.1.1.1"; }, head: { appendChild() {} },
-    createElement: (t) => { const e = el(t); e.async = false; e.src = ""; return e; },
+    readyState: "loading", body: el("body"), cookieWrites: [], set cookie(v) { this.cookieWrites.push(String(v)); }, get cookie() { return "_ga=1; _fbp=fb.1.1.1"; }, head: { appendChild() {} },
+    createElement: (t) => {
+      const e = el(t); e.async = false; e.src = "";
+      if (t === "aside") {
+        e.querySelector = selector => nodes[selector] ?? (nodes[selector] = el("input"));
+      }
+      return e;
+    },
     createTextNode: (t) => ({ text: t }),
     querySelectorAll: () => [], querySelector: () => null,
     addEventListener: (n, cb) => { (docL[n] = docL[n] || []).push(cb); },
@@ -37,89 +44,97 @@ function env(record = null) {
   const win = {
     dataLayer: [], crypto: globalThis.crypto, TextEncoder, URL, reloads: 0, location: { hostname: "www.moretegra.com.br", protocol: "https:", pathname: "/", reload() { win.reloads++; } },
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
-    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: (k) => session.get(k) ?? null, setItem: (k,v) => session.set(k,v), removeItem: (k) => session.delete(k) },
     addEventListener: (n, cb) => { winL[n] = cb; }, setTimeout, clearTimeout
   };
   Object.assign(win, { document: doc, Event: class { constructor(t) { this.type = t; } }, Date, console, Uint8Array, Promise, Object, JSON, Math, Number, String, Array, Error });
   win.window = win; // o nucleo UPD se publica em globalThis: o objeto de teste precisa ser o proprio global
   vm.createContext(win);
   vm.runInContext(code, win);
-  return { win, doc, store, parent, button, form: el("form"), winL };
+  doc.dispatchEvent({ type: "DOMContentLoaded" });
+  return { win, doc, store, parent, button, form: el("form"), winL, nodes };
 }
 const rec = (extra = {}) => { const t = Date.now() - 1000; return { version: 3, analytics: true, marketing: true, upd: false, updNotice: 2, savedAt: t, expiresAt: t + TTL, ...extra }; };
 const collect = (n) => (n && n.text ? n.text : "") + (n && n.textContent ? n.textContent : "") + ((n && n.children) || []).map(collect).join(" ");
 const attach = (e) => e.win.MNTUPD.attach(e.form, e.button);
 const stored = (e) => JSON.parse(e.store.get(KEY));
 
-check("o modulo UPD carrega no ambiente de teste", () => { const e = env(rec()); assert.equal(typeof e.win.MNTUPD.attach, "function"); });
-
-check("checkbox nasce desmarcado, com id e rotulo que citam e-mail, telefone, Google e Meta (sem nome)", () => {
-  const e = env(rec()); const box = attach(e);
-  assert.equal(box.type, "checkbox"); assert.equal(box.id, "mnt-upd-consent"); assert.equal(box.checked, false); assert.equal(box.disabled, false);
-  const text = collect(e.parent);
-  assert.match(text, /e-mail e telefone, protegidos \(hash\), com o Google e a Meta/);
-  assert.doesNotMatch(text, /nome/i);
-  assert.match(text, /Recusar não impede o atendimento/);
-});
-
-check("o checkbox e o banner apontam para a politica de privacidade", () => {
-  const e = env(rec()); attach(e);
-  const hrefs = []; (function w(n) { if (n && n.href) hrefs.push(n.href); ((n && n.children) || []).forEach(w); })(e.parent);
-  assert(hrefs.includes("/politicadeprivacidade/"));
-  assert.match(code, /<a href="\/politicadeprivacidade\/">Política de Privacidade<\/a>/);
-});
-
-check("desmarcar o checkbox nao recarrega a pagina nem apaga cookies; revogar analytics continua recarregando", () => {
-  const e = env(rec({ upd: true })); const box = attach(e);
-  box.checked = false; box.fire("change");
-  assert.equal(e.win.reloads, 0); assert.equal(e.doc.cookieWrites.length, 0);
-  assert.equal(stored(e).upd, false);
-  const f = env(rec({ upd: true })); f.win.MNTConsent.save(true, false, false);
-  assert.equal(f.win.reloads, 1); assert(f.doc.cookieWrites.length > 0);
-});
-
-check("sem analytics e publicidade o checkbox fica desabilitado e nao grava nada", () => {
-  for (const r of [null, rec({ marketing: false }), rec({ analytics: false })]) {
-    const e = env(r); const box = attach(e);
-    assert.equal(box.disabled, true); assert.equal(box.checked, false);
-    box.checked = true; box.fire("change");
-    assert.equal(box.checked, false);
-    assert.equal(e.win.MNTConsent.allowed("upd"), false);
+const node = (e, name) => e.nodes["[data-mnt-"+name+"]"];
+const click = (e, name) => node(e,name).fire("click");
+const toggle = (e,name,value) => { const n=node(e,name); n.checked=value; n.fire("change"); };
+const assertNoCheckbox = e => {
+  attach(e);
+  const descendants = n => [n, ...(n.children || []).flatMap(descendants)];
+  assert(!descendants(e.parent).some(n => n.type === "checkbox"));
+  assert.doesNotMatch(collect(e.parent), /Ao enviar|Autorizo, opcionalmente|Preferências de privacidade e cookies/);
+  assert(descendants(e.parent).some(n => n.href === "/politicadeprivacidade/"));
+};
+check("o formulário funciona sem qualquer aceite de publicidade e sem checkbox comercial", () => {
+  for (const r of [null,rec(),rec({upd:true}),rec({marketing:false}),rec({analytics:false,marketing:false})]) {
+    const e=env(r); const before=e.store.get(KEY);
+    assertNoCheckbox(e); assert.equal(e.store.get(KEY),before);
   }
 });
-
-check("marcar grava o mesmo registro do banner (upd verdadeiro, aviso 2) e libera o UPD", () => {
-  const e = env(rec()); const box = attach(e);
-  box.checked = true; box.fire("change");
-  assert.equal(stored(e).upd, true); assert.equal(stored(e).updNotice, 2);
-  assert.equal(e.win.MNTConsent.allowed("upd"), true); assert.equal(e.win.MNTUPD.allowed(), true); assert.equal(box.checked, true);
+check("primeira visita: nenhum aceite opcional pré-marcado", () => {
+  const e=env(); assert.equal(node(e,"analytics").checked,false);
+  assert.equal(node(e,"marketing").checked,false);
+  assert.equal(node(e,"upd").checked,false); assert.equal(node(e,"upd").disabled,true);
+  assert.equal(e.win.MNTUPD.allowed(),false);
 });
-
-check("desmarcar revoga o aceite sem tocar em analytics e publicidade", () => {
-  const e = env(rec({ upd: true })); const box = attach(e);
-  assert.equal(box.checked, true);
-  box.checked = false; box.fire("change");
-  assert.equal(stored(e).upd, false); assert.equal(stored(e).analytics, true); assert.equal(stored(e).marketing, true);
-  assert.equal(e.win.MNTUPD.allowed(), false);
+check("Aceitar todos grava todas as autorizações e reabre com três opções marcadas", () => {
+  const e=env(); click(e,"v3-accept");
+  assert.equal(stored(e).analytics,true); assert.equal(stored(e).marketing,true);
+  assert.equal(stored(e).upd,true); assert.equal(stored(e).updNotice,2);
+  assert.equal(e.win.MNTUPD.allowed(),true);
+  e.win.MNTConsent.open(); click(e,"v3-custom");
+  for (const key of ["analytics","marketing","upd"]) assert.equal(node(e,key).checked,true);
+  assert.equal(node(e,"upd").disabled,false);
+  const restored=env(stored(e)); assert.equal(node(restored,"upd").checked,true);
 });
-
-check("aceite dado sob o aviso antigo (so Google) nao aparece marcado", () => {
-  const e = env(rec({ upd: true, updNotice: 1 })); const box = attach(e);
-  assert.equal(box.checked, false); assert.equal(e.win.MNTUPD.allowed(), false);
+check("Recusar todos grava a recusa sem bloquear o formulário", () => {
+  const e=env(); click(e,"v3-reject");
+  const p=stored(e); assert.equal(p.analytics,false); assert.equal(p.marketing,false); assert.equal(p.upd,false);
+  assert.equal(e.win.MNTUPD.allowed(),false); assertNoCheckbox(e);
 });
-
-check("revogar pelo banner desmarca o checkbox do formulario", () => {
-  const e = env(rec({ upd: true })); const box = attach(e);
-  e.win.MNTConsent.save(true, true, false);
-  assert.equal(box.checked, false);
-  e.win.MNTConsent.save(false, false, false);
-  assert.equal(box.disabled, true);
+check("personalização permite análise e publicidade sem UPD", () => {
+  const e=env(); toggle(e,"analytics",true); toggle(e,"marketing",true);
+  assert.equal(node(e,"upd").disabled,false); assert.equal(node(e,"upd").checked,false);
+  click(e,"v3-save"); assert.equal(stored(e).upd,false); assert.equal(e.win.MNTUPD.allowed(),false);
 });
-
-check("Aceitar todos nao concede o aceite de e-mail e telefone", () => {
-  const src = fs.readFileSync(new URL("../src-greenn/preview/consent-v3.js", import.meta.url), "utf8");
-  assert.match(src, /data-mnt-v3-accept\]"\)\.addEventListener\("click",function\(\)\{save\(true,true,false\);\}\)/);
-  assert.doesNotMatch(src, /save\(true,true,true\)/);
+check("personalização exige análise e publicidade para UPD", () => {
+  const e=env(); toggle(e,"analytics",true); toggle(e,"marketing",true); toggle(e,"upd",true);
+  toggle(e,"marketing",false); assert.equal(node(e,"upd").disabled,true); assert.equal(node(e,"upd").checked,false);
+  toggle(e,"marketing",true); assert.equal(node(e,"upd").disabled,false); assert.equal(node(e,"upd").checked,false);
+  toggle(e,"upd",true); click(e,"v3-save"); assert.equal(e.win.MNTUPD.allowed(),true);
+});
+check("revogar apenas UPD preserva análise/publicidade, sem reload ou limpeza de cookies", () => {
+  const e=env(rec({upd:true})); e.win.MNTConsent.open(); click(e,"v3-custom");
+  toggle(e,"upd",false); click(e,"v3-save");
+  assert.equal(stored(e).upd,false); assert.equal(stored(e).analytics,true); assert.equal(stored(e).marketing,true);
+  assert.equal(e.win.reloads,0); assert.equal(e.doc.cookieWrites.length,0); assert.equal(e.win.MNTUPD.allowed(),false);
+  e.win.MNTConsent.save(true,false,false);
+  assert.equal(e.win.reloads,1); assert(e.doc.cookieWrites.length>0);
+});
+check("revogação UPD com falha de escrita preserva tombstone na sessão e não recarrega", () => {
+  const session=new Map(), e=env(rec({upd:true}),session);
+  const previous=stored(e);
+  e.win.localStorage.setItem=()=>{throw Error("blocked");};
+  e.win.localStorage.removeItem=()=>{throw Error("blocked");};
+  e.win.MNTConsent.save(true,true,false);
+  assert.equal(e.win.MNTUPD.allowed(),false); assert.equal(e.win.reloads,0);
+  assert.equal(JSON.parse(session.get(KEY+".revoked")).upd,false);
+  const next=env(previous,session);
+  assert.equal(next.win.MNTUPD.allowed(),false); assert.equal(next.win.MNTConsent.allowed("analytics"),true);
+});
+check("consentimento anterior não é ampliado; aceite específico anterior Google+Meta permanece", () => {
+  assert.equal(env(rec()).win.MNTUPD.allowed(),false);
+  assert.equal(env(rec({upd:true,updNotice:1})).win.MNTUPD.allowed(),false);
+  assert.equal(env(rec({upd:true})).win.MNTUPD.allowed(),true);
+});
+check("texto do banner explicita o aceite com Google e Meta e aponta para a política", () => {
+  assert.match(code,/Ao aceitar todos, você também autoriza o compartilhamento do seu e-mail e telefone, quando fornecidos, de forma protegida e segura com o Google e a Meta/);
+  assert.match(code, /<a href="\/politicadeprivacidade\/">Política de Privacidade<\/a>/);
+  assert.doesNotMatch(code,/no formulário ou em Personalizar preferências/);
 });
 
 check("o formulario das duas versoes de runtime conecta o envio a Meta apos o ACK", () => {
@@ -130,5 +145,23 @@ check("o formulario das duas versoes de runtime conecta o envio a Meta apos o AC
   }
 });
 
-console.log("PASS upd-form-checkbox: " + total + " cases.");
+check("todas as páginas comerciais atuais e futuras devem usar consentimento centralizado, sem checkbox UPD próprio", () => {
+  const walk = dir => fs.readdirSync(dir,{withFileTypes:true}).flatMap(e => {
+    const child = new URL(e.name+(e.isDirectory()?"/":""),dir);
+    return e.isDirectory()?walk(child):e.name.endsWith(".html")?[child]:[];
+  });
+  const pages=walk(new URL("../src-greenn/",import.meta.url));
+  let forms=0;
+  for (const page of pages) {
+    const html=fs.readFileSync(page,"utf8");
+    if (!/<form\b[^>]*id=["']moretegra-lead-form["']/i.test(html)) continue;
+    forms++;
+    assert.match(html,/\/src-greenn\/preview\/consent-v3\.js/,page.pathname);
+    assert.match(html,/\/src-greenn\/preview\/runtime(?:-resf-phone-v1)?\.js/,page.pathname);
+    assert.doesNotMatch(html,/mnt-upd-consent|resf-upd-consent|Autorizo, opcionalmente, o compartilhamento/i,page.pathname);
+  }
+  assert(forms>0,"nenhum formulário encontrado");
+  console.log("Cobertura centralizada: "+forms+" documentos HTML comerciais");
+});
+console.log("PASS upd-banner-centralizado: " + total + " cases.");
 process.exit(0);
