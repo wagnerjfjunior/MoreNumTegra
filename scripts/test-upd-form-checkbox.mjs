@@ -156,6 +156,9 @@ check("todas as páginas comerciais atuais e futuras devem usar consentimento ce
     const html=fs.readFileSync(page,"utf8");
     if (!/<form\b[^>]*id=["']moretegra-lead-form["']/i.test(html)) continue;
     forms++;
+    for (const match of html.matchAll(/<form\b[^>]*id=["']moretegra-lead-form["'][^>]*>[\s\S]*?<\/form>/gi)) {
+      assert.doesNotMatch(match[0], /Nome, e-mail e telefone são (?:enviados|destinados)|não são enviados ao (?:Google )?Analytics|Em localhost, o formulário é apenas validado/i, page.pathname);
+    }
     assert.match(html,/\/src-greenn\/preview\/consent-v3\.js/,page.pathname);
     assert.match(html,/\/src-greenn\/preview\/runtime(?:-resf-phone-v1)?\.js/,page.pathname);
     assert.doesNotMatch(html,/mnt-upd-consent|resf-upd-consent|Autorizo, opcionalmente, o compartilhamento/i,page.pathname);
