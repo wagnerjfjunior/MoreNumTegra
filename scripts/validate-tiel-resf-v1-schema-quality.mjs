@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {applyFormPrivacyNoticeDelta} from './lib/form-privacy-notice-delta-20261220.mjs';
 import { applyWaBadgeDelta } from './lib/wa-badge-delta-20261206.mjs';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -12,8 +13,10 @@ const match=html.match(rx),prior=baseline.match(rx);
 assert(match&&prior,'Missing JSON-LD');
 // Exact approved production baseline, before PR #691. Only its explicitly scoped
 // badge delta is permitted; all semantic checks below remain independent.
-const approved = applyWaBadgeDelta(baseline,file);
-assert.equal(html,approved,'Tièl: only the exact approved WhatsApp badge delta may differ from the pre-release runtime');
+const badgeApproved = applyWaBadgeDelta(baseline,file);
+const approved = applyFormPrivacyNoticeDelta(badgeApproved,file);
+assert.throws(()=>assert.equal(badgeApproved,approved),'Legacy note must remain removed');
+assert.equal(html,approved,'Tièl: only the exact approved WhatsApp badge and privacy-note deltas may differ from the pre-release runtime');
 assert.notEqual(approved,baseline,'Expected a real, bounded badge delta');
 assert.notEqual(approved.replace('data-form-id="46"','data-form-id="47"'),approved,'Negative fixture must change the form contract');
 assert.throws(()=>assert.equal(approved.replace('data-form-id="46"','data-form-id="47"'),approved));
@@ -21,7 +24,7 @@ assert.throws(()=>assert.equal(approved.replace('width="32" height="32"','width=
 assert(!html.includes('hero-meta'),'Legacy hero-meta must be fully removed');
 const captureSection=(text,id)=>text.match(new RegExp('<section[^>]*id="'+id+'"[\\s\\S]*?<\\/section>'))?.[0];
 const captureForm=text=>text.match(/<form id="moretegra-lead-form"[\s\S]*?<\/form>/)?.[0];
-assert.equal(captureForm(html),captureForm(baseline),'Form 46 fields, provider contract and submission markup must remain identical');
+assert.equal(captureForm(html),captureForm(applyFormPrivacyNoticeDelta(baseline,file)),'Form 46 fields, provider contract and submission markup must remain identical');
 assert(html.includes('<section class="lead mt-conversion-form" id="formulario"'),'Modern conversion card must be present');
 assert(html.includes('apartamentos e empreendimentos na Vila Nova Conceição</a>'),'Visible neighborhood link must be present');
 for(const selector of ['hero','facts','galeria','residencias','localizacao','faq']){

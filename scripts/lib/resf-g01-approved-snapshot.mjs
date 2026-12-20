@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {repairConsentMeasurementHtml} from './consent-measurement-repair.mjs';
 import {execFileSync} from 'node:child_process';
+import {applyFormPrivacyNoticeDelta,hasFormPrivacyNoticeDelta} from './form-privacy-notice-delta-20261220.mjs';
 import {applyWaBadgeDelta} from './wa-badge-delta-20261206.mjs';
 export const G01_RELEASE='da69974eb1a959401cad92406eff458a1e2649fd';
 const G01_PATHS=new Set([
@@ -34,9 +35,12 @@ export function assertG01ApprovedSnapshot(path,current){
    expected=expected.replace(from,to);
   }
  }
+ const beforePrivacyNote=expected;
+ expected=applyFormPrivacyNoticeDelta(expected,path);
  const equal=value=>assert.equal(value,expected,path+': differs from exact approved G01 runtime snapshot and authorized measurement delta');
  if(repair)assert.throws(()=>equal(approved),/differs from exact approved G01/);
  equal(current);
+ if(hasFormPrivacyNoticeDelta(path))assert.throws(()=>equal(beforePrivacyNote),/differs from exact approved G01/);
  // Negative checks must reject both content drift and consent removal.
  assert.throws(()=>equal(current+'\n<!-- unauthorized drift -->'),/differs from exact approved G01/);
  const manager=/<script\b[^>]*src="\/src-greenn\/preview\/consent-v3\.js\?v=20261125-final"[^>]*><\/script>/g;

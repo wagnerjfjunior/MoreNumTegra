@@ -1,3 +1,4 @@
+import {applyFormPrivacyNoticeDelta,hasFormPrivacyNoticeDelta} from './form-privacy-notice-delta-20261220.mjs';
 import {isG01ApprovedPath,assertG01ApprovedSnapshot} from "./resf-g01-approved-snapshot.mjs";
 import assert from "node:assert/strict";
 import {repairConsentMeasurementHtml} from "./consent-measurement-repair.mjs";
@@ -49,7 +50,9 @@ export function verifiedPreV3(path){
  // G03 form-only candidate: immutable exact snapshot, with explicit negative regression tests.
  if(new Set(["src-greenn/empreendimentos/soma-perdizes/index.html","src-greenn/empreendimentos/bueno-brandao-257/index.html","src-greenn/empreendimentos/jerivas-caminhos-da-lapa/index.html","src-greenn/empreendimentos/ledge-brooklin/index.html","src-greenn/empreendimentos/studios-berrini/index.html","src-greenn/empreendimentos/zahle-jardins/index.html","src-greenn/empreendimentos/chateau-jardin/index.html","src-greenn/empreendimentos/chez-vous-moema/index.html","src-greenn/empreendimentos/key-moema/index.html","src-greenn/empreendimentos/ayla-moema-studio-office/index.html"]).has(path)){
   const approved=applyWaBadgeDelta(execFileSync("git",["show","274d78ac664608d3c2b7684934fdd87c261a5d76:"+path],{encoding:"utf8"}),path);
-  const check=value=>assert.equal(value,approved,path+": differs from exact G03 form candidate");
+  const expected=applyFormPrivacyNoticeDelta(approved,path);
+  const check=value=>assert.equal(value,expected,path+": differs from exact G03 form candidate");
+  if(hasFormPrivacyNoticeDelta(path))assert.throws(()=>check(approved),/differs from exact G03/);
   check(current);
   assert.equal(current.split(MANAGER).length,2,path+": V3 singleton");
   const runtime="/src-greenn/preview/runtime-resf-phone-v1.js?v=20261126-g01";
@@ -66,9 +69,11 @@ export function verifiedPreV3(path){
   const commercialG02 = new Set(["src-greenn/empreendimentos/garden-design/index.html","src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html","src-greenn/empreendimentos/teg-sacoma/index.html","src-greenn/empreendimentos/viso-moema/index.html"]);
   const approved=execFileSync("git",["show",(path==="src-greenn/empreendimentos/nova-vivere/index.html"?"12cf6cc0443f0cbd75255ffd27af75c7a63ce108":commercialG02.has(path)?"3a7ff258470b86ea681430801b5fe40f4106e9aa":schemaG02.has(path)?"368c4ce1943ab2b7344604ad254ebbec8395d6ac":"1a7e0d70b4e02f41dc0bb74fd9850f079f9673e3")+":"+path],{encoding:"utf8"});
   const repair=dynamic.has(path);
-  const expected=applyWaBadgeDelta(repair?repairConsentMeasurementHtml(approved,path):approved,path);
+  const beforePrivacyNote=applyWaBadgeDelta(repair?repairConsentMeasurementHtml(approved,path):approved,path);
+  const expected=applyFormPrivacyNoticeDelta(beforePrivacyNote,path);
   const check=value=>assert.equal(value,expected,path+": differs from exact G02 scoped candidate and authorized measurement delta");
   if(repair)assert.throws(()=>check(approved),/differs from exact G02/);
+  if(hasFormPrivacyNoticeDelta(path))assert.throws(()=>check(beforePrivacyNote),/differs from exact G02/);
   check(current);
   assert.equal(current.split(MANAGER).length,2,path+": V3 singleton");
   assert.throws(()=>check(current.replace(MANAGER,"")),/differs from exact G02/);
@@ -78,7 +83,9 @@ export function verifiedPreV3(path){
  // G02 Kronos: exact candidate from PR #664, not a blanket exception.
  if(path==="src-greenn/empreendimentos/kronos-by-tegra/index.html"){
   const approved=execFileSync("git",["show","0e258104133aca0778764416d4a5b47435a99f9a:"+path],{encoding:"utf8"});
-  const check=value=>assert.equal(value,approved,path+": differs from exact scoped G02 candidate");
+  const expected=applyFormPrivacyNoticeDelta(approved,path);
+  const check=value=>assert.equal(value,expected,path+": differs from exact scoped G02 candidate");
+  if(hasFormPrivacyNoticeDelta(path))assert.throws(()=>check(approved),/differs from exact scoped G02/);
   check(current);
   assert.equal(current.split(MANAGER).length,2,path+": V3 singleton");
   assert.throws(()=>check(current.replace(MANAGER,"")),/differs from exact scoped G02/);
@@ -125,6 +132,9 @@ export function verifiedPreV3(path){
   assert.throws(()=>check(current.replace(lead,"")),/differs from exact authorized confirmation/);
   assert.throws(()=>check(current+"<!-- unauthorized drift -->"),/differs from exact authorized confirmation/);
  }
+ const beforePrivacyNote=expected;
+ expected=applyFormPrivacyNoticeDelta(expected,path);
+ if(hasFormPrivacyNoticeDelta(path))assert.notEqual(current,beforePrivacyNote,path+": old form note must remain removed");
  assert.equal(current,expected,path+": actual HTML differs from the only authorized V3 migration; other business/schema/media changes prohibited");
  return before;
 }
