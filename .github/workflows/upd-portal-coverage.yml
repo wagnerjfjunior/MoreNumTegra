@@ -1,0 +1,23 @@
+name: UPD portal coverage
+on:
+  pull_request:
+    paths:
+      - 'qa/resf-upd-v1/portal-coverage.mjs'
+      - '.github/workflows/upd-portal-coverage.yml'
+      - 'src-greenn/**/*.html'
+      - 'src-greenn/preview/consent-v3.js'
+      - 'src-greenn/preview/runtime*.js'
+      - 'vercel.json'
+permissions:
+  contents: read
+jobs:
+  portal:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node qa/resf-upd-v1/portal-coverage.mjs
