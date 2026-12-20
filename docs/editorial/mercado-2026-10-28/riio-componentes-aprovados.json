@@ -4,7 +4,7 @@
   "sha256": {
     "hero": "4be7a5701dee2ba114e59abfc3fd254c1104b2fb6300b27818bd39b70b1c5cf8",
     "facts": "08551f611e98311c0705c74c7909bd2c9383e60d187e336edd29d5fc0103639f",
-    "form46": "2de3acfad81e026cce9b28394815ebb0c306669ed3a09c3daf5166ed95af5848"
+    "form46": "42a12854d2b8a937a1ba2a96a9d52a9fdd847f96980185661c26ea9006d82006"
   },
   "history": [
     {
@@ -18,6 +18,12 @@
       "component": "form46",
       "previous_sha256": "99e9118756aeaa63258df18690e7719f3f3237323fce104a15a05ce6d16e2cea",
       "reason": "Rebaseline autorizado pelo Wagner (2026-11-10): RIIO é página do Rio e usa o formulário 47 da Green (canal RJ). Única mudança no bloco: data-form-id e input form_id de 46 para 47. A chave continua 'form46' por compatibilidade com o validador."
+    },
+    {
+      "date": "2026-12-20",
+      "component": "form46",
+      "previous_sha256": "2de3acfad81e026cce9b28394815ebb0c306669ed3a09c3daf5166ed95af5848",
+      "reason": "Reconciliação SFJM autorizada por Wagner (mandato de 20/12/2026, comentário 7894512878 no PR #725). O form do RIIO (Form47 RJ, chave mantida 'form46') evoluiu pelo release G01 aprovado pelo proprietário (#659-#661, commit da69974eb1a959401cad92406eff458a1e2649fd: seletor internacional de telefone, consentimento e atributos agênticos). O hash passa a ser o do blob imutável desse release; o validador exige igualdade byte a byte com ele e, quando o módulo form-privacy-notice-delta-20261220 (#725) existir, apenas a remoção exata do aviso legado. Nenhuma outra mudança no bloco."
     }
   ]
 }
