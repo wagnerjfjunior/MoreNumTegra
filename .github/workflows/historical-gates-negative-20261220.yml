@@ -1,0 +1,31 @@
+name: Historical gates negative tests 20261220
+on:
+  pull_request:
+    paths:
+      - 'scripts/validate-mercado-editorial-20261028.mjs'
+      - 'scripts/validate-riio-editorial-review-20261028.mjs'
+      - 'scripts/validate-orbita-commercial-schema-parity.mjs'
+      - 'scripts/test-historical-gates-negative-20261220.mjs'
+      - 'scripts/lib/resf-g01-approved-snapshot.mjs'
+      - 'scripts/lib/form-privacy-notice-delta-20261220.mjs'
+      - 'docs/editorial/mercado-2026-10-28/riio-componentes-aprovados.json'
+      - 'src-greenn/preview/runtime.js'
+      - 'src-greenn/preview/measurement-core.js'
+      - 'src-greenn/preview/measurement-form.js'
+      - 'src-greenn/empreendimentos/universo-tatuape-orbita/index.html'
+      - 'src-greenn/empreendimentos/riio-by-piero-lissoni/index.html'
+      - '.github/workflows/historical-gates-negative-20261220.yml'
+permissions:
+  contents: read
+jobs:
+  negative:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Positive controls plus negative mutations, all confined to a disposable git worktree.
+      - run: node scripts/test-historical-gates-negative-20261220.mjs

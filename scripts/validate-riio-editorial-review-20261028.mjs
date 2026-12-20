@@ -1,10 +1,36 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {G01_RELEASE} from './lib/resf-g01-approved-snapshot.mjs';
 const root='docs/editorial/mercado-2026-10-28',path='src-greenn/empreendimentos/riio-by-piero-lissoni/';
 const read=p=>readFileSync(p,'utf8'),html=read(path+'index.html');
 const ficha=JSON.parse(read(root+'/riio-ficha-tecnica.json')),plans=JSON.parse(read(root+'/riio-plantas.json')),media=JSON.parse(read(root+'/midia.json')),approved=JSON.parse(read(root+'/riio-componentes-aprovados.json'));
-for(const [key,pattern] of [['hero',/<section class="riio-hero">[\s\S]*?<\/section>/],['facts',/<section class="facts"[\s\S]*?<\/section>/],['form46',/<form id="moretegra-lead-form"[\s\S]*?<\/form>/]])assert.equal(createHash('sha256').update(html.match(pattern)[0]).digest('hex'),approved.sha256[key],'Approved '+key+' changed');
+for(const [key,pattern] of [['hero',/<section class="riio-hero">[\s\S]*?<\/section>/],['facts',/<section class="facts"[\s\S]*?<\/section>/]])assert.equal(createHash('sha256').update(html.match(pattern)[0]).digest('hex'),approved.sha256[key],'Approved '+key+' changed');
+
+// MNT 2026-12-20 (SFJM, reconciliacao de gates historicos): o hash antigo do Form (#561, 12/11) ficou defasado pelo release G01
+// aprovado pelo proprietario (#659-#661, `da69974e`). A referencia passa a ser o blob IMUTAVEL desse release (nunca HEAD/main movel),
+// com igualdade byte a byte. Unica transformacao permitida: a remocao EXATA do aviso legado do formulario autorizada em 20/12/2026
+// (modulo `form-privacy-notice-delta-20261220.mjs`, #725). O modulo e detectado por existencia: sem ele (main atual) o form deve ser
+// identico ao G01; com ele (combinacao com #725) o form deve ser identico ao G01 MENOS esse unico aviso. Nunca os dois estados.
+const FORM=/<form id="moretegra-lead-form"[\s\S]*?<\/form>/;
+const sha256=value=>createHash('sha256').update(value).digest('hex');
+const approvedForm=execFileSync('git',['show',G01_RELEASE+':'+path+'index.html'],{encoding:'utf8'}).match(FORM)[0];
+assert.equal(approved.sha256.form46,sha256(approvedForm),'Approved form46 hash in JSON must equal the immutable G01 release form');
+let expectedForm=approvedForm;
+const deltaUrl=new URL('./lib/form-privacy-notice-delta-20261220.mjs',import.meta.url);
+if(existsSync(deltaUrl)){
+ const delta=await import(deltaUrl.href);
+ assert.ok(delta.hasFormPrivacyNoticeDelta(path+'index.html'),'Delta module present but RIIO is not mapped');
+ expectedForm=delta.applyFormPrivacyNoticeDelta(approvedForm,path+'index.html');
+ assert.notEqual(expectedForm,approvedForm,'Delta must remove exactly the legacy notice');
+}
+const actualForm=html.match(FORM)[0];
+assert.equal(actualForm,expectedForm,'RIIO Form47 must equal the immutable approved G01 form (plus only the exact authorized notice removal when #725 is present)');
+// RJ Form47 contract, explicit (redundant with the equality above on purpose): canal RJ, ids/names/campos preservados.
+assert.ok(/data-form-id="47"/.test(actualForm)&&/name="form_id" value="47"/.test(actualForm)&&/data-resf-region="RJ"/.test(actualForm)&&!/data-form-id="46"|name="form_id" value="46"/.test(actualForm),'RIIO must use Form47 (RJ), never Form46');
+const fieldsOf=f=>[...f.matchAll(/<(?:input|select|textarea)\b[^>]*>/g)].map(x=>[(x[0].match(/\bid="([^"]*)"/)||[])[1],(x[0].match(/\bname="([^"]*)"/)||[])[1]]);
+assert.deepEqual(fieldsOf(actualForm),fieldsOf(approvedForm),'Form field ids/names must be preserved');
 assert.equal(ficha.buildings.length,9);assert.equal(ficha.terrain_m2,30003.73);
 assert.equal(ficha.buildings.reduce((n,b)=>n+b.rows.reduce((total,row)=>total+row.quantity,0),0),132);
 // Wagner 2026-11-10: the per-building technical tables (#tipologias) and the Sabrina section were removed from the sales page.
@@ -47,7 +73,11 @@ const normalizeFooter=s=>s.replace(/<span data-mnt-footer-address[^>]*>[\s\S]*?<
 // so only the contact paragraph is swapped to the Rio contact before comparing; everything else must stay identical.
 const SP_CONTACT='<p><strong>Sabrina da Tegra · Corretora Tegra Vendas · CRECI-SP 209.905-F.</strong><br><a href="tel:+5511960779328">(11) 96077-9328</a> · <a href="https://corretor.tegravendas.com.br/sabrina/sp" target="_blank" rel="noopener noreferrer">perfil oficial Tegra Vendas</a></p>';
 // Wagner 2026-11-10: RJ service-center contact (R1/R7), approved copy.
-const RIO_CONTACT='<p>Central de atendimento RJ · <a href="tel:+5511951667227">(11) 95166-7227</a> · Encaminhamento ao corretor local autorizado.</p>';
+// MNT 2026-12-20 (SFJM): o G01 (7755f574, release da69974e/#661) acrescentou ao link do telefone apenas o estilo inline
+// `text-decoration:underline;text-underline-offset:3px` (mesmo numero, mesmo texto, mesmo canal). Contrato anterior (#561) sem estilo foi superado.
+const RIO_CONTACT='<p>Central de atendimento RJ · <a href="tel:+5511951667227" style="text-decoration:underline;text-underline-offset:3px">(11) 95166-7227</a> · Encaminhamento ao corretor local autorizado.</p>';
+const approvedFooter=execFileSync('git',['show',G01_RELEASE+':'+path+'index.html'],{encoding:'utf8'}).match(/<footer\b[\s\S]*?<\/footer>/)[0];
+assert.equal(footer,approvedFooter,'RIIO footer must equal the immutable approved G01 footer');
 assert.equal(footer.split(RIO_CONTACT).length,2,'RIIO footer must carry the direct Tegra contact once');
 assert.equal(referenceFooter.split(SP_CONTACT).length,2,'Reference footer contact changed; review this comparison');
 assert(!/sabrina|CRECI/i.test(html),'RIIO page must carry no Sabrina/CRECI reference');
