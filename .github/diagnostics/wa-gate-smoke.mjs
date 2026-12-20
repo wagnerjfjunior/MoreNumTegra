@@ -206,6 +206,16 @@ try {
     } else check("RJ: pagina tem link com numero RJ", false, "nenhum anchor RJ em /rio-de-janeiro/");
     await s.ctx.close();
   }
+  // 8b. Mapa das paginas de Moema: abre o modal (origem mapa), nao navega para a pagina de bairro
+  for (const slug of ["key-moema", "chez-vous-moema", "viso-moema", "ayla-moema-studio-office"]) {
+    const s = await newCtx(browser); const page = await s.ctx.newPage();
+    await page.goto(LIVE + "/empreendimentos/" + slug + "/", {waitUntil: "domcontentloaded"});
+    await page.locator(".map-hit").first().scrollIntoViewIfNeeded();
+    await page.locator(".map-hit").first().click({force: true});
+    await page.waitForTimeout(400);
+    check("Mapa " + slug + ": abre o modal e continua na pagina do empreendimento", await page.locator("[data-mnt-wa-modal]").isVisible() && page.url().includes("/empreendimentos/" + slug + "/"), page.url());
+    await s.ctx.close();
+  }
   // 9. Home: cards e dock flutuante (criados por moretegra.js)
   {
     const s = await newCtx(browser); const page = await s.ctx.newPage();
