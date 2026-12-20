@@ -13,7 +13,7 @@ async function run(name,opts,fn){
 }
 async function lead(s,route,opt,mode){
  await s.open(route);
- ok(mode+' optional UPD checkbox in commercial form reflects stored consent',await s.page.locator('#mnt-upd-consent').count()===1&&await s.page.locator('#mnt-upd-consent').isChecked()===opt);
+ ok(mode+' no advertising checkbox in commercial form',await s.page.locator('#mnt-upd-consent').count()===0);
  ok(mode+' explicit permission',await s.page.evaluate(()=>window.MNTUPD.allowed())===opt);
  if(mode==='no-opt')await s.page.evaluate(()=>{const old=window.MNTUPD;window.MNTUPD={...old,allowed:()=>true,stage:()=>{sessionStorage.setItem('qa_old_bridge_stage','1');return Promise.resolve(false)}};});
  if(mode==='storage')await s.page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='mnt.upd.pending.v1')throw Error('blocked');return original.call(this,k,v);};});
@@ -41,19 +41,21 @@ try{
   for(const width of [360,390,414]){
    await run('F'+fid+' '+width,{consent:[true,false],viewport:{width,height:844}},async s=>{
     await s.open(route);
-    ok('mobile form checkbox present',await s.page.locator('#mnt-upd-consent').count()===1);
+    ok('mobile form advertising checkbox absent',await s.page.locator('#mnt-upd-consent').count()===0);
     ok('mobile notice fits',await s.page.locator('.resf-privacy-notice').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await s.page.evaluate(()=>window.MNTConsent.open());
     ok('preferences opens',await s.page.locator('[data-mnt-v3]').isVisible());
     await s.page.click('[data-mnt-v3-accept]');
-    ok('accept all does not grant UPD',await s.page.evaluate(()=>window.MNTUPD.allowed()===false));
-    await s.page.check('#mnt-upd-consent');
-    ok('form checkbox grants UPD',await s.page.evaluate(()=>window.MNTUPD.allowed()));
-    await s.page.uncheck('#mnt-upd-consent');
-    ok('unticking keeps the page (no reload) and analytics',await s.page.evaluate(()=>window.MNTUPD.allowed()===false&&window.MNTConsent.allowed('analytics')));
-    await s.page.evaluate(()=>window.MNTConsent.save(true,true,false));
+    ok('accept all grants UPD',await s.page.evaluate(()=>window.MNTUPD.allowed()===true));
+    await s.page.evaluate(()=>window.MNTConsent.open());
+    await s.page.click('[data-mnt-v3-custom]');
+    ok('all optional preferences checked',await s.page.locator('[data-mnt-analytics]').isChecked()&&await s.page.locator('[data-mnt-marketing]').isChecked()&&await s.page.locator('[data-mnt-upd]').isChecked());
+    await s.page.uncheck('[data-mnt-upd]');
+    await s.page.click('[data-mnt-v3-save]');
+    ok('UPD revoked, analytics and marketing retained',await s.page.evaluate(()=>!window.MNTUPD.allowed()&&window.MNTConsent.allowed('analytics')&&window.MNTConsent.allowed('marketing')));
+    await s.page.reload();
     await s.page.waitForFunction(()=>window.MNTUPD&&!window.MNTUPD.allowed());
-    ok('UPD revoked, analytics retained',await s.page.evaluate(()=>window.MNTConsent.allowed('analytics')));
+    ok('UPD revocation persists after reload',await s.page.evaluate(()=>!window.MNTUPD.allowed()&&window.MNTConsent.allowed('analytics')));
     ok('no POST from preference controls',s.ledger.green.length===0);
    });
   }

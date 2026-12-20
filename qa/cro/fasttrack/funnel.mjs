@@ -214,10 +214,19 @@ await run('FT-14', {consent: [true, true]}, async s => {
   await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
   await s.page.waitForURL('**/obrigado/', {timeout: 10000}); await s.page.waitForTimeout(400);
   R.must('FT-14.g', mnt(await s.events()).length === before && s.ledger.green.length === 1, 'after revocation the lead still reaches the CRM with zero analytics events');
+  const preGrant = mnt(await s.events());
+  const preGrantPV = by(preGrant, 'mnt_page_view');
+  const preGrantLeads = by(preGrant, 'mnt_lead_success').length;
   await s.page.evaluate(() => window.MNTConsent.save(true, true)); await s.page.waitForTimeout(300);
+  const onThanks = mnt(await s.events());
+  const thanksPV = by(onThanks, 'mnt_page_view').slice(preGrantPV.length);
+  // #723 intentionally measures the currently open confirmation document on later consent.
+  // It must not backfill an analytics-denied lead or resurrect an already consumed marker.
+  R.must('FT-14.h1', thanksPV.length === 1 && thanksPV[0].page_identity === 'moretegra_thank_you' && thanksPV[0].route === '/obrigado' && by(onThanks, 'mnt_lead_success').length === preGrantLeads, 'regrant: exactly one current confirmation view, no retroactive lead');
   await s.open('/'); await s.page.waitForTimeout(300);
-  const pv = by(mnt(await s.events()), 'mnt_page_view');
-  R.must('FT-14.h', pv.length === 2, 'regrant: analytics resumes with one new page_view for the new document, no backfill (' + pv.length + ')');
+  const final = mnt(await s.events());
+  const pv = by(final, 'mnt_page_view');
+  R.must('FT-14.h2', pv.length === preGrantPV.length + 2 && pv.at(-1).page_identity === preGrantPV[0].page_identity && by(final, 'mnt_lead_success').length === preGrantLeads && new Set(pv.map(e=>e.mnt_event_id)).size === pv.length, 'regrant: exactly one additional home view, distinct IDs, no backfill or repeat lead (' + pv.length + ')');
 });
 await run('FT-15', {consent: [true, true]}, async s => {
   await s.open('/'); await s.page.click('#mt-lead-name');
