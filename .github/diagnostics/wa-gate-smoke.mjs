@@ -67,6 +67,7 @@ try {
     await m.waitFor({state: "visible"});
     const title = await m.locator("h2").innerText();
     check("SP: titulo com Tegra Vendas e nome do empreendimento", /Fale com um especialista da Tegra Vendas sobre Ária Higienópolis/.test(title), title);
+    check("SP: modal tem o link da Politica de Privacidade como o formulario da pagina", (await m.locator('.resf-privacy-notice a[href="/politicadeprivacidade/"]').count()) === 1 && (await page.locator('[data-moretegra-lead-form] a[href="/politicadeprivacidade/"]').count()) >= 1);
     check("SP: nenhuma navegacao/POST/popup ao abrir", s.posts.length === 0 && popupUrls(s).length === 0);
     check("SP: foco dentro do dialogo", await page.evaluate(() => !!document.activeElement.closest("[data-mnt-wa-modal]")));
     await m.locator('[data-wag="submit"]').click();
