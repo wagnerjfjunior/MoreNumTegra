@@ -134,6 +134,27 @@
 .mnt-wag__btn--ghost{background:transparent;color:#fff;border:1px solid #777267;margin-top:10px}
 .mnt-wag [data-wag-pane][hidden]{display:none!important}
 @media(min-width:640px){.mnt-wag{align-items:center}.mnt-wag__dialog{width:min(480px,calc(100vw - 32px));border-radius:22px;padding:28px 26px}}
+@media(max-width:639px){
+.mnt-wag__dialog{max-height:96vh;max-height:96dvh;padding:14px 14px calc(12px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+.mnt-wag__x{top:4px;right:4px;width:44px;height:44px;font-size:26px}
+.mnt-wag__icon{display:none}
+.mnt-wag h2{margin:0 44px 4px 0;font-size:1.08rem;line-height:1.22}
+.mnt-wag__lead{margin:0 0 8px;font-size:.8rem;line-height:1.35}
+.mnt-wag fieldset{margin:0 0 8px}
+.mnt-wag legend{margin:0 0 5px;font-size:.68rem}
+.mnt-wag__chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mnt-wag__chip span{min-height:40px;padding:0 10px;border-radius:12px;font-size:.78rem;line-height:1.15;justify-content:center;text-align:center}
+.mnt-wag__field{margin:0 0 8px}
+.mnt-wag__field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mnt-wag__field input,.mnt-wag__field select{min-height:44px;border-radius:10px}
+.mnt-wag__row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px}
+.mnt-wag__field select{padding:0 4px 0 8px;font-size:15px}
+.mnt-wag__field input[data-wag="phone"]{padding:0 10px}
+.mnt-wag__row .mnt-wag__field{margin:0 0 8px}
+.mnt-wag .resf-privacy-notice{margin:0 0 8px;font-size:.7rem;line-height:1.3}
+.mnt-wag__msg{margin:0 0 8px;font-size:.82rem}
+.mnt-wag__btn{min-height:48px}
+}
 @media(prefers-reduced-motion:no-preference){.mnt-wag__dialog{animation:mnt-wag-in .18s ease-out}@keyframes mnt-wag-in{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}}
 `;
 
@@ -175,8 +196,8 @@
       <input type="hidden" name="tenant_id" value="313"><input type="hidden" name="form_id" value="46">
       <input type="hidden" name="texto-livre" value="">
       <fieldset><legend>O que você quer? *</legend><div class="mnt-wag__chips" role="radiogroup" aria-label="Motivo do contato">${chips}</div></fieldset>
-      <label class="mnt-wag__field"><span>Nome *</span><input name="nome" type="text" autocomplete="name" maxlength="120" required></label>
-      <label class="mnt-wag__field"><span>E-mail *</span><input name="email" type="email" autocomplete="email" inputmode="email" maxlength="160" required></label>
+      <label class="mnt-wag__field"><span>Nome *</span><input name="nome" type="text" autocomplete="name" maxlength="120" placeholder="Seu nome" required></label>
+      <label class="mnt-wag__field"><span>E-mail *</span><input name="email" type="email" autocomplete="email" inputmode="email" maxlength="160" placeholder="seu@email.com" required></label>
       <div class="mnt-wag__row">
         <label class="mnt-wag__field"><span>País *</span><select name="pais" data-wag="country" autocomplete="country">${countries}</select></label>
         <label class="mnt-wag__field"><span>Telefone / WhatsApp *</span><input name="telefone_display" data-wag="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 99999-9999" required></label>
