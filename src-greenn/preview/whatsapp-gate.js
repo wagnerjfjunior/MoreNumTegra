@@ -426,7 +426,9 @@ html.mnt-wag-open #mt-floating-dock,html.mnt-wag-open .mt-quick-lead,html.mnt-wa
       if (!h) { msg.textContent = "O link expirou. Use o formulário da página para falar com um especialista."; btn.hidden = true; return; }
       let win = null;
       try { win = w.open(h.url, "_blank"); } catch (_) {}
-      if (win) { try { win.opener = null; } catch (_) {} dropHandoff(); btn.hidden = true; msg.textContent = "Abrimos o WhatsApp em outra aba."; }
+      if (win) { try { win.opener = null; } catch (_) {} dropHandoff(); btn.hidden = true; msg.textContent = "Abrimos o WhatsApp em outra aba."; return; }
+      // Nem com o toque o navegador deixou abrir outra aba: segue na mesma aba (navegação não é bloqueada).
+      btn.hidden = true; msg.textContent = "Abrindo o WhatsApp."; w.location.assign(h.url);
     });
     const showButton = (text) => { msg.textContent = text; btn.hidden = false; };
     if (!autoOk) { showButton("Solicitação recebida. Toque para abrir o WhatsApp."); return; }
@@ -438,8 +440,12 @@ html.mnt-wag-open #mt-floating-dock,html.mnt-wag-open .mt-quick-lead,html.mnt-wa
       if (!h) return;
       let win = null;
       try { win = w.open(h.url, "_blank"); } catch (_) {}
-      if (win) { try { win.opener = null; } catch (_) {} dropHandoff(); msg.textContent = "Solicitação recebida. Abrimos o WhatsApp em outra aba."; }
-      else showButton("Solicitação recebida. Se o WhatsApp não abriu, toque abaixo.");
+      if (win) { try { win.opener = null; } catch (_) {} dropHandoff(); msg.textContent = "Solicitação recebida. Abrimos o WhatsApp em outra aba."; return; }
+      // Esta página acabou de carregar e não recebeu toque do visitante: Chrome e Safari bloqueiam window.open aqui.
+      // O cadastro e a mensuração já foram concluídos, então a mesma aba segue para o WhatsApp (navegação não é bloqueada).
+      // A tentativa já está marcada em "tried": voltar para /obrigado/ não repete a abertura e mostra o botão
+      // (o contexto segue valendo até expirar, em 10 min).
+      msg.textContent = "Solicitação recebida. Abrindo o WhatsApp."; w.location.assign(h.url);
     };
     // Sinal de conclusão das tags, quando disponível: um evento interno sem dados é empurrado depois do mnt_lead_success;
     // o GTM chama eventCallback quando termina de processar a fila. Sem GTM/consentimento/falha: vale o teto de 2 s.

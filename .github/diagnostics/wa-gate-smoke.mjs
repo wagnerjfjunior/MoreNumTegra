@@ -130,20 +130,21 @@ try {
     check("Rede: retry manual faz 2o POST e segue ate o WhatsApp", s.posts.length === 2 && popupUrls(s).length === 1);
     await s.ctx.close();
   }
-  // 4. Popup bloqueado em /obrigado/: botao, sem novo POST, uma tentativa automatica
+  // 4. Popup bloqueado em /obrigado/ (Chrome/Safari reais bloqueiam window.open sem gesto na pagina nova):
+  //    uma unica tentativa de popup; ao falhar, a MESMA aba segue para o WhatsApp. Sem novo POST, sem repeticao ao recarregar.
   {
     const s = await newCtx(browser, {blockOpen: true}); const page = await s.ctx.newPage();
+    const waNav = []; page.on("request", r => { if (r.isNavigationRequest() && /^https:\/\/wa\.me\//.test(r.url())) waNav.push(r.url()); });
     await page.goto(LIVE + "/empreendimentos/aria-higienopolis/", {waitUntil: "domcontentloaded"});
     await page.locator("a[data-mnt-wa-gate]").first().click();
     const m = await fillModal(page, {reason: "Agendar visita"});
     const nav = page.waitForURL(/\/obrigado\/?$/, {timeout: 15000});
-    await m.locator('[data-wag="submit"]').click(); await nav; await page.waitForTimeout(2600);
-    const opens = await page.evaluate(() => window.__opens);
-    check("Bloqueio: 1 tentativa automatica e botao Abrir WhatsApp visivel", opens === 1 && await page.getByRole("button", {name: "Abrir WhatsApp"}).isVisible(), String(opens));
-    await page.getByRole("button", {name: "Abrir WhatsApp"}).click();
-    check("Bloqueio: botao reabre sem novo POST", s.posts.length === 1 && (await page.evaluate(() => window.__opens)) === 2);
-    await page.reload({waitUntil: "domcontentloaded"}); await page.waitForTimeout(2600);
-    check("Bloqueio: recarregar nao tenta de novo sozinho", (await page.evaluate(() => window.__opens || 0)) === 0 && await page.getByRole("button", {name: "Abrir WhatsApp"}).isVisible());
+    await m.locator('[data-wag="submit"]').click(); await nav;
+    await page.waitForURL(/^https:\/\/wa\.me\//, {timeout: 8000}).catch(() => {});
+    check("Bloqueio: popup bloqueado -> a mesma aba abre o WhatsApp (numero SP, texto pronto)", /^https:\/\/wa\.me\/5511960779328\?text=/.test(page.url()) && waNav.length === 1 && s.posts.length === 1, page.url() + " | navs=" + waNav.length + " posts=" + s.posts.length);
+    check("Bloqueio: texto personalizado na navegacao da mesma aba", decode(waNav[0] || "") === "Olá, sou Wagner Teste. Acessei a página Ária Higienópolis e gostaria de agendar uma visita.", decode(waNav[0] || ""));
+    await page.goBack({waitUntil: "domcontentloaded"}).catch(() => {}); await page.waitForTimeout(2600);
+    check("Bloqueio: voltar para /obrigado/ nao reabre o WhatsApp sozinho (1 so tentativa) e oferece o botao", waNav.length === 1 && /obrigado/.test(page.url()) && await page.getByRole("button", {name: "Abrir WhatsApp"}).isVisible(), page.url() + " | navs=" + waNav.length);
     await s.ctx.close();
   }
   // 5. Armazenamento indisponivel apos ACK: recuperacao sem recadastro
