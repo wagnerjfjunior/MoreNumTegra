@@ -829,9 +829,13 @@
       if (e.type !== "click") return;
       const original = a.getAttribute("data-mnt-wa-href") || "";
       if (RE.test(original)) {
+        // target=_blank só durante o despacho: o GTM (gatilho de clique em link com "aguardar tags", 2 s) só
+        // redireciona a MESMA aba para o href quando o link não abre em nova aba. Sem isso, o WhatsApp abria
+        // ~2 s depois do clique, antes de o lead ser confirmado.
         a.setAttribute("data-mnt-wa-live", "");
         a.setAttribute("href", original);
-        w.setTimeout(() => { a.setAttribute("href", NEUTRAL); a.removeAttribute("data-mnt-wa-live"); }, 0);
+        a.setAttribute("target", "_blank");
+        w.setTimeout(() => { a.setAttribute("href", NEUTRAL); a.removeAttribute("target"); a.removeAttribute("data-mnt-wa-live"); }, 0);
       }
       if (w.MNTWAGate) w.MNTWAGate.open(a);
       else if (L.failed) { try { d.querySelector("#formulario")?.scrollIntoView({behavior: "smooth"}); } catch (_) {} }
