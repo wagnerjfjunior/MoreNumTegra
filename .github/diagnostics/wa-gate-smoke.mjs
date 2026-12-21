@@ -12,7 +12,7 @@ const SP = "5511960779328", RJ = "5511951667227";
 const results = [];
 const check = (name, ok, extra = "") => { results.push({name, ok: !!ok, extra}); console.log((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + extra)); };
 
-async function newCtx(browser, {ack = "ok", blockOpen = false, noHandoffStorage = false, consent = true} = {}) {
+async function newCtx(browser, {ack = "ok", blockOpen = false, noHandoffStorage = false, consent = true, slowThanks = 0} = {}) {
   const ctx = await browser.newContext({viewport: {width: 393, height: 852}, hasTouch: true, locale: "pt-BR"});
   const state = {posts: [], popups: [], ctx, ack};
   if (blockOpen) await ctx.addInitScript(() => { window.__opens = 0; window.open = () => { window.__opens++; return null; }; });
@@ -31,6 +31,7 @@ async function newCtx(browser, {ack = "ok", blockOpen = false, noHandoffStorage 
       let p = u.pathname;
       if (rewrites.has(p)) p = rewrites.get(p);
       else if (/\/$/.test(p) && !/\.[a-z]+$/.test(p)) p = "/src-greenn" + p + "index.html";
+      if (slowThanks && p === "/src-greenn/thank-you/obrigado.html") await new Promise(r => setTimeout(r, slowThanks));
       try { return await route.fulfill({response: await route.fetch({url: ORIGIN + p + u.search})}); } catch (_) { return route.abort(); }
     }
     if (u.hostname === "wa.me") return route.fulfill({status: 200, body: "wa", contentType: "text/html"});
@@ -130,20 +131,50 @@ try {
     check("Rede: retry manual faz 2o POST e segue ate o WhatsApp", s.posts.length === 2 && popupUrls(s).length === 1);
     await s.ctx.close();
   }
-  // 4. Popup bloqueado em /obrigado/: botao, sem novo POST, uma tentativa automatica
+  // 4. Popup bloqueado em /obrigado/ (Chrome/Safari reais bloqueiam window.open sem gesto na pagina nova):
+  //    uma unica tentativa de popup; ao falhar, a MESMA aba segue para o WhatsApp. Sem novo POST, sem repeticao ao recarregar.
+  {
+    const s = await newCtx(browser, {blockOpen: true}); const page = await s.ctx.newPage();
+    const waNav = []; page.on("request", r => { if (r.isNavigationRequest() && /^https:\/\/wa\.me\//.test(r.url())) waNav.push(r.url()); });
+    await page.goto(LIVE + "/empreendimentos/aria-higienopolis/", {waitUntil: "domcontentloaded"});
+    await page.locator("a[data-mnt-wa-gate]").first().click();
+    const m = await fillModal(page, {reason: "Agendar visita"});
+    const nav = page.waitForURL(/\/obrigado\/?$/, {timeout: 15000});
+    await m.locator('[data-wag="submit"]').click(); await nav;
+    await page.waitForURL(/^https:\/\/wa\.me\//, {timeout: 8000}).catch(() => {});
+    check("Bloqueio: popup bloqueado -> a mesma aba abre o WhatsApp (numero SP, texto pronto)", /^https:\/\/wa\.me\/5511960779328\?text=/.test(page.url()) && waNav.length === 1 && s.posts.length === 1, page.url() + " | navs=" + waNav.length + " posts=" + s.posts.length);
+    check("Bloqueio: texto personalizado na navegacao da mesma aba", decode(waNav[0] || "") === "Olá, sou Wagner Teste. Acessei a página Ária Higienópolis e gostaria de agendar uma visita.", decode(waNav[0] || ""));
+    await page.goBack({waitUntil: "domcontentloaded"}).catch(() => {}); await page.waitForTimeout(2600);
+    check("Bloqueio: voltar para /obrigado/ nao reabre o WhatsApp sozinho (1 so tentativa) e oferece o botao", waNav.length === 1 && /obrigado/.test(page.url()) && await page.getByRole("button", {name: "Abrir WhatsApp"}).isVisible(), page.url() + " | navs=" + waNav.length);
+    await s.ctx.close();
+  }
+  // 4b. Popup bloqueado + fragmento do /obrigado/ lento (2,5 s): a mesma aba so sai depois da conversao registrada
+  {
+    const s = await newCtx(browser, {blockOpen: true, slowThanks: 2500}); const page = await s.ctx.newPage();
+    await s.ctx.addInitScript(() => { const q = window.dataLayer = window.dataLayer || []; const o = q.push.bind(q); q.push = function () { for (const e of arguments) if (e && e.event) console.log("DL:" + e.event); return o.apply(q, arguments); }; });
+    const seq = []; page.on("console", m => { if (/^DL:mnt_lead_success$/.test(m.text())) seq.push("lead"); });
+    page.on("request", r => { if (r.isNavigationRequest() && /^https:\/\/wa\.me\//.test(r.url())) seq.push("wa"); });
+    await page.goto(LIVE + "/empreendimentos/aria-higienopolis/", {waitUntil: "domcontentloaded"});
+    await page.locator("a[data-mnt-wa-gate]").first().click();
+    const m = await fillModal(page, {reason: "Consultar valores e condições"});
+    const nav = page.waitForURL(/\/obrigado\/?$/, {timeout: 15000});
+    await m.locator('[data-wag="submit"]').click(); await nav;
+    await page.waitForURL(/^https:\/\/wa\.me\//, {timeout: 12000}).catch(() => {});
+    check("Bloqueio + fragmento lento: mnt_lead_success sai ANTES da navegacao para o WhatsApp", seq.join(",") === "lead,wa", seq.join(",") + " | " + page.url());
+    await s.ctx.close();
+  }
+  // 4c. Volta pelo bfcache (pageshow persisted): o botao reaparece, sem nova autoabertura
   {
     const s = await newCtx(browser, {blockOpen: true}); const page = await s.ctx.newPage();
     await page.goto(LIVE + "/empreendimentos/aria-higienopolis/", {waitUntil: "domcontentloaded"});
     await page.locator("a[data-mnt-wa-gate]").first().click();
     const m = await fillModal(page, {reason: "Agendar visita"});
     const nav = page.waitForURL(/\/obrigado\/?$/, {timeout: 15000});
-    await m.locator('[data-wag="submit"]').click(); await nav; await page.waitForTimeout(2600);
-    const opens = await page.evaluate(() => window.__opens);
-    check("Bloqueio: 1 tentativa automatica e botao Abrir WhatsApp visivel", opens === 1 && await page.getByRole("button", {name: "Abrir WhatsApp"}).isVisible(), String(opens));
-    await page.getByRole("button", {name: "Abrir WhatsApp"}).click();
-    check("Bloqueio: botao reabre sem novo POST", s.posts.length === 1 && (await page.evaluate(() => window.__opens)) === 2);
-    await page.reload({waitUntil: "domcontentloaded"}); await page.waitForTimeout(2600);
-    check("Bloqueio: recarregar nao tenta de novo sozinho", (await page.evaluate(() => window.__opens || 0)) === 0 && await page.getByRole("button", {name: "Abrir WhatsApp"}).isVisible());
+    await m.locator('[data-wag="submit"]').click(); await nav;
+    await page.waitForURL(/^https:\/\/wa\.me\//, {timeout: 8000}).catch(() => {});
+    await page.goBack({waitUntil: "domcontentloaded"}).catch(() => {});
+    await page.evaluate(() => { const box = document.querySelector("[data-mnt-wa-handoff]"); if (box) { box.querySelector("button").hidden = true; box.querySelector("p").textContent = "Abrindo o WhatsApp."; } window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true})); });
+    check("bfcache: pageshow persisted restaura o botao Abrir WhatsApp", await page.getByRole("button", {name: "Abrir WhatsApp"}).isVisible());
     await s.ctx.close();
   }
   // 5. Armazenamento indisponivel apos ACK: recuperacao sem recadastro
