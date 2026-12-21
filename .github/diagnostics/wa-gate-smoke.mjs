@@ -227,6 +227,28 @@ try {
     check("Mapa " + slug + ": dock flutuante nao sobrepoe o botao do modal", !stack.skip && stack.bad === 0, JSON.stringify(stack));
     await s.ctx.close();
   }
+  // 8c. GTM "clique em link + aguardar tags (2 s)": simula o redirecionamento da MESMA aba para o href capturado
+  // no clique quando o link nao abre em nova aba. O WhatsApp nao pode abrir antes do lead confirmado.
+  for (const route of ["/empreendimentos/nova-vivere/", "/"]) {
+    const s = await newCtx(browser);
+    await s.ctx.addInitScript(() => {
+      document.addEventListener("click", (e) => {
+        const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+        if (!a || a.target === "_blank") return;
+        const url = a.href; e.preventDefault();
+        setTimeout(() => { window.__gtmNav = url; }, 2000);
+      }, true);
+    });
+    const page = await s.ctx.newPage();
+    await page.goto(LIVE + route, {waitUntil: "domcontentloaded"}); await page.waitForTimeout(1500);
+    await page.evaluate(() => window.scrollTo(0, 1800)); await page.waitForTimeout(600);
+    const vis = page.locator("a[data-mnt-wa-gate]:visible").first();
+    const has = await vis.count();
+    if (has) { await vis.click({force: true}).catch(() => {}); await page.waitForTimeout(2600); }
+    const nav = await page.evaluate(() => window.__gtmNav || null);
+    check("GTM 2s (" + route + "): clique em saida do WhatsApp nao agenda navegacao para wa.me", has > 0 && !(nav && /wa\.me|whatsapp/i.test(nav)) && await page.locator("[data-mnt-wa-modal]").isVisible(), String(nav));
+    await s.ctx.close();
+  }
   // 9. Home: cards e dock flutuante (criados por moretegra.js)
   {
     const s = await newCtx(browser); const page = await s.ctx.newPage();
