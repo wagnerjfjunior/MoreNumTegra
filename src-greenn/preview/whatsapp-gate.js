@@ -100,7 +100,8 @@
 
   // ---- interface -----------------------------------------------------------------------------------------
   const CSS = `
-.mnt-wag{position:fixed;inset:0;z-index:2147481000;display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+html.mnt-wag-open #mt-floating-dock,html.mnt-wag-open .mt-quick-lead,html.mnt-wag-open .mt-quick-actions,html.mnt-wag-open .mt-floating{visibility:hidden!important;pointer-events:none!important}
+.mnt-wag{position:fixed;inset:0;z-index:2147483500;display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .mnt-wag[hidden]{display:none!important}
 .mnt-wag__backdrop{position:absolute;inset:0;background:rgba(10,10,9,.62)}
 .mnt-wag__dialog{position:relative;box-sizing:border-box;width:100%;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:#171813;color:#fff;border-radius:22px 22px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -16px 50px rgba(0,0,0,.4);outline:0}
@@ -301,11 +302,13 @@
       n.inert = true;
     });
     d.documentElement.style.overflow = "hidden";
+    d.documentElement.classList.add("mnt-wag-open");
   }
   function unlockBackground() {
     state.inertSaved.forEach(([n, was]) => { n.inert = was; });
     state.inertSaved = [];
     d.documentElement.style.overflow = "";
+    d.documentElement.classList.remove("mnt-wag-open");
   }
 
   function open(trigger) {

@@ -214,6 +214,17 @@ try {
     await page.locator(".map-hit").first().click({force: true});
     await page.waitForTimeout(400);
     check("Mapa " + slug + ": abre o modal e continua na pagina do empreendimento", await page.locator("[data-mnt-wa-modal]").isVisible() && page.url().includes("/empreendimentos/" + slug + "/"), page.url());
+    // Empilhamento: nada do dock flutuante pode ficar por cima do modal (ou do botao do formulario).
+    const stack = await page.evaluate(() => {
+      const dock = document.querySelector("#mt-floating-dock");
+      const btn = document.querySelector("[data-mnt-wa-modal] .mnt-wag__btn");
+      if (!btn) return {skip: "sem botao do modal"};
+      const r = btn.getBoundingClientRect();
+      const pts = [[r.left + 6, r.top + r.height / 2], [r.right - 6, r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2]];
+      const bad = pts.filter(([x, y]) => { const el = document.elementFromPoint(x, y); return !el || !el.closest("[data-mnt-wa-modal]"); }).length;
+      return {dock: !!dock, bad};
+    });
+    check("Mapa " + slug + ": dock flutuante nao sobrepoe o botao do modal", !stack.skip && stack.bad === 0, JSON.stringify(stack));
     await s.ctx.close();
   }
   // 9. Home: cards e dock flutuante (criados por moretegra.js)
