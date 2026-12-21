@@ -98,7 +98,7 @@ for(const [browserName,engine] of Object.entries({chromium,firefox,webkit})){
     pass(browserName,"aria-visit-form",evt);
     evt=await semantic(page,'a[data-project-intent="payment-simulation"]',{intent_type:"negotiate_scenario",contact_channel:"form",placement:"content",project_name:"Ária Higienópolis"});
     pass(browserName,"aria-payment",evt);
-    evt=await semantic(page,'#visita a[href^="https://wa.me/"]',{intent_type:"schedule_visit",contact_channel:"whatsapp",placement:"content",project_name:"Ária Higienópolis"});
+    evt=await semantic(page,'#visita a[data-mnt-wa-href^="https://wa.me/"]',{intent_type:"schedule_visit",contact_channel:"whatsapp",placement:"content",project_name:"Ária Higienópolis"});
     pass(browserName,"aria-visit-whatsapp",evt);
     evt=await semantic(page,'.mt-quick-whatsapp',{intent_type:"whatsapp_contact",contact_channel:"whatsapp",placement:"floating",project_name:"Ária Higienópolis"});
     pass(browserName,"aria-floating-whatsapp",evt);
