@@ -1,3 +1,17 @@
+## 21/12/2026 — WA-GATE: formulário obrigatório antes do WhatsApp, em produção e aprovado pelo Wagner
+
+Estado observado: `main` `9c0f679` (PRs #727 `b901587`, #728 `432ccfb`, #729 `2ae4adb`, #730 `9c0f679`, todos mesclados com merge commit por ordem explícita do Wagner; CI do #730 verde). Teste de produção do Wagner em 21/12/2026 00:39: "FUNCIONOU, PODE DOCUMENTAR". Detalhe, evidência, rollback e pendências: [WA_GATE_WHATSAPP_OBRIGATORIO_2026-12-21.md](/docs/measurement/WA_GATE_WHATSAPP_OBRIGATORIO_2026-12-21.md).
+
+Efeito: toda saída para o WhatsApp do MoreNumTegra abre um modal com motivo, nome, e-mail e telefone. Só o ACK válido da Green leva à `/obrigado/`, onde a medição roda e o WhatsApp abre uma vez com a mensagem pronta; popup bloqueado segue na mesma aba depois da mensuração. Forms 46/47, ACK, `mnt.lead.pending.v2` e `thank-you-measurement.js` preservados. Travas congeladas: `SCRIPT_SNAPSHOT['runtime.js']` = `11f1275a3c76df4fc1225955ebf9331fff858f08`; mesclar sempre com merge commit.
+
+Não verificado: iPhone real (Safari e navegadores dentro de apps), `Lead` Meta no HAR final (HAR filtrado; vale o CSV do Pixel Helper), persistência no CRM além do POST 200, dock na home em navegador real.
+
+Pendências abertas: (a) arquivar ou apagar no CRM o lead de teste "QA-ERRER-ERROR"; (b) GA4 `generate_lead` sem `currency` e `value`; (c) `mnt_intent` e eventos de clique ainda saem do `measurement-core.js` ao abrir o modal; (d) HTML estático mantém `wa.me` para quem não executa JavaScript; (e) `?v=` do gate não incrementado; (f) blocos legados e páginas fora dos dois runtimes não cobertos; (g) contraste do botão verde com letra branca.
+
+Próxima ação: Wagner testa em iPhone real (Safari e app do Instagram) sem lead real além do necessário e arquiva o lead de teste; depois decide (b) e (c). Nenhum merge, deploy, publicação de GTM, campanha ou gasto autorizado por este registro.
+
+---
+
 ## 16/12/2026 (tarde) — Política publicada, aceite opcional no formulário (Form 46/47) e réplica no JDP (Form 48): PR proposta
 
 Estado observado: `main` `0dfa732` (PRs #717 `1c2c2fd`, #718 `5f1e4f6`, #719 `0dfa732` mesclados por ordem explícita do Wagner e publicados; Vercel Production success). Fonte das decisões: ordens do Wagner em 16/12/2026 (13:57 a 14:40), registradas aqui.
