@@ -167,8 +167,8 @@
   // Sem canal RJ na pagina, nao se oferece o canal SP a um lead do Rio: o link e omitido. So afeta este fallback.
   function regionalWhatsapp(formId) {
     if (String(formId) !== "47") return CAPIITOLO_WHATSAPP;
-    for (const a of document.querySelectorAll('a[href*="wa.me/"]:not([data-mnt-unconfirmed-contact])')) {
-      const m = /wa\.me\/(\d{10,15})/.exec(a.getAttribute("href") || "");
+    for (const a of document.querySelectorAll('a[href*="wa.me/"]:not([data-mnt-unconfirmed-contact]),a[data-mnt-wa-href*="wa.me/"]:not([data-mnt-unconfirmed-contact])')) {
+      const m = /wa\.me\/(\d{10,15})/.exec(a.getAttribute("data-mnt-wa-href") || a.getAttribute("href") || "");
       if (m && m[1] !== CAPIITOLO_WHATSAPP) return m[1];
     }
     return "";
@@ -179,15 +179,19 @@
     if (!link) {
       link = document.createElement("a");
       link.setAttribute("data-mnt-unconfirmed-contact", "");
-      link.target = "_blank";
       link.rel = "noopener";
+      link.setAttribute("data-mnt-wa-gate", "");
       link.textContent = "Falar pelo WhatsApp";
       link.style.cssText = "display:inline-block;margin-top:8px;font-weight:600;text-decoration:underline";
       anchorNode.insertAdjacentElement("afterend", link);
     }
     const number = regionalWhatsapp(formId);
-    if (number) link.href = `https://wa.me/${number}`;
-    else link.remove();
+    if (number) {
+      // Sem link direto: o clique abre o modal, que explica que o WhatsApp só abre depois do cadastro confirmado.
+      link.href = "#whatsapp";
+      link.setAttribute("data-mnt-wa-href", `https://wa.me/${number}`);
+      link.setAttribute("data-mnt-wa-origin", "WhatsApp após cadastro não confirmado");
+    } else link.remove();
   }
 
   function selectedInterest() {
@@ -597,19 +601,27 @@
   }
 
   function initForm() {
-    const form = document.querySelector(FORM_SELECTOR);
+    bindLeadForm(document.querySelector(FORM_SELECTOR), null);
+  }
+
+  // Trava compartilhada: depois de HTTP 2xx sem ACK válido nada é reenviado sozinho (formulário da página ou modal WhatsApp).
+  const LEAD_LOCK = {ack: false, busy: false};
+
+  // Mesmo pipeline para o formulário da página e para o modal do WhatsApp (hooks.isModal). Sem hooks = comportamento anterior.
+  function bindLeadForm(form, hooks) {
+    hooks = hooks || {};
     if (!(form instanceof HTMLFormElement)) return;
-    const country = form.querySelector("#mt-phone-country");
-    const phone = form.querySelector("#mt-lead-phone");
+    if (form.dataset.mntLeadBound === "true") return;
+    form.dataset.mntLeadBound = "true";
+    const country = form.querySelector("#mt-phone-country") || form.querySelector('[data-wag="country"]');
+    const phone = form.querySelector("#mt-lead-phone") || form.querySelector('[data-wag="phone"]');
     const contextNode = form.querySelector("[data-lead-context]");
-    const honeypot = form.querySelector("#mt-company-website");
-    const submit = form.querySelector("[data-moretegra-form-submit]");
+    const honeypot = form.querySelector("#mt-company-website") || form.querySelector('[data-wag="honeypot"]');
+    const submit = form.querySelector("[data-moretegra-form-submit]") || form.querySelector('[data-wag="submit"]');
     const submitLabel = form.querySelector("[data-submit-label]");
     const idleSubmitLabel = submitLabel?.textContent || "Receber condições";
-    const error = form.querySelector("#mt-lead-error");
-    const status = form.querySelector("#mt-lead-status");
-    let sending = false;
-    let ackLocked = false;
+    const error = form.querySelector("#mt-lead-error") || form.querySelector('[data-wag="error"]');
+    const status = form.querySelector("#mt-lead-status") || form.querySelector('[data-wag="status"]');
     let updRevision = 0;
     try { if (window.MNTUPD && submit) window.MNTUPD.attach(form, submit); } catch (_) {}
     document.addEventListener('mnt:consent-changed', () => { if (!window.MNTConsent?.allowed('upd') || !window.MNTUPD?.allowed()) updRevision++; });
@@ -657,7 +669,7 @@
       return true;
     };
 
-    document.addEventListener("click", (event) => {
+    if (!hooks.isModal) document.addEventListener("click", (event) => {
       const element = event.target instanceof Element ? event.target : null;
       if (!element) return;
 
@@ -687,7 +699,7 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (sending || ackLocked) return;
+      if (LEAD_LOCK.busy || LEAD_LOCK.ack) return;
       showMessage(error, "");
       showMessage(status, "");
       if (honeypot?.value) {
@@ -697,7 +709,8 @@
       const result = validate(form, country);
       if (!result.valid) {
         showMessage(error, result.message);
-        form.querySelector('[aria-invalid="true"]')?.focus();
+        if (hooks.onInvalid) hooks.onInvalid(result);
+        else form.querySelector('[aria-invalid="true"]')?.focus();
         return;
       }
       if (!isLiveHost()) {
@@ -707,7 +720,8 @@
 
       const updAtSubmit = !!(window.MNTConsent?.allowed('upd') && window.MNTUPD?.allowed()), updAtRevision = updRevision;
       if (window.MNTUPD) window.MNTUPD.clear();
-      sending = true;
+      LEAD_LOCK.busy = true;
+      if (hooks.onBusy) hooks.onBusy(true);
       submit.disabled = true;
       submitLabel.textContent = "Enviando...";
       const controller = new AbortController();
@@ -730,10 +744,10 @@
           // HTTP 2xx sem ACK valido: nao e confirmacao comercial e nao e erro de rede. Sem marcador (logo sem
           // generate_lead), sem redirect e sem "Solicitacao recebida". Dados mantidos, sem reenvio automatico
           // (risco de duplicar o cadastro): o formulario fica travado neste documento.
-          ackLocked = true;
+          LEAD_LOCK.ack = true;
           reportUnconfirmedLead(form, ack.reason);
           showMessage(error, "Não conseguimos confirmar o recebimento dos seus dados. Para não duplicar seu cadastro, não vamos reenviar sozinhos. Fale com a gente pelo WhatsApp.");
-          showUnconfirmedContact(error, sentForm.form_id);
+          if (!hooks.isModal) showUnconfirmedContact(error, sentForm.form_id);
           return;
         }
         const updAccepted = !!(updAtSubmit && updRevision === updAtRevision && window.MNTConsent?.allowed('upd') && window.MNTUPD?.allowed());
@@ -741,6 +755,12 @@
         try { if (binding && updAccepted) await window.MNTUPD.stage({ack:true,binding,email:sentForm.email,phone:sentForm.telefone,consentAtSubmit:true}); } catch (_) {}
         // Cliente do SWL Tracking Gateway (CAPI da Meta): mesmo aceite, so apos ACK valido da Green; falha nunca bloqueia o cadastro.
         try { if (updAccepted && window.MNTGW) await window.MNTGW.stage({ack:true,email:sentForm.email,phone:sentForm.telefone,consentAtSubmit:true}); } catch (_) {}
+        if (hooks.afterConfirmed) {
+          // Modal WhatsApp: só aqui (ACK válido + marcador gravado) o WhatsApp pode abrir. Falha do hook nunca perde a conversão.
+          showMessage(status, "Cadastro confirmado. Abrindo o WhatsApp...");
+          try { hooks.afterConfirmed({nome: sentForm.nome, formId: sentForm.form_id}); } catch (_) { window.location.assign("/obrigado/"); }
+          return;
+        }
         showMessage(status, "Solicitação recebida. Redirecionando...");
         // S04-C: identificadores do provedor (l_, p_id) nunca entram na URL de agradecimento.
         window.location.assign("/obrigado/");
@@ -749,15 +769,85 @@
         showMessage(error, timedOut ? "O envio demorou além do esperado. Tente novamente." : "Não foi possível enviar agora. Verifique sua conexão e tente novamente.");
       } finally {
         window.clearTimeout(timeout);
-        sending = false;
-        submit.disabled = ackLocked;
+        LEAD_LOCK.busy = false;
+        submit.disabled = LEAD_LOCK.ack;
         submitLabel.textContent = idleSubmitLabel;
+        if (hooks.onBusy) hooks.onBusy(false);
       }
     });
 
     syncCountry();
     syncLeadContext();
   }
+
+  // MNT_WA_GATE_LOADER_BEGIN
+  // Camada de segurança do WhatsApp (V1): fecha todas as saídas wa.me/whatsapp antes de qualquer cadastro confirmado
+  // e carrega o modal (whatsapp-gate.js). Bloco idêntico em runtime.js e runtime-resf-phone-v1.js (verificado em
+  // scripts/validate-wa-gate.mjs). Não guarda nem emite dados pessoais.
+  try { (function mntWhatsappGateLoader() {
+    const w = window, d = document;
+    if (w.__mntWaGateLoader) return;
+    const NEUTRAL = "#whatsapp";
+    const RE = /^(?:https?:\/\/(?:wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\/|whatsapp:\/\/)/i;
+    const L = w.__mntWaGateLoader = {queue: [], failed: false, fresh: false};
+    try {
+      // /obrigado/: só leitura do marcador (quem consome é thank-you-measurement.js). Marcador fresco = cadastro confirmado.
+      const m = JSON.parse(w.sessionStorage.getItem("mnt.lead.pending.v2") || "null");
+      const age = m ? Date.now() - Number(m.submitted_at) : -1;
+      L.fresh = !!m && m.version === 2 && age >= 0 && age <= 600000;
+      L.markerAt = L.fresh ? Number(m.submitted_at) : 0;
+    } catch (_) {}
+    function neutralize(a) {
+      if (!(a instanceof Element) || a.hasAttribute("data-mnt-wa-live")) return;
+      const href = a.getAttribute("href") || "";
+      if (!RE.test(href)) return;
+      if (L.fresh && a.closest("[data-moretegra-thank-you]")) return;
+      a.setAttribute("data-mnt-wa-href", href);
+      const target = a.getAttribute("target");
+      if (target) { a.setAttribute("data-mnt-wa-target", target); a.removeAttribute("target"); }
+      a.setAttribute("href", NEUTRAL);
+      a.setAttribute("data-mnt-wa-gate", "");
+      a.setAttribute("aria-haspopup", "dialog");
+    }
+    function scan(root) {
+      if (root.matches && root.matches("a[href]")) neutralize(root);
+      if (root.querySelectorAll) root.querySelectorAll("a[href]").forEach(neutralize);
+    }
+    scan(d);
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === "attributes") neutralize(r.target);
+        else r.addedNodes.forEach((n) => { if (n.nodeType === 1) scan(n); });
+      }
+    }).observe(d.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ["href"]});
+    // Escudo no window (antes dos listeners do document): clique/aux-clique em saída do WhatsApp nunca navega.
+    // Paridade de medição: o href original fica visível só enquanto este evento é despachado.
+    function shield(e) {
+      const a = e.target instanceof Element ? e.target.closest("a[data-mnt-wa-gate]") : null;
+      if (!a) return;
+      e.preventDefault();
+      if (e.type !== "click") return;
+      const original = a.getAttribute("data-mnt-wa-href") || "";
+      if (RE.test(original)) {
+        a.setAttribute("data-mnt-wa-live", "");
+        a.setAttribute("href", original);
+        w.setTimeout(() => { a.setAttribute("href", NEUTRAL); a.removeAttribute("data-mnt-wa-live"); }, 0);
+      }
+      if (w.MNTWAGate) w.MNTWAGate.open(a);
+      else if (L.failed) { try { d.querySelector("#formulario")?.scrollIntoView({behavior: "smooth"}); } catch (_) {} }
+      else L.queue.push({a, t: Date.now()});
+    }
+    w.addEventListener("click", shield, true);
+    w.addEventListener("auxclick", shield, true);
+    const s = d.createElement("script");
+    s.src = "/src-greenn/preview/whatsapp-gate.js?v=20261220-wa1";
+    s.async = true;
+    s.onerror = () => { L.failed = true; };
+    (d.head || d.documentElement).appendChild(s);
+  })(); } catch (_) { /* o loader nunca pode derrubar o formulário */ }
+  // MNT_WA_GATE_LOADER_END
+
+  window.MNTLeadForm = Object.freeze({version: 1, kind: "iso", bind: bindLeadForm, locked: () => LEAD_LOCK.ack});
 
   function start() {
     initConsent();

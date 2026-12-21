@@ -58,7 +58,7 @@ await run('FT-02', {}, async s => {
 // FT-03 WhatsApp click ---------------------------------------------------------------------------
 await run('FT-03', {}, async s => {
   await s.open('/empreendimentos/nova-vivere/');
-  const wa = s.page.locator('a[href^="https://wa.me/"]');
+  const wa = s.page.locator('a[data-mnt-wa-href^="https://wa.me/"], a[href^="https://wa.me/"]');
   const n = await wa.count();
   R.must('FT-03.pre', n > 0, `project page exposes WhatsApp links (found ${n})`);
   let clicked = false;
@@ -312,7 +312,7 @@ for (const [pg, route, fid] of PAGES) for (const [name, status, mk, reason] of N
     R.must(T + '.a', s.page.url() === ORIGIN + route && (await marker(s.page)).v2 === null && by(mnt(ev), 'mnt_lead_success').length === 0, 'no redirect, no marker, no mnt_lead_success/generate_lead');
     const msg = (await s.page.locator('#mt-lead-status').textContent().catch(() => '')) + ' ' + (await s.page.locator('#mt-lead-error').textContent().catch(() => ''));
     R.must(T + '.b', !/Solicitação recebida|Redirecionando/i.test(msg) && /não conseguimos confirmar/i.test(msg) && await s.page.locator('#mt-lead-error').isVisible(), 'user is NOT told the request was received; honest message shown');
-    const wa = await s.page.locator('[data-mnt-unconfirmed-contact]').getAttribute('href').catch(() => null);
+    const wa = await s.page.locator('[data-mnt-unconfirmed-contact]').getAttribute('data-mnt-wa-href').catch(() => null);
     const WA = {46: 'https://wa.me/5511960779328', 47: 'https://wa.me/5511951667227'};
     R.must(T + '.c', wa === WA[fid], 'WhatsApp alternative is the exact regional channel (Form' + fid + ' -> ' + WA[fid] + '), no query/PII (got ' + wa + ')');
     R.must(T + '.d', (await s.page.inputValue('#mt-lead-name')) === FAKE.name && (await s.page.inputValue('#mt-lead-email')) === FAKE.email, 'typed data kept in the form');
@@ -347,7 +347,7 @@ for (const [pg, route, fid, wa] of [['sp', '/', 46, 'https://wa.me/5511960779328
     await s.open(route); await s.page.click('#mt-lead-name'); await s.fillForm(); await s.page.click(SUBMIT);
     await s.page.waitForTimeout(800);
     const ev = await s.events();
-    const href = await s.page.locator('[data-mnt-unconfirmed-contact]').getAttribute('href').catch(() => null);
+    const href = await s.page.locator('[data-mnt-unconfirmed-contact]').getAttribute('data-mnt-wa-href').catch(() => null);
     R.must('FT-22-no-consent-' + pg, href === wa && ev.filter(e => e.event === 'mnt_lead_unconfirmed').length === 0 && s.ledger.green.length === 1, 'analytics refused, invalid ACK on Form' + fid + ': regional WhatsApp ' + wa + ' and no diagnostic (got ' + href + ')');
   });
   // Revogacao com ACK pendente: o Consent V3 recarrega a pagina ao revogar (comportamento existente, nao alterado aqui),
