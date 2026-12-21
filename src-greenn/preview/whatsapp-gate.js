@@ -128,10 +128,10 @@
 .mnt-wag__msg[hidden]{display:none!important}
 .mnt-wag__msg.is-error{color:#ffb4a8}
 .mnt-wag .resf-privacy-notice{color:#bdb8af}
-.mnt-wag__btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:999px;background:#EBB92E;color:#171813;font:800 1rem/1 system-ui,sans-serif;cursor:pointer;padding:0 18px}
+.mnt-wag__btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:999px;background:#25d366;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);font:800 1rem/1 system-ui,sans-serif;cursor:pointer;padding:0 18px}
 .mnt-wag__btn:disabled{opacity:.6;cursor:not-allowed}
 .mnt-wag__btn:focus-visible,.mnt-wag__x:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.mnt-wag__btn--ghost{background:transparent;color:#fff;border:1px solid #777267;margin-top:10px}
+.mnt-wag__btn--ghost{background:transparent;color:#fff;text-shadow:none;border:1px solid #777267;margin-top:10px}
 .mnt-wag [data-wag-pane][hidden]{display:none!important}
 @media(min-width:640px){.mnt-wag{align-items:center}.mnt-wag__dialog{width:min(480px,calc(100vw - 32px));border-radius:22px;padding:28px 26px}}
 @media(max-width:639px){
@@ -257,7 +257,7 @@
     else { delete f.dataset.selectedProject; if (ctx.region) f.dataset.regionContext = ctx.region; else delete f.dataset.regionContext; }
     const rj = ctx.formId === "47";
     const base = rj ? "Fale com a central de atendimento RJ" : "Fale com um especialista da Tegra Vendas";
-    ui.root.querySelector("#mnt-wag-title").textContent = ctx.project ? `${base} sobre ${ctx.project}` : base;
+    ui.root.querySelector("#mnt-wag-title").textContent = ctx.project ? `${base} sobre ${ctx.project} direto no WhatsApp` : `${base} direto no WhatsApp`;
     syncReason();
   }
   function setMsg(name, text) {
