@@ -31,7 +31,7 @@ try{
  // ---------- TASK 01: Mercado — um byte em cada script compartilhado ----------
  for(const f of ['runtime.js','measurement-core.js','measurement-form.js'])
   fail('mercado: 1 byte in '+f,V.mercado,/Shared script drifted from approved snapshot/,()=>edit('src-greenn/preview/'+f,s=>s+' '));
- fail('mercado: snapshot pinned to a short/moving ref',V.mercado,/full immutable commit SHA/,()=>edit(V.mercado,s=>s.replace('1c2c2fd7d4ce299bcd834009c97b609ac98ff743','1c2c2fd7')));
+ fail('mercado: snapshot pinned to a short/moving ref',V.mercado,/full immutable commit SHA/,()=>edit(V.mercado,s=>s.replace('0383e4045fee4a5efff09176cf27621d46121bfd','0383e404')));
  fail('mercado: RIIO page drift',V.mercado,/differs from exact approved G01|actual HTML differs/,()=>edit(RIIO,s=>s.replace('</body>','<!-- drift --></body>')));
  // ---------- TASK 02: RIIO ----------
  const hasDelta=existsSync(file('scripts/lib/form-privacy-notice-delta-20261220.mjs'))||existsSync(join(repo,'scripts/lib/form-privacy-notice-delta-20261220.mjs'));

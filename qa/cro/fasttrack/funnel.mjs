@@ -58,7 +58,7 @@ await run('FT-02', {}, async s => {
 // FT-03 WhatsApp click ---------------------------------------------------------------------------
 await run('FT-03', {}, async s => {
   await s.open('/empreendimentos/nova-vivere/');
-  const wa = s.page.locator('a[href^="https://wa.me/"]');
+  const wa = s.page.locator('a[data-mnt-wa-href^="https://wa.me/"], a[href^="https://wa.me/"]');
   const n = await wa.count();
   R.must('FT-03.pre', n > 0, `project page exposes WhatsApp links (found ${n})`);
   let clicked = false;

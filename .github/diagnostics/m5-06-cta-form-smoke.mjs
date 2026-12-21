@@ -51,10 +51,10 @@ for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
     if(test.kind==="external-whatsapp"){
       const cta=page.locator(test.cta).first();
       const label=(await cta.innerText()).replace(/\s+/g," ").trim();
-      const href=await cta.getAttribute("href");
+      const href=(await cta.getAttribute("data-mnt-wa-href"))||(await cta.getAttribute("href"));
       if(label!=="Consulte disponibilidade"||href!==test.expectedHref)
         throw new Error(`${browserName}/${test.name}: availability WhatsApp label or approved URL drift: ${label} / ${href}`);
-      if(await cta.getAttribute("target")!=="_blank" || !(await cta.getAttribute("rel"))?.includes("noopener"))
+      if(((await cta.getAttribute("data-mnt-wa-target"))||(await cta.getAttribute("target")))!=="_blank" || !(await cta.getAttribute("rel"))?.includes("noopener"))
         throw new Error(`${browserName}/${test.name}: secure external target lost`);
       if(await cta.getAttribute("data-form-intent"))
         throw new Error(`${browserName}/${test.name}: external consultation must not masquerade as Form46 intent`);
