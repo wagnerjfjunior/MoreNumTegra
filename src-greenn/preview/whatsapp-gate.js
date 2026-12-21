@@ -431,10 +431,34 @@ html.mnt-wag-open #mt-floating-dock,html.mnt-wag-open .mt-quick-lead,html.mnt-wa
       btn.hidden = true; msg.textContent = "Abrindo o WhatsApp."; w.location.assign(h.url);
     });
     const showButton = (text) => { msg.textContent = text; btn.hidden = false; };
+    // Voltou do WhatsApp pelo histórico e a página veio do cache (bfcache): o fluxo não roda de novo; só devolve o botão.
+    w.addEventListener("pageshow", (e) => {
+      if (e.persisted && readHandoff()) showButton("Solicitação recebida. Toque para abrir o WhatsApp.");
+    });
     if (!autoOk) { showButton("Solicitação recebida. Toque para abrir o WhatsApp."); return; }
     msg.textContent = "Solicitação recebida. Estamos abrindo o WhatsApp.";
     let done = false;
-    const attempt = () => {
+    // Sair da página só depois que a mensuração rodou: o marcador mnt.lead.pending.v2 é consumido pelo
+    // thank-you-measurement quando o fragmento da página chega; depois disso as tags precisam esvaziar a fila.
+    // Tetos: 4 s esperando o marcador e 1,5 s esperando as tags, para nunca prender o visitante.
+    const MEASURE_CAP_MS = 4000;
+    const leave = (url, drained) => {
+      let gone = false;
+      const go = () => { if (gone) return; gone = true; w.location.assign(url); };
+      const settle = () => {
+        const dl = w.dataLayer;
+        if (drained || !Array.isArray(dl)) { go(); return; }
+        w.setTimeout(go, 1500);
+        try { dl.push({event: "mnt_wa_gate_flush", eventCallback: go, eventTimeout: 1500}); } catch (_) { go(); }
+      };
+      const t0 = Date.now();
+      const iv = w.setInterval(() => {
+        let pending = false;
+        try { pending = w.sessionStorage.getItem("mnt.lead.pending.v2") !== null; } catch (_) {}
+        if (!pending || Date.now() - t0 >= MEASURE_CAP_MS) { w.clearInterval(iv); settle(); }
+      }, 100);
+    };
+    const attempt = (drained) => {
       if (done) return; done = true;
       const h = readHandoff();
       if (!h) return;
@@ -442,15 +466,16 @@ html.mnt-wag-open #mt-floating-dock,html.mnt-wag-open .mt-quick-lead,html.mnt-wa
       try { win = w.open(h.url, "_blank"); } catch (_) {}
       if (win) { try { win.opener = null; } catch (_) {} dropHandoff(); msg.textContent = "Solicitação recebida. Abrimos o WhatsApp em outra aba."; return; }
       // Esta página acabou de carregar e não recebeu toque do visitante: Chrome e Safari bloqueiam window.open aqui.
-      // O cadastro e a mensuração já foram concluídos, então a mesma aba segue para o WhatsApp (navegação não é bloqueada).
+      // A mesma aba segue para o WhatsApp (navegação não é bloqueada), mas só depois da mensuração (leave).
       // A tentativa já está marcada em "tried": voltar para /obrigado/ não repete a abertura e mostra o botão
       // (o contexto segue valendo até expirar, em 10 min).
-      msg.textContent = "Solicitação recebida. Abrindo o WhatsApp."; w.location.assign(h.url);
+      msg.textContent = "Solicitação recebida. Abrindo o WhatsApp.";
+      leave(h.url, drained === true);
     };
     // Sinal de conclusão das tags, quando disponível: um evento interno sem dados é empurrado depois do mnt_lead_success;
     // o GTM chama eventCallback quando termina de processar a fila. Sem GTM/consentimento/falha: vale o teto de 2 s.
     const budget = () => Math.max(0, THANK_DEADLINE_MS - (Date.now() - started));
-    w.setTimeout(attempt, budget());
+    w.setTimeout(() => attempt(false), budget());
     let ticks = 0;
     const poll = w.setInterval(() => {
       ticks += 1;
@@ -458,11 +483,11 @@ html.mnt-wag-open #mt-floating-dock,html.mnt-wag-open .mt-quick-lead,html.mnt-wa
       const pushed = Array.isArray(dl) && dl.some((e) => e && e.event === "mnt_lead_success");
       if (pushed) {
         w.clearInterval(poll);
-        try { dl.push({event: "mnt_wa_gate_flush", eventCallback: attempt, eventTimeout: Math.max(1, budget())}); } catch (_) { attempt(); }
+        try { dl.push({event: "mnt_wa_gate_flush", eventCallback: () => attempt(true), eventTimeout: Math.max(1, budget())}); } catch (_) { attempt(false); }
       } else if (ticks >= 8) {
         // Sem mnt_lead_success (consentimento recusado, sem GTM, sem marcador): não há o que esperar.
         w.clearInterval(poll);
-        attempt();
+        attempt(false);
       }
     }, 100);
   }
