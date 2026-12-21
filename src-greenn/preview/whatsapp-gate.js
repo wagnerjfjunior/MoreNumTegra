@@ -226,6 +226,7 @@
     ui.root = root;
     ui.dialog = root.querySelector(".mnt-wag__dialog");
     ui.form = root.querySelector("[data-wag-form]");
+    ui.form.setAttribute("data-clarity-mask", "true");
     root.addEventListener("click", (e) => {
       if (e.target instanceof Element && e.target.closest("[data-wag-close]")) close();
     });

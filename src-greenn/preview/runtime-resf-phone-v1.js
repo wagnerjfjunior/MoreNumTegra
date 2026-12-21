@@ -605,7 +605,7 @@
   }
 
   // Trava compartilhada: depois de HTTP 2xx sem ACK válido nada é reenviado sozinho (formulário da página ou modal WhatsApp).
-  const LEAD_LOCK = {ack: false};
+  const LEAD_LOCK = {ack: false, busy: false};
 
   // Mesmo pipeline para o formulário da página e para o modal do WhatsApp (hooks.isModal). Sem hooks = comportamento anterior.
   function bindLeadForm(form, hooks) {
@@ -622,7 +622,6 @@
     const idleSubmitLabel = submitLabel?.textContent || "Receber condições";
     const error = form.querySelector("#mt-lead-error") || form.querySelector('[data-wag="error"]');
     const status = form.querySelector("#mt-lead-status") || form.querySelector('[data-wag="status"]');
-    let sending = false;
     let updRevision = 0;
     try { if (window.MNTUPD && submit) window.MNTUPD.attach(form, submit); } catch (_) {}
     document.addEventListener('mnt:consent-changed', () => { if (!window.MNTConsent?.allowed('upd') || !window.MNTUPD?.allowed()) updRevision++; });
@@ -700,7 +699,7 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (sending || LEAD_LOCK.ack) return;
+      if (LEAD_LOCK.busy || LEAD_LOCK.ack) return;
       showMessage(error, "");
       showMessage(status, "");
       if (honeypot?.value) {
@@ -721,7 +720,7 @@
 
       const updAtSubmit = !!(window.MNTConsent?.allowed('upd') && window.MNTUPD?.allowed()), updAtRevision = updRevision;
       if (window.MNTUPD) window.MNTUPD.clear();
-      sending = true;
+      LEAD_LOCK.busy = true;
       if (hooks.onBusy) hooks.onBusy(true);
       submit.disabled = true;
       submitLabel.textContent = "Enviando...";
@@ -770,7 +769,7 @@
         showMessage(error, timedOut ? "O envio demorou além do esperado. Tente novamente." : "Não foi possível enviar agora. Verifique sua conexão e tente novamente.");
       } finally {
         window.clearTimeout(timeout);
-        sending = false;
+        LEAD_LOCK.busy = false;
         submit.disabled = LEAD_LOCK.ack;
         submitLabel.textContent = idleSubmitLabel;
         if (hooks.onBusy) hooks.onBusy(false);
