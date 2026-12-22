@@ -17,6 +17,7 @@
   // Wagner 2026-11-10: canais separados. Só o valor exato "47" gravado no marcador (depois de envio
   // bem-sucedido) identifica um lead do Rio; qualquer outro valor mantém o form 46 (São Paulo).
   const RJ_WHATSAPP = "https://wa.me/5511951667227?text=Ol%C3%A1%2C%20acabei%20de%20enviar%20meu%20interesse%20em%20um%20empreendimento%20Tegra%20no%20Rio%20de%20Janeiro%20e%20quero%20continuar%20o%20atendimento.";
+  let correlationId = null;
   let leadFormId = 46;
   let updBinding = null;
 
@@ -67,6 +68,9 @@
         leadFormId = marker.form_id === "47" ? 47 : 46;
         if (typeof marker.upd_nonce === "string") updBinding = marker.upd_nonce;
 
+        if (marker.form_id === "46" && typeof marker.correlation_id === "string" &&
+            /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(marker.correlation_id))
+          correlationId = marker.correlation_id;
         const projectName = controlledBusinessLabel(marker.project_name);
         const offerName = controlledBusinessLabel(marker.offer_name);
         if (projectName && offerName) return {project_name: projectName, offer_name: offerName};
@@ -107,7 +111,7 @@
     window[RUN_MARKER] = true;
     markAcceptedLeadUi(root);
     if (!window.MNTConsent?.allowed("analytics")) { window.MNTUPD?.clear(); return true; }
-    const id = eventId();
+    const id = correlationId || eventId();
     try { window.MNTUPD?.consume(updBinding, id); } catch (_) {}
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({
