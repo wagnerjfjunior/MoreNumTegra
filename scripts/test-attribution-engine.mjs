@@ -38,9 +38,9 @@ function newTab(runtime, {broken = false, quota = false} = {}) {
     setItem(k, v) { if (isSession && (broken || quota)) throw Error("quota"); map.set(k, String(v)); },
     removeItem(k) { if (isSession && broken) throw Error("storage"); map.delete(k); }
   });
-  function visit(url, {referrer = "", nav = "navigate"} = {}) {
+  function visit(url, {referrer = "", nav = "navigate", bare = false} = {}) {
     const at = new URL(url, ORIGIN), listeners = {}, reloads = [], redirects = [];
-    const document = {
+    const winListeners = {}, document = {
       referrer, readyState: "loading", body: null, documentElement: new Field(), head: new Field(),
       get cookie() { return Object.entries(cookies).map(([k, v]) => k + "=" + v).join("; "); },
       set cookie(text) { if (/Max-Age=0/.test(text)) delete cookies[text.split("=")[0]]; },
@@ -57,7 +57,7 @@ function newTab(runtime, {broken = false, quota = false} = {}) {
         reload: () => reloads.push(1), assign: x => redirects.push(x)},
       sessionStorage: box(session, true), localStorage: box(local, false), crypto: {randomUUID},
       performance: {getEntriesByType: () => [{type: nav}]},
-      addEventListener() {}, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame() {},
+      addEventListener(k, fn) { (winListeners[k] ||= []).push(fn); }, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame() {},
       fetch: async (target, {body}) => {
         assert.equal(target, "https://back.gdigital.com.br/form/register");
         const p = Object.fromEntries(body); calls.push(p);
@@ -68,13 +68,14 @@ function newTab(runtime, {broken = false, quota = false} = {}) {
     ctx.window = ctx;
     vm.createContext(ctx);
     vm.runInContext(CONSENT, ctx);
-    vm.runInContext(at.pathname === "/obrigado/" ? THANKS : runtime, ctx);
+    if (!bare) vm.runInContext(at.pathname === "/obrigado/" ? THANKS : runtime, ctx);
     if (at.pathname === "/obrigado/") document.querySelector = () => ({dataset: {}, querySelector: () => null});
     document.readyState = "complete";
     (listeners.DOMContentLoaded || []).forEach(fn => fn());
     const page = {
       ctx, reloads, redirects,
       consent: (analytics, marketing) => ctx.MNTConsent.save(analytics, marketing),
+      restore: () => (winListeners.pageshow || []).forEach(fn => fn({type: "pageshow", persisted: true})),
       go: path => visit(path, {referrer: at.origin + at.pathname}),
       reload: () => visit(url, {referrer, nav: "reload"}),
       async submit({formId = "46", modal = false, badAck = false, twice = false} = {}) {
@@ -182,7 +183,8 @@ const CASES = {
   },
   "revogar tudo deixa só a trava, sem identificadores": async t => {
     accepted(t); const l = t.visit("/" + A, {referrer: GOOGLE}); l.consent(false, false);
-    assert.deepEqual(t.state(), {v: 1, expires_at: 0, granted: {analytics: false, marketing: false},
+    const {consent_at, ...lock} = t.state(); assert.equal(consent_at, t.clock.now);
+    assert.deepEqual(lock, {v: 1, expires_at: 0, on_last: false, granted: {analytics: false, marketing: false},
       blocked: {analytics: true, marketing: true}, first: null, last: null, last_non_direct: null});
     const r = l.reload(); r.consent(true, true); none(await r.submit(), ORIGEM, "restaurado");
   },
@@ -196,6 +198,35 @@ const CASES = {
   "voltar no histórico não ressuscita a campanha anterior": async t => {
     accepted(t); t.visit("/" + A, {referrer: GOOGLE}); t.clock.now += HOUR; t.visit("/" + B); t.clock.now += HOUR;
     isB(await t.visit("/" + A, {referrer: GOOGLE, nav: "back_forward"}).submit());
+  },
+  "voltar a uma chegada com as mesmas UTMs não empresta o clique dela (revisão #734)": async t => {
+    const B2 = A.replace("GCLID_A", "GCLID_B");
+    for (const reloadAfter of [false, true]) {
+      t.session.clear(); accepted(t, true, false); t.visit("/" + A); t.clock.now += HOUR; t.visit("/" + B2); t.clock.now += HOUR;
+      let back = t.visit("/" + A, {nav: "back_forward"}); if (reloadAfter) back = back.reload();
+      back.consent(true, true); none(await back.submit(), CLICK, "clique de outra chegada"); assert(!t.raw().includes("GCLID_A"));
+    }
+  },
+  "página restaurada do cache do navegador não vira chegada nova": async t => {
+    accepted(t); t.visit("/"); t.clock.now += HOUR; const old = t.visit("/" + A); t.clock.now += HOUR; t.visit("/" + B);
+    old.restore(); isB(await old.submit());
+    t.session.clear(); accepted(t, true, false); const x = t.visit("/" + A); t.clock.now += HOUR; t.visit("/" + A.replace("GCLID_A", "GCLID_B"));
+    t.clock.now += HOUR; x.restore(); const r = x.reload(); r.consent(true, true); none(await r.submit(), CLICK, "clique de outra chegada");
+  },
+  "campanha parcial ou inválida não herda o anúncio anterior (revisão #734)": async t => {
+    accepted(t);
+    for (const [q, key, want] of [["utm_campaign=campanha-c&utm_medium=email", "utm_campaign", "campanha-c"], ["traffic_source=parceiro", "traffic_source", "parceiro"],
+      ["traffic_channel=email", "traffic_channel", "email"], ["utm_id=77", "utm_id", "77"], ["utm_source=a%40b.com", "utm_source", undefined], ["gclid=x&gclid=y", "gclid", undefined]]) {
+      t.visit("/" + A); t.clock.now += 60000; const p = await t.visit(ARIA + "?" + q).submit(); t.clock.now += 60000;
+      assert.equal(p[key], want, q); assert.notEqual(p.utm_campaign, "campanha-a", q); assert.notEqual(p.gclid, "GCLID_A", q);
+      assert.equal(p.landing_page, ORIGIN + ARIA);
+    }
+  },
+  "revogar e reconceder em página sem o runtime também não restaura": async t => {
+    accepted(t); t.visit("/" + A, {referrer: GOOGLE}); t.clock.now += 1000;
+    const article = t.visit("/blog/tegra/artigo/", {referrer: ORIGIN + "/", bare: true});
+    article.consent(false, false); t.clock.now += 1000; article.consent(true, true); t.clock.now += 1000;
+    const p = await article.go(ARIA).submit(); none(p, ORIGEM, "restaurado"); assert(p.event_id); assert(!/GCLID_A|campanha-a/.test(t.raw()));
   },
   "UTM com referência do próprio site não é toque": async t => {
     accepted(t); t.visit("/" + A, {referrer: GOOGLE}); isA(await t.visit(ARIA + B, {referrer: ORIGIN + "/"}).submit());
@@ -276,18 +307,24 @@ for (const file of FILES) {
 }
 
 // Cada defeito plantado precisa ser acusado; mutação que passa significa teste cego.
-if (process.argv.includes("--mutations")) {
+if (process.argv.includes("--mutations") && !process.exitCode) {
   const MUTANTS = {
     "direto substitui": ["if (!touch.direct) state.last_non_direct", "state.last_non_direct"],
     "primeiro toque móvel": ["if (!state.first) {", "{"],
     "sem trava de revogação": ["state.blocked[kind] = true;", ";"],
     "sem expiração": ["const now = Date.now(), alive = expires > now &&", "const now = Date.now(), alive = true ||"],
     "navegação interna vira toque": ["if (arrival.internal) return;", ""],
-    "voltar reabre campanha": ["if (known.length || (repeated && state.expires_at)) return;", "if (known.length) return;"],
+    "voltar reabre campanha": ["if (known.length || (repeated && state.expires_at) || (state.last && arrivalAt < state.last.at)) return;", "if (known.length || (state.last && arrivalAt < state.last.at)) return;"],
     "sem reação à mudança de consentimento": ['document.addEventListener("mnt:consent-changed", () => { try { syncAttribution(); } catch (_) {} });', ""],
     "fbc volta após revogação": ['key === "fbc" && acquisition.blocked ? "" : ', ""],
-    "clique recusado parece direto": ['["utm_source", ...ATTRIBUTION_FIELDS.marketing].some', '["utm_source"].some'],
+    "clique recusado parece direto": ['!ATTRIBUTION_CAMPAIGN.some(', '!["utm_source"].some('],
     "lê categoria não autorizada": ["for (const kind of kinds) for (const key of ATTRIBUTION_FIELDS[kind]) {\n      const found = value(key);", "for (const kind of ATTRIBUTION_KINDS) for (const key of ATTRIBUTION_FIELDS[kind]) {\n      const found = value(key);"],
+    "voltar completa outro toque": ['if (type === "reload" && state.on_last && state.last', "if (repeated && state.last"],
+    "recarga sem prova de ser o último toque": ['type === "reload" && state.on_last &&', 'type === "reload" &&'],
+    "cache do navegador reabre campanha": [" || (state.last && arrivalAt < state.last.at)) return;", ") return;"],
+    "restauração do cache não registrada": ["if (event.persisted) syncAttribution();", ""],
+    "só sinal válido conta como campanha": ["ATTRIBUTION_CAMPAIGN.some(key => params.has(key))", "ATTRIBUTION_CAMPAIGN.some(key => value(key))"],
+    "ignora escolha feita fora do runtime": ["(unseen || !allowed(kind))", "(!allowed(kind))"],
     "falha de storage sem memória": ["text || attributionMemory ||", "text ||"],
     "storage sem validação": ["const found = attributionValue(key, touch[kind]?.[key]);", "const found = touch[kind]?.[key];"]
   };

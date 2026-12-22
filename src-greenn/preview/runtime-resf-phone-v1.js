@@ -109,9 +109,11 @@
       "utm_content","utm_id","traffic_source","traffic_medium","traffic_channel"]),
     marketing: Object.freeze(["gclid","gbraid","wbraid","fbclid","ttclid","msclkid","li_fat_id"])
   });
+  const ATTRIBUTION_CAMPAIGN = Object.freeze([...ATTRIBUTION_FIELDS.analytics.slice(2), ...ATTRIBUTION_FIELDS.marketing]);
   const ATTRIBUTION_KINDS = Object.freeze(Object.keys(ATTRIBUTION_FIELDS));
   let attributionMemory = null; // cópia em texto para quando o sessionStorage não está disponível
   let attributionReadable = true;
+  let attributionSynced = false; // este documento já conferiu o consentimento e passa a ver cada mudança
   let arrivalAt = Date.now();
 
   function attributionPath(path) {
@@ -146,8 +148,9 @@
     const value = key => attributionValue(key, key in raw ? raw[key] : param(key));
     const arrival = {
       internal: !!ref && (ref.origin === window.location.origin || /(?:^|\.)moretegra\.com\.br$/.test(ref.hostname)),
-      // Com a publicidade recusada, só se sabe que a chegada não foi direta; o identificador não é lido adiante.
-      direct: !document.referrer && !["utm_source", ...ATTRIBUTION_FIELDS.marketing].some(key => value(key)),
+      // Qualquer sinal de campanha, mesmo parcial, inválido ou não autorizado, impede tratar a chegada como direta
+      // e herdar o anúncio anterior. Daqui só sai o sim ou não; o valor recusado não é guardado.
+      direct: !document.referrer && !ATTRIBUTION_CAMPAIGN.some(key => params.has(key)),
       analytics: {}, marketing: {}
     };
     for (const kind of kinds) for (const key of ATTRIBUTION_FIELDS[kind]) {
@@ -166,7 +169,8 @@
     const flags = source => ({analytics: source?.analytics === true, marketing: source?.marketing === true});
     const expires = Number.isSafeInteger(state.expires_at) ? state.expires_at : 0;
     const now = Date.now(), alive = expires > now && expires <= now + ATTRIBUTION_TTL_MS;
-    const clean = {v: 1, expires_at: expires, granted: flags(state.granted), blocked: flags(state.blocked)};
+    const clean = {v: 1, expires_at: expires, consent_at: Number.isSafeInteger(state.consent_at) ? state.consent_at : 0,
+      on_last: alive && state.on_last === true, granted: flags(state.granted), blocked: flags(state.blocked)};
     for (const name of ATTRIBUTION_TOUCHES) {
       const touch = alive ? state[name] : null;
       clean[name] = null;
@@ -193,11 +197,16 @@
     let state = loadAttribution();
     if (!state) {
       if (!ATTRIBUTION_KINDS.some(allowed)) return null;
-      state = {v: 1, expires_at: 0, granted: {}, blocked: {}, first: null, last: null, last_non_direct: null};
+      state = {v: 1, expires_at: 0, consent_at: 0, on_last: false, granted: {}, blocked: {}, first: null, last: null, last_non_direct: null};
     }
     const touches = () => ATTRIBUTION_TOUCHES.map(name => state[name]).filter(Boolean);
+    // Escolha regravada numa página sem este runtime pode ter sido revogação seguida de novo aceite: na dúvida, trava.
+    const consentAt = window.MNTConsent?.get?.()?.savedAt || 0;
+    const unseen = !attributionSynced && state.consent_at > 0 && state.consent_at !== consentAt;
+    attributionSynced = true;
+    state.consent_at = consentAt;
     for (const kind of ATTRIBUTION_KINDS) {
-      if (state.granted[kind] && !allowed(kind)) state.blocked[kind] = true;
+      if (state.granted[kind] && (unseen || !allowed(kind))) state.blocked[kind] = true;
       state.granted[kind] = allowed(kind);
       if (!allowed(kind) || state.blocked[kind]) for (const touch of touches()) touch[kind] = {};
     }
@@ -206,6 +215,8 @@
       for (const name of ATTRIBUTION_TOUCHES) state[name] = null;
       state.expires_at = 0;
     } else if (Date.now() - arrivalAt < ATTRIBUTION_TTL_MS) observeArrival(state, usable, touches);
+    // Só é verdadeiro enquanto a aba está na própria página do último toque.
+    state.on_last = !!state.last && state.last.at === arrivalAt;
     saveAttribution(state);
     return state;
   }
@@ -215,14 +226,15 @@
     if (arrival.internal) return;
     const type = window.performance?.getEntriesByType?.("navigation")?.[0]?.type;
     const repeated = type === "reload" || type === "back_forward";
-    // Recarregar a mesma chegada não cria toque; permite completar a categoria aceita depois.
-    if (repeated && state.last && arrival.analytics.landing_page &&
+    // Recarregar a página do último toque não cria toque; permite completar a categoria aceita depois.
+    // UTMs iguais não provam a mesma chegada: voltar no histórico nunca completa outro toque.
+    if (type === "reload" && state.on_last && state.last && arrival.analytics.landing_page &&
         JSON.stringify(arrival.analytics) === JSON.stringify(state.last.analytics)) arrivalAt = state.last.at;
     const known = touches().filter(touch => touch.at === arrivalAt);
     for (const touch of known) for (const kind of usable)
       if (!Object.keys(touch[kind]).length) touch[kind] = {...arrival[kind]};
-    // Voltar ou recarregar não reabre uma campanha antiga nem uma janela vencida.
-    if (known.length || (repeated && state.expires_at)) return;
+    // Voltar, recarregar ou restaurar do cache não reabre uma campanha antiga nem uma janela vencida.
+    if (known.length || (repeated && state.expires_at) || (state.last && arrivalAt < state.last.at)) return;
     const touch = {at: arrivalAt, direct: arrival.direct, analytics: arrival.analytics, marketing: arrival.marketing};
     if (!state.first) { state.first = touch; state.expires_at = arrivalAt + ATTRIBUTION_TTL_MS; }
     state.last = touch;
@@ -1074,6 +1086,7 @@
   function start() {
     try { syncAttribution(); } catch (_) {}
     document.addEventListener("mnt:consent-changed", () => { try { syncAttribution(); } catch (_) {} });
+    window.addEventListener?.("pageshow", event => { try { if (event.persisted) syncAttribution(); } catch (_) {} });
     initConsent();
     initCapiitoloExperience();
     initForm();
