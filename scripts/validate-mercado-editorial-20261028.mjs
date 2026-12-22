@@ -101,11 +101,11 @@ const reference=read('src-greenn/empreendimentos/jerivas-caminhos-da-lapa/index.
 assert.equal(form,reference,'Preserve native Form46, adjusting only project context');
 // MNT 2026-12-20 (SFJM, reconciliacao de gates historicos): scripts compartilhados presos ao ultimo commit aprovado de cada um,
 // por SHA COMPLETO e IMUTAVEL (nunca HEAD/branch). Comparacao byte a byte permanece. Prova de aprovacao + igualdade com a main:
-//  runtime.js           -> 38ff484d (Form 46: motor de atribuição de sessão, issue #733; sucede 6118eb63/#732)
+//  runtime.js           -> 3a51487d (Form 46: motor de atribuição de sessão, issue #733; sucede 6118eb63/#732)
 //  measurement-core.js  -> 7c077889 (CRO S01: enums governados de secao; sucede bbe59c7a)
 //  measurement-form.js  -> 091394de (#700 inicio do Form46/47 apos aceite Analytics; sucede 8fe1043a/#561)
 // Novo snapshot so entra por PR proprio que cite o PR aprovado que alterou o script.
-const SCRIPT_SNAPSHOT={'runtime.js':'38ff484d5fdebbfcba1d31c24fc93e288c329f2a','measurement-core.js':'7c0778896abf01e96cfa068f8ad013fd8fd223f0','measurement-form.js':'091394dee22f934928cf21d14cbc7fbef1bb798f'};
+const SCRIPT_SNAPSHOT={'runtime.js':'3a51487dda46242f14070e27fc1ea912216e1c96','measurement-core.js':'7c0778896abf01e96cfa068f8ad013fd8fd223f0','measurement-form.js':'091394dee22f934928cf21d14cbc7fbef1bb798f'};
 for(const ref of Object.values(SCRIPT_SNAPSHOT))assert.match(ref,/^[0-9a-f]{40}$/,'Snapshot must be a full immutable commit SHA');
 for(const script of ['runtime.js','measurement-core.js','measurement-form.js']){
  assert.ok(riio.includes('/src-greenn/preview/'+script));

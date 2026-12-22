@@ -3,7 +3,7 @@
 Estado: `CANDIDATO / PR DRAFT`. Não está em produção. Ready, merge e deploy exigem ordem separada do Wagner.
 
 - Tarefa: P0 — Attribution Engine · autoridade: Wagner, [issue #733](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733)
-- Base: main `e99d36d803dee19e23a11c92cec63541b5074469` (#732) · commit do runtime: `38ff484d5fdebbfcba1d31c24fc93e288c329f2a`
+- Base: main `e99d36d803dee19e23a11c92cec63541b5074469` (#732) · commit do runtime: `3a51487dda46242f14070e27fc1ea912216e1c96`
 - Substitui como candidata a [#711](https://github.com/wagnerjfjunior/MoreNumTegra/pull/711), que segue aberta e intocada. Fechar é decisão do Wagner.
 
 ## O que muda
@@ -16,14 +16,14 @@ convertia em outra página perdia a origem. Agora a chegada é guardada na sess�
 | Toque | Uma chegada inteira ao site. Campos de chegadas diferentes nunca se combinam |
 | Primeiro toque | Fixo enquanto a janela estiver aberta |
 | Último toque | Qualquer nova chegada, inclusive direta |
-| Último não direto | Só muda com campanha ou referência externa |
+| Último não direto | Muda com referência externa ou qualquer sinal de campanha na URL, mesmo parcial, inválido ou não autorizado |
 | Navegação interna | Não é toque, mesmo com UTM na URL |
-| Recarregar ou voltar | Não cria toque nem reabre campanha antiga |
+| Recarregar, voltar ou restaurar do cache | Não cria toque nem reabre campanha antiga. Só a recarga da própria página do último toque pode completar categoria aceita depois |
 | Janela | 24 h fixas a partir do primeiro toque; não renova |
 | Onde fica | `sessionStorage["mnt.attribution.session.v1"]` |
 | Consentimento | A URL só é lida depois do aceite. Análise e publicidade são guardadas e apagadas separadamente |
 | Aceite tardio | Completa o toque se ocorrer na página de chegada. Em página posterior, a origem fica desconhecida |
-| Revogação | Apaga na hora e deixa trava sem identificadores; reconceder não restaura naquela aba |
+| Revogação | Apaga na hora e deixa trava sem identificadores; reconceder não restaura naquela aba. Escolha regravada em página sem o runtime também aciona a trava, na dúvida |
 | Falha de storage | O cadastro segue; vale apenas a chegada da página atual |
 
 **Envio ao CRM.** A Greenn tem um só conjunto comprovado de campos de origem. Ele recebe, inteiro, o último toque não direto
@@ -71,13 +71,19 @@ Também não se verificou se a perda ocorreu no POST, na Greenn ou no webhook do
 
 | Teste | Resultado local |
 |---|---|
-| `node scripts/test-attribution-engine.mjs --mutations` | 29/29 casos em cada runtime; 24/24 defeitos plantados acusados |
-| Mesmos casos contra a main `e99d36d` | 11/29 em cada runtime. Parte das falhas só confirma que o estado de sessão não existia |
+| `node scripts/test-attribution-engine.mjs --mutations` | 33/33 casos em cada runtime; 36/36 defeitos plantados acusados |
+| Os 29 casos iniciais contra a main `e99d36d` | 11/29 em cada runtime. Parte das falhas só confirma que o estado de sessão não existia |
 | `test-greenn46-attribution`, `lvr-form46` (64 simulações), `validate-resf-phone-g01-payload` | aprovados |
 
 A suíte usa os runtimes, o `consent-v3.js` e o `thank-you-measurement.js` reais em VM do Node. Sem rede, navegador ou lead real.
 `test-greenn46-attribution` foi ajustado: antes exigia que nada de origem existisse na sessão; agora exige a chave própria e
 mantém a proibição no marcador de lead.
+
+## Revisão independente
+
+O ChatGPT revisou o head `aa15361` e apontou dois P1, reproduzidos e corrigidos: voltar no histórico emprestava o clique de outra
+chegada com UTMs iguais, e campanha parcial era tratada como acesso direto. A investigação achou mais dois do mesmo tipo:
+página restaurada do cache reabria campanha antiga, e a revogação fora do runtime passava despercebida. Os quatro têm teste.
 
 ## Divergências e lacunas para decisão
 
@@ -89,7 +95,7 @@ mantém a proibição no marcador de lead.
 3. **Política de privacidade.** A seção 7 lista só nome, e-mail e telefone para a Green Sales, e a política não descreve esta guarda
    de origem na sessão. A primeira lacuna já existe desde a #732. Resolver antes de promover.
 4. **Cobertura.** 43 das 137 rotas (artigos e páginas do complexo) não carregam o runtime. Quem chega por elas fica com origem desconhecida.
-5. **Revogar e reconceder em página sem runtime**, antes de abrir outra com ele, não aciona a trava. Corrigir exigiria mexer no `consent-v3.js`.
+5. **Trava conservadora.** Regravar a escolha em página sem runtime, mesmo sem revogar, interrompe a origem naquela aba. Perde-se atribuição; não se restaura dado revogado.
 6. **Não verificado:** navegador real, persistência na Greenn com esta versão, chegada ao Make.
 7. **Kit SFJM defasado.** O topo de `docs/NEXT_SAFE_ACTION.md` na main era de 21/12, anterior à #732 (22/12).
 
