@@ -1,0 +1,99 @@
+# Form 46 · motor de atribuição de sessão (P0, issue #733)
+
+Estado: `CANDIDATO / PR DRAFT`. Não está em produção. Ready, merge e deploy exigem ordem separada do Wagner.
+
+- Tarefa: P0 — Attribution Engine · autoridade: Wagner, [issue #733](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733)
+- Base: main `e99d36d803dee19e23a11c92cec63541b5074469` (#732) · commit do runtime: `38ff484d5fdebbfcba1d31c24fc93e288c329f2a`
+- Substitui como candidata a [#711](https://github.com/wagnerjfjunior/MoreNumTegra/pull/711), que segue aberta e intocada. Fechar é decisão do Wagner.
+
+## O que muda
+
+Antes, o Form 46 lia a origem só da página onde o formulário era enviado. Quem entrava pela home vindo de um anúncio e
+convertia em outra página perdia a origem. Agora a chegada é guardada na sessão da aba, com consentimento, e acompanha a visita.
+
+| Conceito | Regra |
+|---|---|
+| Toque | Uma chegada inteira ao site. Campos de chegadas diferentes nunca se combinam |
+| Primeiro toque | Fixo enquanto a janela estiver aberta |
+| Último toque | Qualquer nova chegada, inclusive direta |
+| Último não direto | Só muda com campanha ou referência externa |
+| Navegação interna | Não é toque, mesmo com UTM na URL |
+| Recarregar ou voltar | Não cria toque nem reabre campanha antiga |
+| Janela | 24 h fixas a partir do primeiro toque; não renova |
+| Onde fica | `sessionStorage["mnt.attribution.session.v1"]` |
+| Consentimento | A URL só é lida depois do aceite. Análise e publicidade são guardadas e apagadas separadamente |
+| Aceite tardio | Completa o toque se ocorrer na página de chegada. Em página posterior, a origem fica desconhecida |
+| Revogação | Apaga na hora e deixa trava sem identificadores; reconceder não restaura naquela aba |
+| Falha de storage | O cadastro segue; vale apenas a chegada da página atual |
+
+**Envio ao CRM.** A Greenn tem um só conjunto comprovado de campos de origem. Ele recebe, inteiro, o último toque não direto
+(ou o direto, se for o único). Primeiro e último toques ficam na sessão e **não são enviados**: exigiriam chaves novas, ainda
+não validadas no catálogo. O modelo de envio é uma escolha desta PR e está isolado em `acquisitionForCrm()`.
+
+**Preservado.** ACK estrito, UUID, `mnt.lead.pending.v2`, `/obrigado/`, UPD, CAPI/gateway, modal WhatsApp e payload do Form 47.
+O registro da chegada roda em toda página com o runtime, inclusive as do Rio, para que uma chegada pelo Rio não herde campanha
+antiga de SP. O envio é exclusivo do Form 46.
+
+## Inventário dos 33 campos
+
+Persistência das 33 chaves na Greenn: observada no QA 3059, conforme sfjm-workspace#69 (Draft); não repetida aqui.
+Destino de todas: POST do Form 46. Evidência desta PR: testes herméticos.
+
+| Campos | Qtd. | Origem | Camada | Consentimento |
+|---|---:|---|---|---|
+| `title`, `texto-livre` | 2 | formulário | conversão | não depende |
+| `project_name`, `unit_id`, `intent_type`, `form_placement` | 4 | contexto da página ou modal | conversão | não depende |
+| `event_id`, `mnt-event-id` | 2 | UUID criado no envio | conversão | análise |
+| `conversion_page` | 1 | caminho da página de envio | conversão | análise |
+| `ga_client_id`, `ga_session_id`, `ga_session_number` | 3 | cookies do GA4 no envio | conversão | análise |
+| `fbp`, `fbc`, `ttp` | 3 | cookies no envio | conversão | publicidade |
+| `original_referrer`, `landing_page` | 2 | toque (só domínio e caminho limpo) | aquisição | análise |
+| `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `utm_id` | 6 | toque | aquisição | análise |
+| `traffic_source`, `traffic_medium`, `traffic_channel` | 3 | toque (as duas primeiras repetem a UTM se ausentes) | aquisição | análise |
+| `gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `msclkid`, `li_fat_id` | 7 | toque | aquisição | publicidade |
+
+Um lead real terá menos de 33 campos: ninguém chega por todas as plataformas ao mesmo tempo.
+`fbc` vem de cookie e pode ser de um clique da Meta anterior ao toque; não usar como prova de origem.
+
+## Lead 3073: seis campos ausentes no Make
+
+O payload e o consentimento desse lead não foram examinados. Causa **não determinada**.
+
+| Campo | O que o código da main permite afirmar | O que esta PR faz |
+|---|---|---|
+| `original_referrer`, `landing_page` | São omitidos sempre que o envio ocorre após navegação interna | Preserva a chegada; cobre esse caminho |
+| `ga_client_id`, `ga_session_id`, `ga_session_number` | São omitidos sem consentimento, sem cookie ou com formato não reconhecido | Não altera |
+| `fbp` | Idem, com consentimento de publicidade | Não altera |
+
+Também não se verificou se a perda ocorreu no POST, na Greenn ou no webhook do Make. Nenhum termo orgânico é atribuído a lead.
+
+## Testes
+
+| Teste | Resultado local |
+|---|---|
+| `node scripts/test-attribution-engine.mjs --mutations` | 29/29 casos em cada runtime; 24/24 defeitos plantados acusados |
+| Mesmos casos contra a main `e99d36d` | 11/29 em cada runtime. Parte das falhas só confirma que o estado de sessão não existia |
+| `test-greenn46-attribution`, `lvr-form46` (64 simulações), `validate-resf-phone-g01-payload` | aprovados |
+
+A suíte usa os runtimes, o `consent-v3.js` e o `thank-you-measurement.js` reais em VM do Node. Sem rede, navegador ou lead real.
+`test-greenn46-attribution` foi ajustado: antes exigia que nada de origem existisse na sessão; agora exige a chave própria e
+mantém a proibição no marcador de lead.
+
+## Divergências e lacunas para decisão
+
+1. **Contratos.** M6-01 e M6-02 ainda dizem que atribuição no CRM não é autorizada; a #732 já a colocou em produção. O M6-02 prevê
+   `localStorage` por 30 dias, UTMs completas e só click IDs do Google. Esta PR segue a issue (sessão) e os campos da #732.
+   Os documentos normativos não foram alterados.
+2. **RESF C11–C16.** Estão como `CANDIDATE` no registro do provider (Blogs-sites-portais-seo, main `6da86e3`). As PRs #25 e #26 e a
+   sfjm-workspace#69 são Draft: usadas como evidência, não como contrato. Nenhum desses repositórios foi alterado.
+3. **Política de privacidade.** A seção 7 lista só nome, e-mail e telefone para a Green Sales, e a política não descreve esta guarda
+   de origem na sessão. A primeira lacuna já existe desde a #732. Resolver antes de promover.
+4. **Cobertura.** 43 das 137 rotas (artigos e páginas do complexo) não carregam o runtime. Quem chega por elas fica com origem desconhecida.
+5. **Revogar e reconceder em página sem runtime**, antes de abrir outra com ele, não aciona a trava. Corrigir exigiria mexer no `consent-v3.js`.
+6. **Não verificado:** navegador real, persistência na Greenn com esta versão, chegada ao Make.
+7. **Kit SFJM defasado.** O topo de `docs/NEXT_SAFE_ACTION.md` na main era de 21/12, anterior à #732 (22/12).
+
+## Promoção e reversão
+
+- Mesclar só com **merge commit**: `scripts/validate-mercado-editorial-20261028.mjs` fixa o `runtime.js` no commit acima.
+- Reverter: `git revert -m 1 <merge>` em PR própria. A chave de sessão deixa de ser lida e some ao fechar a aba.
