@@ -3,7 +3,7 @@
 Estado: `CANDIDATO / PR DRAFT`. Não está em produção. Ready, merge e deploy exigem ordem separada do Wagner.
 
 - Tarefa: P0 — Attribution Engine · autoridade: Wagner, [issue #733](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733)
-- Base: main `e99d36d803dee19e23a11c92cec63541b5074469` (#732) · commit do runtime: `3a51487dda46242f14070e27fc1ea912216e1c96`
+- Base: main `e99d36d803dee19e23a11c92cec63541b5074469` (#732) · commit do runtime: `937f4797b9a27bb6dad99a884b4644ea904b8e48`
 - Substitui como candidata a [#711](https://github.com/wagnerjfjunior/MoreNumTegra/pull/711), que segue aberta e intocada. Fechar é decisão do Wagner.
 
 ## O que muda
@@ -71,11 +71,12 @@ Também não se verificou se a perda ocorreu no POST, na Greenn ou no webhook do
 
 | Teste | Resultado local |
 |---|---|
-| `node scripts/test-attribution-engine.mjs --mutations` | 33/33 casos em cada runtime; 36/36 defeitos plantados acusados |
+| `node scripts/test-attribution-engine.mjs --mutations` | 38/38 casos em cada runtime; 46/46 defeitos plantados acusados |
+| `node qa/cro/fasttrack/attribution-bfcache.mjs` (Chromium real, Greenn interceptada) | 42/42; a versão anterior falha em 2 |
 | Os 29 casos iniciais contra a main `e99d36d` | 11/29 em cada runtime. Parte das falhas só confirma que o estado de sessão não existia |
 | `test-greenn46-attribution`, `lvr-form46` (64 simulações), `validate-resf-phone-g01-payload` | aprovados |
 
-A suíte usa os runtimes, o `consent-v3.js` e o `thank-you-measurement.js` reais em VM do Node. Sem rede, navegador ou lead real.
+A suíte principal usa os runtimes, o `consent-v3.js` e o `thank-you-measurement.js` reais em VM do Node. Sem rede, navegador ou lead real.
 `test-greenn46-attribution` foi ajustado: antes exigia que nada de origem existisse na sessão; agora exige a chave própria e
 mantém a proibição no marcador de lead.
 
@@ -84,6 +85,10 @@ mantém a proibição no marcador de lead.
 O ChatGPT revisou o head `aa15361` e apontou dois P1, reproduzidos e corrigidos: voltar no histórico emprestava o clique de outra
 chegada com UTMs iguais, e campanha parcial era tratada como acesso direto. A investigação achou mais dois do mesmo tipo:
 página restaurada do cache reabria campanha antiga, e a revogação fora do runtime passava despercebida. Os quatro têm teste.
+
+Na segunda revisão (head `12415a1`), apontou que uma página restaurada do cache usava o consentimento antigo em memória. No Chromium,
+a recusa simples já era contida pela recarga do Consent V3; recusa seguida de novo aceite restaurava a origem. Agora o Form 46 confere a
+escolha gravada em cada envio, e qualquer escolha feita fora daquele documento trava a origem anterior.
 
 ## Divergências e lacunas para decisão
 
@@ -96,8 +101,10 @@ página restaurada do cache reabria campanha antiga, e a revogação fora do run
    de origem na sessão. A primeira lacuna já existe desde a #732. Resolver antes de promover.
 4. **Cobertura.** 43 das 137 rotas (artigos e páginas do complexo) não carregam o runtime. Quem chega por elas fica com origem desconhecida.
 5. **Trava conservadora.** Regravar a escolha em página sem runtime, mesmo sem revogar, interrompe a origem naquela aba. Perde-se atribuição; não se restaura dado revogado.
-6. **Não verificado:** navegador real, persistência na Greenn com esta versão, chegada ao Make.
-7. **Kit SFJM defasado.** O topo de `docs/NEXT_SAFE_ACTION.md` na main era de 21/12, anterior à #732 (22/12).
+6. **Consent V3.** O `consent-v3.js` continua sem reler a escolha ao restaurar do cache; as demais tags dependem do aviso do navegador.
+   Corrigir na origem exige autorização, pois o arquivo está congelado.
+7. **Não verificado:** Safari e Firefox no retorno pelo cache, persistência na Greenn com esta versão, chegada ao Make.
+8. **Kit SFJM defasado.** O topo de `docs/NEXT_SAFE_ACTION.md` na main era de 21/12, anterior à #732 (22/12).
 
 ## Promoção e reversão
 
