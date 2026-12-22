@@ -138,6 +138,8 @@ for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
       const selector=page.locator('[data-moretegra-lead-form] select[name="texto-livre"]');
       await selector.waitFor({state:"attached",timeout:20000});
       await page.waitForSelector('[data-mnt-condition="promocional"]',{state:"attached",timeout:20000});
+      // O runtime é adiado: interagir antes de ele ligar o formulário perde a intenção do CTA e o envio.
+      await page.waitForSelector('[data-moretegra-lead-form][data-mnt-lead-bound="true"]',{state:"attached",timeout:20000});
       if(scenario.manual)await selector.selectOption(scenario.manual);
       for(const id of scenario.sequence||[]){
         await page.locator('[data-mnt-condition="'+id+'"]').click();
