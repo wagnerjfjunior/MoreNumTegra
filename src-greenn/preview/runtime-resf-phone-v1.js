@@ -113,8 +113,26 @@
   const ATTRIBUTION_KINDS = Object.freeze(Object.keys(ATTRIBUTION_FIELDS));
   let attributionMemory = null; // cópia em texto para quando o sessionStorage não está disponível
   let attributionReadable = true;
-  let attributionSynced = false; // este documento já conferiu o consentimento e passa a ver cada mudança
+  let attributionSynced = false; // este documento já conferiu o consentimento
+  let consentForeign = false; // a última mudança veio de outra aba ou documento
   let arrivalAt = Date.now();
+
+  // A memória do Consent V3 pode estar velha: uma página restaurada do cache não vê a escolha feita em outra.
+  // Vale a escolha gravada. undefined = armazenamento ilegível (resta a memória); null = sem escolha válida.
+  function storedConsent() {
+    let raw;
+    try { raw = window.localStorage.getItem("mnt.consent.v3"); } catch (_) { return undefined; }
+    try {
+      const record = JSON.parse(raw);
+      return record?.version === 3 && Number.isSafeInteger(record.savedAt) && record.expiresAt > Date.now() ? record : null;
+    } catch (_) { return null; }
+  }
+
+  function consentAllows(kind) {
+    if (window.MNTConsent?.allowed(kind) !== true) return false;
+    const record = storedConsent();
+    return record === undefined || record?.[kind] === true;
+  }
 
   function attributionPath(path) {
     return /^\/(?:[a-z0-9_-]+\/)*$/.test(path) && !/\d{10,}/.test(path) ? path : "";
@@ -191,19 +209,22 @@
     catch (_) { try { window.sessionStorage.removeItem(ATTRIBUTION_KEY); } catch (_) {} }
   }
 
-  // Roda ao carregar, a cada mudança de consentimento e no envio. Devolve o estado vigente ou null.
+  // Roda ao carregar, ao voltar do cache, a cada mudança de consentimento e no envio. Devolve o estado vigente ou null.
   function syncAttribution() {
-    const allowed = kind => window.MNTConsent?.allowed(kind) === true;
+    const allowed = consentAllows;
     let state = loadAttribution();
     if (!state) {
       if (!ATTRIBUTION_KINDS.some(allowed)) return null;
       state = {v: 1, expires_at: 0, consent_at: 0, on_last: false, granted: {}, blocked: {}, first: null, last: null, last_non_direct: null};
     }
     const touches = () => ATTRIBUTION_TOUCHES.map(name => state[name]).filter(Boolean);
-    // Escolha regravada numa página sem este runtime pode ter sido revogação seguida de novo aceite: na dúvida, trava.
-    const consentAt = window.MNTConsent?.get?.()?.savedAt || 0;
-    const unseen = !attributionSynced && state.consent_at > 0 && state.consent_at !== consentAt;
+    // Escolha regravada fora deste documento pode ter sido revogação seguida de novo aceite: na dúvida, trava.
+    const inMemory = window.MNTConsent?.get?.()?.savedAt || 0;
+    const consentAt = storedConsent()?.savedAt || inMemory;
+    const unseen = state.consent_at > 0 && state.consent_at !== consentAt &&
+      (!attributionSynced || consentForeign || inMemory !== consentAt);
     attributionSynced = true;
+    consentForeign = false;
     state.consent_at = consentAt;
     for (const kind of ATTRIBUTION_KINDS) {
       if (state.granted[kind] && (unseen || !allowed(kind))) state.blocked[kind] = true;
@@ -269,15 +290,14 @@
       put("intent_type", modal && /^(valores|plantas|disponibilidade|visita|localizacao|duvida)$/.test(reason)
         ? reason : intent || (modal ? "whatsapp_contact" : "contact"));
 
-      const allowed = kind => window.MNTConsent?.allowed(kind) === true;
-      const analytics = allowed("analytics"), marketing = allowed("marketing");
+      const analytics = consentAllows("analytics"), marketing = consentAllows("marketing");
+      const acquisition = acquisitionForCrm(); // antes da saída: sem consentimento, também apaga o que restou
       if (!analytics && !marketing) return null;
       if (analytics) {
         id = window.crypto?.randomUUID?.() || null;
         put("mnt-event-id", id);
         put("event_id", id);
       }
-      const acquisition = acquisitionForCrm();
       const cookies = new Map();
       try {
         for (const pair of document.cookie.split(/;\s*/)) {
@@ -320,7 +340,7 @@
         form_id: formIdOf(form),
         ...measurementProjectContext(form)
       };
-      if (correlationId && window.MNTConsent?.allowed("analytics")) marker.correlation_id = correlationId;
+      if (correlationId && consentAllows("analytics")) marker.correlation_id = correlationId;
       if (updAllowed && typeof window.crypto?.randomUUID === 'function') {
         try { marker.upd_nonce = window.crypto.randomUUID(); } catch (_) {}
       }
@@ -1086,6 +1106,8 @@
   function start() {
     try { syncAttribution(); } catch (_) {}
     document.addEventListener("mnt:consent-changed", () => { try { syncAttribution(); } catch (_) {} });
+    // Captura: roda antes do Consent V3 reagir à mesma mudança feita em outra aba.
+    window.addEventListener?.("storage", event => { if (event.key === null || event.key === "mnt.consent.v3") consentForeign = true; }, true);
     window.addEventListener?.("pageshow", event => { try { if (event.persisted) syncAttribution(); } catch (_) {} });
     initConsent();
     initCapiitoloExperience();

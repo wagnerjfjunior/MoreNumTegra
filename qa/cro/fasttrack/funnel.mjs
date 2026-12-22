@@ -305,9 +305,9 @@ const NEG = [
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const leaksLeadId = events => JSON.stringify(events, (key, value) =>
   (key === 'mnt_event_id' && typeof value === 'string' && UUID4.test(value)) ||
-  (key === 'gtm.start' && Number.isSafeInteger(value) && value > 1e12) ? undefined : value).includes('3030');
-R.must('FT-22-guard.random', !leaksLeadId([{mnt_event_id: '30303030-3030-4030-8303-303030303030', 'gtm.start': 1797983030303}]), 'random UUID / GTM clock is not a lead id');
-R.must('FT-22-guard.leak', [{lead_id: 3030}, {x: 'ref 3030'}, {mnt_event_id: '3030'}, {mnt_event_id: 3030}, {'gtm.start': 3030}, {a: {b: [3030]}}].every(e => leaksLeadId([e])), 'lead id is still caught in every other field or format');
+  (key === 'gtm.start' && Number.isSafeInteger(value) && Math.abs(value - Date.now()) < 86400000) ? undefined : value).includes('3030');
+R.must('FT-22-guard.random', !leaksLeadId([{mnt_event_id: '30303030-3030-4030-8303-303030303030', 'gtm.start': Math.floor(Date.now() / 1e4) * 1e4 + 3030}]), 'random UUID / GTM clock is not a lead id');
+R.must('FT-22-guard.leak', [{lead_id: 3030}, {x: 'ref 3030'}, {mnt_event_id: '3030'}, {mnt_event_id: 3030}, {'gtm.start': 3030}, {'gtm.start': 9000000000003030}, {a: {b: [3030]}}].every(e => leaksLeadId([e])), 'lead id is still caught in every other field or format');
 const PAGES = [['sp', '/', 46], ['rj', '/rio-de-janeiro/', 47]];
 for (const [pg, route, fid] of PAGES) for (const [name, status, mk, reason] of NEG) {
   await run('FT-22-' + pg + '-' + name, {green: [{status, body: mk}]}, async s => {

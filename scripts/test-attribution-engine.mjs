@@ -57,7 +57,7 @@ function newTab(runtime, {broken = false, quota = false} = {}) {
         reload: () => reloads.push(1), assign: x => redirects.push(x)},
       sessionStorage: box(session, true), localStorage: box(local, false), crypto: {randomUUID},
       performance: {getEntriesByType: () => [{type: nav}]},
-      addEventListener(k, fn) { (winListeners[k] ||= []).push(fn); }, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame() {},
+      addEventListener(k, fn, capture) { const run = e => fn(e); run.capture = capture; (winListeners[k] ||= []).push(run); }, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame() {},
       fetch: async (target, {body}) => {
         assert.equal(target, "https://back.gdigital.com.br/form/register");
         const p = Object.fromEntries(body); calls.push(p);
@@ -75,6 +75,8 @@ function newTab(runtime, {broken = false, quota = false} = {}) {
     const page = {
       ctx, reloads, redirects,
       consent: (analytics, marketing) => ctx.MNTConsent.save(analytics, marketing),
+      // Outra aba: grava como o navegador faz e entrega o evento storage (captura antes dos demais).
+      foreign: () => (winListeners.storage || []).sort((a, b) => Number(!!b.capture) - Number(!!a.capture)).forEach(fn => fn({key: "mnt.consent.v3"})),
       restore: () => (winListeners.pageshow || []).forEach(fn => fn({type: "pageshow", persisted: true})),
       go: path => visit(path, {referrer: at.origin + at.pathname}),
       reload: () => visit(url, {referrer, nav: "reload"}),
@@ -228,6 +230,37 @@ const CASES = {
     article.consent(false, false); t.clock.now += 1000; article.consent(true, true); t.clock.now += 1000;
     const p = await article.go(ARIA).submit(); none(p, ORIGEM, "restaurado"); assert(p.event_id); assert(!/GCLID_A|campanha-a/.test(t.raw()));
   },
+  "retorno pelo cache após escolha feita fora do runtime (revisão #734)": async t => {
+    const GA = ["event_id","mnt-event-id","ga_client_id","fbp"];
+    for (const steps of [[[false, false]], [[false, false], [true, true]], [[true, false]], [[false, false], [true, false]]]) for (const pageshow of [true, false]) {
+      t.session.clear(); t.cookies._fbp = "fb.1.1700000000000.123"; t.cookies._ga = "GA1.1.123.456"; t.clock.now += HOUR; accepted(t);
+      const old = t.visit("/" + A), article = t.visit("/blog/tegra/artigo/", {referrer: ORIGIN + "/", bare: true});
+      for (const choice of steps) { t.clock.now += 1000; article.consent(...choice); }
+      // O navegador pode ou não avisar o documento guardado; o envio precisa estar certo nos dois casos.
+      if (pageshow) old.restore();
+      const p = await old.submit(), [analytics, marketing] = steps.at(-1), label = JSON.stringify([steps, pageshow]);
+      none(p, ORIGEM, label);
+      if (!analytics) none(p, GA, label); else assert(p.event_id, label);
+      if (!marketing) none(p, ["fbp"], label);
+      assert(!t.raw().includes("GCLID_A"), label); assert.equal(old.redirects.length, 1, "cadastro preservado");
+      if (!analytics) assert(!t.session.get(MARKER).includes("correlation_id"), label);
+    }
+  },
+  "retorno pelo cache sem mudança de escolha preserva a origem": async t => {
+    accepted(t); const old = t.visit("/" + A); t.clock.now += 1000; t.visit("/blog/tegra/artigo/", {referrer: ORIGIN + "/", bare: true});
+    old.restore(); const p = await old.submit(); isA(p); assert(p.event_id);
+  },
+  "regravar a mesma escolha nesta página preserva a origem": async t => {
+    accepted(t); const l = t.visit("/" + A); t.clock.now += 1000; l.consent(true, true); isA(await l.submit());
+  },
+  "outra aba recusa e reaceita em parte: evento storage não restaura": async t => {
+    accepted(t); const l = t.visit("/" + A); const other = t.visit("/blog/tegra/artigo/", {bare: true});
+    t.clock.now += 1000; other.consent(false, false); t.clock.now += 1000; other.consent(true, false); l.foreign();
+    none(await l.submit(), ORIGEM, "outra aba");
+  },
+  "localStorage ilegível: vale a escolha em memória": async t => {
+    const l = t.visit("/" + A); l.ctx.localStorage.getItem = () => { throw Error("bloqueado"); }; l.consent(true, true); isA(await l.submit());
+  },
   "UTM com referência do próprio site não é toque": async t => {
     accepted(t); t.visit("/" + A, {referrer: GOOGLE}); isA(await t.visit(ARIA + B, {referrer: ORIGIN + "/"}).submit());
   },
@@ -325,6 +358,11 @@ if (process.argv.includes("--mutations") && !process.exitCode) {
     "restauração do cache não registrada": ["if (event.persisted) syncAttribution();", ""],
     "só sinal válido conta como campanha": ["ATTRIBUTION_CAMPAIGN.some(key => params.has(key))", "ATTRIBUTION_CAMPAIGN.some(key => value(key))"],
     "ignora escolha feita fora do runtime": ["(unseen || !allowed(kind))", "(!allowed(kind))"],
+    "confia só na memória do consentimento": ["return record === undefined || record?.[kind] === true;", "return true;"],
+    "não percebe memória velha": [" || inMemory !== consentAt);", ");"],
+    "não percebe outra aba": ["(!attributionSynced || consentForeign ||", "(!attributionSynced ||"],
+    "armazenamento ilegível bloqueia tudo": ["return record === undefined || record?.[kind] === true;", "return record?.[kind] === true;"],
+    "regravação local vira revogação": [" &&\n      (!attributionSynced || consentForeign || inMemory !== consentAt);", ";"],
     "falha de storage sem memória": ["text || attributionMemory ||", "text ||"],
     "storage sem validação": ["const found = attributionValue(key, touch[kind]?.[key]);", "const found = touch[kind]?.[key];"]
   };
