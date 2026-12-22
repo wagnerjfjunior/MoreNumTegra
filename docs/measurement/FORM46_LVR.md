@@ -20,6 +20,28 @@ POST real fora do host comercial. Nenhum teste aqui comprova persistência na Gr
 - Consulta da URL atual e cookies disponíveis no envio. Não preserva a primeira campanha em navegação interna.
 - Sem confirmação válida da Greenn não há marcador de sucesso. A página de agradecimento mantém o
   comportamento anterior para marcadores antigos e para o formulário 47.
-- Antes de promover, revisar o snapshot congelado de runtime.js em scripts/validate-mercado-editorial-20261028.mjs.
-  Esta branch de teste mantém a referência original e altera o runtime, portanto a comparação estrita falhará.
-- Homologação externa e publicação dependem de autorização própria.
+- A referência fixa de runtime.js é 6118eb636734730dde759998aef8b2a3c69d5709. Preservar por merge commit.
+- A homologação com lead em produção será conduzida pelo responsável comercial.
+
+## Promoção e reversão do formulário 46
+
+Base main antes da mudança: 907b623f31fb59b395b3993d58aaefe1327a982a.
+Apenas documentação desde o último deploy em produção, 9c0f6792ced1889f0cb26906572ec714d8044ad1.
+Projeto Vercel morenumtegra, origem www.moretegra.com.br, deploy anterior READY
+`dpl_2DABhqzJYjoYgHGyHWopD4FBGhqP`. Conferir novamente os aliases antes de agir.
+
+1. Após o merge, confrontar SHA do deployment com o commit de merge e verificar os dois runtimes,
+   o adaptador de agradecimento, Ária e uma página RJ. Não gerar conversão de teste automaticamente.
+2. Interromper os testes se houver falha de cadastro, perda de ACK ou do redirecionamento,
+   cartão ou conversão duplicada, divergência de ID entre POST e evento, regressão RJ ou envio
+   de identificadores sem autorização. Guardar horário, rota, ID de QA e nomes dos campos sem valores.
+3. Com autorização do Wagner, confirmar se há mudanças posteriores. Se não houver, em incidente
+   crítico restaurar o deployment anterior pelo Instant Rollback da Vercel. Se houver mudança posterior,
+   não restaurar o site inteiro sem avaliar o impacto. Conferir os aliases e os arquivos servidos.
+4. Para alinhar o GitHub, criar branch a partir da main atual. Usar `git revert -m 1 <SHA-do-merge>`
+   apenas no merge deste PR, resolver conflitos revisando alterações posteriores, verificar se a referência
+   anterior do validador foi restaurada, abrir PR e cumprir revisão, CI e autorização de merge.
+   Após rollback instantâneo, confirmar se a promoção automática foi retomada antes de promover o revert.
+5. Verificar novamente versões, consentimento, formulário, ACK e /obrigado/ sem duplicidade.
+   A reversão não exclui registros externos nem desfaz transmissões. Reconciliar os IDs de QA
+   separadamente. Não reenviar formulários. Não alterar Greenn, Make, GTM ou DNS.
