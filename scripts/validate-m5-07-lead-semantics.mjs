@@ -19,7 +19,7 @@ assert(runtime.includes("project_name: PROJECT_NAME_OVERRIDES[offerName] || offe
 for (const [name, source] of [["runtime", runtime], ["runtime-resf-phone-v1", read("src-greenn/preview/runtime-resf-phone-v1.js")]]) {
   const ack = source.indexOf("const ack = await readAck(response, sentForm);");
   const reject = source.indexOf("if (!ack.ok)", ack);
-  const binding = source.indexOf("const binding = setPendingLead(form, updAccepted);", reject);
+  const binding = source.indexOf("const binding = setPendingLead(form, updAccepted, correlationId);", reject);
   const stage = source.indexOf("window.MNTUPD.stage({ack:true,binding", binding);
   const redirect = source.indexOf('window.location.assign("/obrigado/");', stage);
   assert(ack >= 0 && reject > ack && binding > reject && stage > binding && redirect > stage &&

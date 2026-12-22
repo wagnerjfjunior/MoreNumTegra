@@ -71,7 +71,92 @@
     return `(${value.slice(0, 2)}) ${value.slice(2, 7)}-${value.slice(7)}`;
   }
 
-  function setPendingLead(form, updAllowed) {
+  // Ignore default highlights. Only an explicit choice on this page identifies a unit.
+  let chosenUnit = "";
+  document.addEventListener("click", event => {
+    const option = event.target?.closest?.("button[data-aria-unit],button[data-mozae-unit],button[data-bueno-unit],button[data-ypy-unit],button[data-mnt-unit]");
+    if (!option || option.disabled || !event.isTrusted) return;
+    const data = option.dataset;
+    chosenUnit = data.ariaUnit || data.mozaeUnit || data.buenoUnit || data.ypyUnit || data.mntUnit || "";
+  }, true);
+
+  // Greenn 46: only current-page attribution. No query strings in storage or dataLayer.
+  function appendGreenn46(payload, form, modal) {
+    if (form.dataset.formId !== "46" || formIdOf(form) !== "46") return null;
+    let id = null;
+    const put = (key, value) => { if (value) payload.append(key, value); };
+    try {
+      const project = measurementProjectContext(form).project_name;
+      if (project && !/[<>@\\\r\n]/.test(project)) put("project_name", project);
+      const unit = form.dataset.unitId || (project && chosenUnit);
+      if (unit && /^[A-Za-z0-9_-]{1,32}$/.test(unit)) put("unit_id", unit);
+      put("form_placement", modal ? "whatsapp_modal" : "form_46");
+      const reason = form.querySelector('[data-wag="reason"]:checked')?.value;
+      const intent = Object.keys(FORM_INTENT_VALUES).find(k =>
+        FORM_INTENT_VALUES[k] === form.elements["texto-livre"]?.value);
+      put("intent_type", modal && /^(valores|plantas|disponibilidade|visita|localizacao|duvida)$/.test(reason)
+        ? reason : intent || (modal ? "whatsapp_contact" : "contact"));
+
+      const allowed = kind => window.MNTConsent?.allowed(kind) === true;
+      const analytics = allowed("analytics"), marketing = allowed("marketing");
+      if (!analytics && !marketing) return null;
+      if (analytics) {
+        id = window.crypto?.randomUUID?.() || null;
+        put("mnt-event-id", id);
+        put("event_id", id);
+      }
+      const params = new URLSearchParams(window.location.search);
+      const param = key => params.getAll(key).length === 1 ? params.get(key) : "";
+      const cookies = new Map();
+      try {
+        for (const pair of document.cookie.split(/;\s*/)) {
+          const i = pair.indexOf("=");
+          const name = pair.slice(0, i);
+          if ((analytics && ["_ga", "_ga_57M2XR0CY2"].includes(name)) ||
+              (marketing && ["_fbc", "_fbp", "_ttp"].includes(name))) cookies.set(name, pair.slice(i + 1));
+        }
+      } catch (_) { /* Cookies blocked: retain URL attribution. */ }
+      if (analytics) {
+        const path = window.location.pathname;
+        const safePath = /^\/(?:[a-z0-9_-]+\/)*$/.test(path) && !/\d{10,}/.test(path);
+        if (safePath) put("conversion_page", path);
+        // Only label a landing page when the first navigation is identifiable.
+        let ref;
+        try { if (document.referrer) ref = new URL(document.referrer); } catch (_) {}
+        if (ref && /^https?:$/.test(ref.protocol) && ref.origin !== window.location.origin)
+          put("original_referrer", ref.origin);
+        if (safePath && (!document.referrer || (ref && ref.origin !== window.location.origin)))
+          put("landing_page", window.location.origin + path);
+        for (const key of ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","utm_id",
+                           "traffic_source","traffic_medium","traffic_channel"]) {
+          const value = param(key) || (key === "traffic_source" ? param("utm_source") :
+            key === "traffic_medium" ? param("utm_medium") : "");
+          if (value && /^[\p{L}\p{N} _.-]{1,120}$/u.test(value) &&
+              (!/^[\d .-]+$/.test(value) || value.length < 10 || key === "utm_id")) put(key, value);
+        }
+        const client = /^GA\d+\.\d+\.(\d+\.\d+)$/.exec(cookies.get("_ga") || "");
+        if (client) put("ga_client_id", client[1]);
+        const ga = cookies.get("_ga_57M2XR0CY2") || "";
+        const old = /^GS1\.\d+\.(\d+)\.(\d+)(?:\.|$)/.exec(ga);
+        const fields = /^GS2\.\d+\./.test(ga) ? ga.split(".").slice(2).join(".").split("$") : [];
+        put("ga_session_id", old?.[1] || fields.find(s => /^s\d+$/.test(s))?.slice(1));
+        put("ga_session_number", old?.[2] || fields.find(s => /^o\d+$/.test(s))?.slice(1));
+      }
+      if (marketing) {
+        const token = value => value && /^[A-Za-z0-9_.~-]{1,500}$/.test(value) ? value : "";
+        for (const key of ["gclid","gbraid","wbraid","fbclid","ttclid","msclkid","li_fat_id"])
+          put(key, token(param(key)));
+        for (const key of ["fbc","fbp"]) {
+          const value = cookies.get("_" + key);
+          if (value && /^fb\.\d\.\d{10,13}\.[A-Za-z0-9_-]{1,500}$/.test(value)) put(key, value);
+        }
+        put("ttp", token(cookies.get("_ttp")));
+      }
+    } catch (_) { /* Optional metadata must never prevent a commercial submission. */ }
+    return id;
+  }
+
+  function setPendingLead(form, updAllowed, correlationId) {
     try {
       const marker = {
         version: 2,
@@ -79,6 +164,7 @@
         form_id: formIdOf(form),
         ...measurementProjectContext(form)
       };
+      if (correlationId && window.MNTConsent?.allowed("analytics")) marker.correlation_id = correlationId;
       if (updAllowed && typeof window.crypto?.randomUUID === 'function') {
         try { marker.upd_nonce = window.crypto.randomUUID(); } catch (_) {}
       }
@@ -709,6 +795,7 @@
       payload.append("email", result.email);
       payload.append("telefone", result.phone);
       if (result.leadContext) payload.append("texto-livre", result.leadContext);
+      const correlationId = appendGreenn46(payload, form, hooks.isModal);
       const sentForm = {form_id: Number(formIdOf(form)), nome: result.name, email: result.email, telefone: result.phone};
 
       try {
@@ -726,7 +813,7 @@
           return;
         }
         const updAccepted = !!(updAtSubmit && updRevision === updAtRevision && window.MNTConsent?.allowed('upd') && window.MNTUPD?.allowed());
-        const binding = setPendingLead(form, updAccepted);
+        const binding = setPendingLead(form, updAccepted, correlationId);
         try { if (binding && updAccepted) await window.MNTUPD.stage({ack:true,binding,email:sentForm.email,phone:sentForm.telefone,consentAtSubmit:true}); } catch (_) {}
         // Gateway Meta: mesmo aceite especifico (upd), hash proprio no formato Meta; falha nunca bloqueia o cadastro.
         try { if (updAccepted && window.MNTGW) await window.MNTGW.stage({ack:true,email:sentForm.email,phone:sentForm.telefone,consentAtSubmit:true}); } catch (_) {}

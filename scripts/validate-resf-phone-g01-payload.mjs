@@ -15,7 +15,12 @@ async function testRuntime(source,check){
  class Data {constructor(){this.map={}}append(k,v){this.map[k]=v}}
  class Abort {constructor(){this.signal={}}abort(){}}
  const results=[];
+ const uuid="e4dd5c2e-89d4-48c1-813d-1ca6df16bdb6";
  for(const spec of [
+ {name:"SP Greenn attribution",tracking:true,region:"SP",id:"46",iso:"BR",phone:"11987654321",want:"+5511987654321"},
+ {name:"SP Greenn rejected ACK",tracking:true,region:"SP",id:"46",iso:"BR",phone:"11987654321",want:"+5511987654321",ackBad:true,noAck:true},
+ {name:"SP consent revoked during POST",tracking:true,revoke:true,region:"SP",id:"46",iso:"BR",phone:"11987654321",want:"+5511987654321"},
+ {name:"RJ unchanged even with consent",tracking:true,region:"RJ",id:"47",iso:"BR",phone:"11987654321",want:"+5511987654321"},
  {name:"SP nacional BR",region:"SP",id:"46",iso:"BR",phone:"11987654321",want:"+5511987654321"},
  {name:"SP fallback internacional",region:"SP",id:"46",iso:"OTHER",phone:"00351912345678",want:"+351912345678"},
  {name:"RJ Itália",region:"RJ",id:"47",iso:"IT",phone:"0212345678",want:"+390212345678"},
@@ -37,16 +42,40 @@ async function testRuntime(source,check){
   const sent=[],redirects=[],storage=[];
   const document={querySelector:()=>form,documentElement:{dataset:{}},addEventListener(){},readyState:"complete"};
   const window={location:{hostname:spec.preview?"preview.vercel.app":"www.moretegra.com.br",search:"",assign:u=>redirects.push(u)},setTimeout:()=>1,clearTimeout(){},sessionStorage:{setItem:(k,v)=>storage.push([k,v]),removeItem(){}}};
-  const fetch=async(url,opts)=>{sent.push({url,payload:opts.body.map});if(spec.network)throw Error("network mock");const m=opts.body.map;return {ok:true,status:spec.ackStatus??200,json:async()=>spec.ackBad?{}:{lead:{id:3030,register_form:Number(m.form_id),status:"active",origin:"Cadastro formulario",name:m.nome,email:m.email,phone:m.telefone}}}};
+  let revoked=false;
+  if(spec.tracking){
+    window.MNTConsent={allowed:k=>!revoked&&(k==="analytics"||k==="marketing")};
+    window.crypto={randomUUID:()=>uuid};
+    window.location.search="?utm_source=qa&gclid=test123&email=ignore";
+    window.location.origin="https://www.moretegra.com.br";
+    window.location.pathname="/";
+    document.cookie="_ga=GA1.2.123.456";
+  }
+  const fetch=async(url,opts)=>{if(spec.revoke)revoked=true;sent.push({url,payload:opts.body.map});if(spec.network)throw Error("network mock");const m=opts.body.map;return {ok:true,status:spec.ackStatus??200,json:async()=>spec.ackBad?{}:{lead:{id:3030,register_form:Number(m.form_id),status:"active",origin:"Cadastro formulario",name:m.nome,email:m.email,phone:m.telefone}}}};
   const isolated=source.replace("    initConsent();\n    initCapiitoloExperience();\n    initForm();","    initForm();");
   check(isolated!==source,"harness startup");
-  new Function("document","window","HTMLFormElement","HTMLSelectElement","Element","FormData","AbortController","URLSearchParams","fetch",isolated)(document,window,Form,Field,Field,Data,Abort,Params,fetch);
+  new Function("document","window","HTMLFormElement","HTMLSelectElement","Element","FormData","AbortController","URLSearchParams","fetch",isolated)(document,window,Form,Field,Field,Data,Abort,spec.tracking?URLSearchParams:Params,fetch);
   if(spec.input)phone.listeners.input();
   if(spec.change){country.listeners.change();check(phone.value===spec.phone,spec.name+" preservation")}
   const event={preventDefault(){}};
   if(spec.double)await Promise.all([form.listeners.submit(event),form.listeners.submit(event)]);else await form.listeners.submit(event);
   if(spec.blocked){check(sent.length===0,spec.name+" blocked");check(redirects.length===0,spec.name+" redirect");}
   else{check(sent.length===1,spec.name+" single request");const {url,payload}=sent[0];check(url==="https://back.gdigital.com.br/form/register",spec.name+" endpoint");check(payload.form_id===spec.id&&payload.tenant_id==="313"&&payload.title==="MoreEmUmTegra"&&payload.telefone===spec.want,spec.name+" payload "+JSON.stringify(payload));check(payload["texto-livre"]==="Projeto sintético | Condições e disponibilidade",spec.name+" context");check(spec.network?redirects.length===0&&!!error.textContent:spec.noAck?redirects.length===0&&storage.length===0&&/não conseguimos confirmar/i.test(error.textContent)&&!/recebida/i.test(status.textContent||""):redirects[0]==="/obrigado/"&&storage.length===1,spec.name+" success or error");}
+  if(sent.length){
+    const p=sent[0].payload;
+    if(spec.tracking && spec.id==="46"){
+      check(p.utm_source==="qa" && p.gclid==="test123" && p.ga_client_id==="123.456",spec.name+" tracking");
+      check(p.event_id===uuid && p["mnt-event-id"]===uuid && p.email==="teste@example.invalid","ID before POST and email protected");
+      if(!spec.noAck){
+        const marker=JSON.parse(storage[0][1]);
+        check(marker.correlation_id===(spec.revoke?undefined:uuid),"ID only after ACK and active consent");
+        check(!/gclid|utm_source|@|test123/.test(storage[0][1]),"no attribution details in marker");
+      }
+    }else{
+      check(!p.utm_source && !p.gclid && !p.event_id && !p.ga_client_id,"no unauthorized tracking");
+      if(spec.id==="47")check(!p.project_name && !p.form_placement,"RJ unchanged");
+    }
+  }
   results.push(spec.name);
  }
  return results;
