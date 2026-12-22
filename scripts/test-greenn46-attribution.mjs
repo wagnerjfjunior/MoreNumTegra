@@ -29,6 +29,10 @@ for (const file of ["runtime.js","runtime-resf-phone-v1.js"]) {
     if (modal) click({isTrusted:true,target:{closest:()=>({dataset:{ariaUnit:"2102"}})}});
     const id=ctx.appendGreenn46({append:(k,v)=>{assert(!(k in values));values[k]=v;}},form,modal);
     ctx.setPendingLead(form,false,id);
+    // P0 #733: a origem consentida fica em chave própria da sessão; o marcador de lead continua sem ela.
+    const attribution=storage.get("mnt.attribution.session.v1");
+    assert.equal(Boolean(attribution),formId==="46"&&(analytics||marketing));
+    storage.delete("mnt.attribution.session.v1");
     const marker=JSON.stringify([...storage]);
     assert(!/fbclid|utm_|test@|_ga|private|not exported/.test(marker));
     window.location={hostname:"www.moretegra.com.br",pathname:"/obrigado/"};

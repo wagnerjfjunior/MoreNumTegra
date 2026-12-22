@@ -93,7 +93,154 @@
     chosenUnit = data.ariaUnit || data.mozaeUnit || data.buenoUnit || data.ypyUnit || data.mntUnit || "";
   }, true);
 
-  // Greenn 46: only current-page attribution. No query strings in storage or dataLayer.
+  // MNT_ATTRIBUTION_BEGIN
+  // P0 #733: aquisição (de onde a visita veio) separada da conversão (onde e quando o formulário foi enviado).
+  // Bloco idêntico em runtime.js e runtime-resf-phone-v1.js (scripts/test-attribution-engine.mjs).
+  // - A URL só é lida depois do consentimento; cada categoria guarda apenas os próprios campos.
+  // - Um toque é sempre UMA chegada inteira: campos de chegadas diferentes nunca são combinados.
+  // - Navegação interna não é toque. Direto não substitui o último toque não direto.
+  // - Sessão da aba, janela fixa de 24 h. Nunca guarda query bruta, hash de query, nome, e-mail ou telefone.
+  // - Revogar apaga a categoria e deixa uma trava sem identificadores: reconceder não restaura o que foi apagado.
+  const ATTRIBUTION_KEY = "mnt.attribution.session.v1";
+  const ATTRIBUTION_TTL_MS = 24 * 60 * 60 * 1000;
+  const ATTRIBUTION_TOUCHES = Object.freeze(["first", "last", "last_non_direct"]);
+  const ATTRIBUTION_FIELDS = Object.freeze({
+    analytics: Object.freeze(["original_referrer","landing_page","utm_source","utm_medium","utm_campaign","utm_term",
+      "utm_content","utm_id","traffic_source","traffic_medium","traffic_channel"]),
+    marketing: Object.freeze(["gclid","gbraid","wbraid","fbclid","ttclid","msclkid","li_fat_id"])
+  });
+  const ATTRIBUTION_KINDS = Object.freeze(Object.keys(ATTRIBUTION_FIELDS));
+  let attributionMemory = null; // cópia em texto para quando o sessionStorage não está disponível
+  let attributionReadable = true;
+  let arrivalAt = Date.now();
+
+  function attributionPath(path) {
+    return /^\/(?:[a-z0-9_-]+\/)*$/.test(path) && !/\d{10,}/.test(path) ? path : "";
+  }
+
+  function attributionValue(key, raw) {
+    const value = typeof raw === "string" ? raw : "";
+    if (!value) return "";
+    if (ATTRIBUTION_FIELDS.marketing.includes(key)) return /^[A-Za-z0-9_.~-]{1,500}$/.test(value) ? value : "";
+    if (key === "original_referrer") return /^https?:\/\/[A-Za-z0-9.-]{1,253}(?::\d{1,5})?$/.test(value) ? value : "";
+    if (key === "landing_page") {
+      const origin = window.location.origin;
+      return value.startsWith(origin + "/") && attributionPath(value.slice(origin.length)) ? value : "";
+    }
+    return /^[\p{L}\p{N} _.-]{1,120}$/u.test(value) &&
+      (!/^[\d .-]+$/.test(value) || value.length < 10 || key === "utm_id") ? value : "";
+  }
+
+  // Lê a chegada deste documento. Só devolve valores das categorias autorizadas em `kinds`.
+  function readArrival(kinds) {
+    const params = new URLSearchParams(window.location.search);
+    const param = key => params.getAll(key).length === 1 ? params.get(key) : "";
+    let ref = null;
+    try { if (document.referrer) ref = new URL(document.referrer); } catch (_) {}
+    const raw = {
+      original_referrer: ref && /^https?:$/.test(ref.protocol) ? ref.origin : "",
+      landing_page: window.location.origin + window.location.pathname,
+      traffic_source: param("traffic_source") || param("utm_source"),
+      traffic_medium: param("traffic_medium") || param("utm_medium")
+    };
+    const value = key => attributionValue(key, key in raw ? raw[key] : param(key));
+    const arrival = {
+      internal: !!ref && (ref.origin === window.location.origin || /(?:^|\.)moretegra\.com\.br$/.test(ref.hostname)),
+      // Com a publicidade recusada, só se sabe que a chegada não foi direta; o identificador não é lido adiante.
+      direct: !document.referrer && !["utm_source", ...ATTRIBUTION_FIELDS.marketing].some(key => value(key)),
+      analytics: {}, marketing: {}
+    };
+    for (const kind of kinds) for (const key of ATTRIBUTION_FIELDS[kind]) {
+      const found = value(key);
+      if (found) arrival[kind][key] = found;
+    }
+    return arrival;
+  }
+
+  function loadAttribution() {
+    let text = null, state = null;
+    try { text = window.sessionStorage.getItem(ATTRIBUTION_KEY); attributionReadable = true; }
+    catch (_) { attributionReadable = false; }
+    try { state = JSON.parse(text || attributionMemory || "null"); } catch (_) {}
+    if (!state || state.v !== 1) return null;
+    const flags = source => ({analytics: source?.analytics === true, marketing: source?.marketing === true});
+    const expires = Number.isSafeInteger(state.expires_at) ? state.expires_at : 0;
+    const now = Date.now(), alive = expires > now && expires <= now + ATTRIBUTION_TTL_MS;
+    const clean = {v: 1, expires_at: expires, granted: flags(state.granted), blocked: flags(state.blocked)};
+    for (const name of ATTRIBUTION_TOUCHES) {
+      const touch = alive ? state[name] : null;
+      clean[name] = null;
+      if (!touch || !Number.isSafeInteger(touch.at)) continue;
+      clean[name] = {at: touch.at, direct: touch.direct === true, analytics: {}, marketing: {}};
+      for (const kind of ATTRIBUTION_KINDS) for (const key of ATTRIBUTION_FIELDS[kind]) {
+        const found = attributionValue(key, touch[kind]?.[key]);
+        if (found) clean[name][kind][key] = found;
+      }
+    }
+    return clean;
+  }
+
+  function saveAttribution(state) {
+    attributionMemory = JSON.stringify(state);
+    if (!attributionReadable) return;
+    try { window.sessionStorage.setItem(ATTRIBUTION_KEY, attributionMemory); }
+    catch (_) { try { window.sessionStorage.removeItem(ATTRIBUTION_KEY); } catch (_) {} }
+  }
+
+  // Roda ao carregar, a cada mudança de consentimento e no envio. Devolve o estado vigente ou null.
+  function syncAttribution() {
+    const allowed = kind => window.MNTConsent?.allowed(kind) === true;
+    let state = loadAttribution();
+    if (!state) {
+      if (!ATTRIBUTION_KINDS.some(allowed)) return null;
+      state = {v: 1, expires_at: 0, granted: {}, blocked: {}, first: null, last: null, last_non_direct: null};
+    }
+    const touches = () => ATTRIBUTION_TOUCHES.map(name => state[name]).filter(Boolean);
+    for (const kind of ATTRIBUTION_KINDS) {
+      if (state.granted[kind] && !allowed(kind)) state.blocked[kind] = true;
+      state.granted[kind] = allowed(kind);
+      if (!allowed(kind) || state.blocked[kind]) for (const touch of touches()) touch[kind] = {};
+    }
+    const usable = ATTRIBUTION_KINDS.filter(kind => state.granted[kind] && !state.blocked[kind]);
+    if (!usable.length) {
+      for (const name of ATTRIBUTION_TOUCHES) state[name] = null;
+      state.expires_at = 0;
+    } else if (Date.now() - arrivalAt < ATTRIBUTION_TTL_MS) observeArrival(state, usable, touches);
+    saveAttribution(state);
+    return state;
+  }
+
+  function observeArrival(state, usable, touches) {
+    const arrival = readArrival(usable);
+    if (arrival.internal) return;
+    const type = window.performance?.getEntriesByType?.("navigation")?.[0]?.type;
+    const repeated = type === "reload" || type === "back_forward";
+    // Recarregar a mesma chegada não cria toque; permite completar a categoria aceita depois.
+    if (repeated && state.last && arrival.analytics.landing_page &&
+        JSON.stringify(arrival.analytics) === JSON.stringify(state.last.analytics)) arrivalAt = state.last.at;
+    const known = touches().filter(touch => touch.at === arrivalAt);
+    for (const touch of known) for (const kind of usable)
+      if (!Object.keys(touch[kind]).length) touch[kind] = {...arrival[kind]};
+    // Voltar ou recarregar não reabre uma campanha antiga nem uma janela vencida.
+    if (known.length || (repeated && state.expires_at)) return;
+    const touch = {at: arrivalAt, direct: arrival.direct, analytics: arrival.analytics, marketing: arrival.marketing};
+    if (!state.first) { state.first = touch; state.expires_at = arrivalAt + ATTRIBUTION_TTL_MS; }
+    state.last = touch;
+    if (!touch.direct) state.last_non_direct = touch;
+  }
+
+  // O CRM só tem um conjunto de campos de origem: vai inteiro do último toque não direto (ou do direto, se for o único).
+  // Primeiro e último toques ficam na sessão até a Greenn ter campos próprios validados.
+  function acquisitionForCrm() {
+    try {
+      const state = syncAttribution();
+      const touch = state && (state.last_non_direct || state.last);
+      return {...touch?.analytics, ...touch?.marketing, blocked: state?.blocked.marketing === true};
+    } catch (_) { return {}; }
+  }
+  // MNT_ATTRIBUTION_END
+
+  // Greenn 46: acquisition from the session touch, conversion from the current page. Nothing here goes to dataLayer.
   function appendGreenn46(payload, form, modal) {
     if (form.dataset.formId !== "46" || formIdOf(form) !== "46") return null;
     let id = null;
@@ -118,8 +265,7 @@
         put("mnt-event-id", id);
         put("event_id", id);
       }
-      const params = new URLSearchParams(window.location.search);
-      const param = key => params.getAll(key).length === 1 ? params.get(key) : "";
+      const acquisition = acquisitionForCrm();
       const cookies = new Map();
       try {
         for (const pair of document.cookie.split(/;\s*/)) {
@@ -130,23 +276,8 @@
         }
       } catch (_) { /* Cookies blocked: retain URL attribution. */ }
       if (analytics) {
-        const path = window.location.pathname;
-        const safePath = /^\/(?:[a-z0-9_-]+\/)*$/.test(path) && !/\d{10,}/.test(path);
-        if (safePath) put("conversion_page", path);
-        // Only label a landing page when the first navigation is identifiable.
-        let ref;
-        try { if (document.referrer) ref = new URL(document.referrer); } catch (_) {}
-        if (ref && /^https?:$/.test(ref.protocol) && ref.origin !== window.location.origin)
-          put("original_referrer", ref.origin);
-        if (safePath && (!document.referrer || (ref && ref.origin !== window.location.origin)))
-          put("landing_page", window.location.origin + path);
-        for (const key of ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","utm_id",
-                           "traffic_source","traffic_medium","traffic_channel"]) {
-          const value = param(key) || (key === "traffic_source" ? param("utm_source") :
-            key === "traffic_medium" ? param("utm_medium") : "");
-          if (value && /^[\p{L}\p{N} _.-]{1,120}$/u.test(value) &&
-              (!/^[\d .-]+$/.test(value) || value.length < 10 || key === "utm_id")) put(key, value);
-        }
+        put("conversion_page", attributionPath(window.location.pathname));
+        for (const key of ATTRIBUTION_FIELDS.analytics) put(key, acquisition[key]);
         const client = /^GA\d+\.\d+\.(\d+\.\d+)$/.exec(cookies.get("_ga") || "");
         if (client) put("ga_client_id", client[1]);
         const ga = cookies.get("_ga_57M2XR0CY2") || "";
@@ -157,10 +288,10 @@
       }
       if (marketing) {
         const token = value => value && /^[A-Za-z0-9_.~-]{1,500}$/.test(value) ? value : "";
-        for (const key of ["gclid","gbraid","wbraid","fbclid","ttclid","msclkid","li_fat_id"])
-          put(key, token(param(key)));
+        for (const key of ATTRIBUTION_FIELDS.marketing) put(key, acquisition[key]);
         for (const key of ["fbc","fbp"]) {
-          const value = cookies.get("_" + key);
+          // _fbc carrega o fbclid: depois de uma revogação ele também não volta nesta sessão.
+          const value = key === "fbc" && acquisition.blocked ? "" : cookies.get("_" + key);
           if (value && /^fb\.\d\.\d{10,13}\.[A-Za-z0-9_-]{1,500}$/.test(value)) put(key, value);
         }
         put("ttp", token(cookies.get("_ttp")));
@@ -941,6 +1072,8 @@
   window.MNTLeadForm = Object.freeze({version: 1, kind: "iso", bind: bindLeadForm, locked: () => LEAD_LOCK.ack});
 
   function start() {
+    try { syncAttribution(); } catch (_) {}
+    document.addEventListener("mnt:consent-changed", () => { try { syncAttribution(); } catch (_) {} });
     initConsent();
     initCapiitoloExperience();
     initForm();
