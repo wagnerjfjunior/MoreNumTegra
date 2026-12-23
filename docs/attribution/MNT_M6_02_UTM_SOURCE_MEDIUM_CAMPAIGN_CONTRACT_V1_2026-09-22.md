@@ -4,6 +4,36 @@ Date: `2026-09-22`
 
 Status: `COMPLETE / DESIGN_CANONICALIZED / NO_RUNTIME_OR_EXTERNAL_PLATFORM_MUTATION`
 
+## Form 46 amendment
+
+2026-12-22
+
+This amendment applies only to MoreNumTegra SP Form 46, including the WhatsApp modal. It requires explicit adoption and a matching release. It grants no deployment or platform permission. The original v1 rules remain the default for all other scopes, including Form 47.
+
+The scoped profile below overrides sections 4, 12–18, 21–23 and their JSON defaults only for inbound recognition, storage and CRM transport. Campaign authoring, paid launch controls and canonical URLs remain unchanged. The 30-day localStorage proposal does not apply here. Until the session engine ships, the #732 implementation reads only the current page.
+
+### Registration fields
+
+The [JSON companion](./MNT_UTM_CONTRACT_V1.json) lists the 33 possible additional keys in `form46_profile`. These are an allowlist, never a completeness target. Keep the standard tenant, form and contact fields separate. Use the existing form encoding and send each present field once to Green Sales. Do not put tracking data in free text.
+
+| Group | Conditions and source |
+| --- | --- |
+| commercial | Request context and optional unit. Keep contact available after refusal. |
+| analytics_acquisition | Analytics consent. Referrer origin only, same-site landing URL without query or fragment, validated campaign and traffic values up to 120 characters. |
+| analytics_submission | Analytics consent. Current path, available GA client and session fields, and the same fresh UUID v4 under both event aliases when available. |
+| marketing_acquisition | Marketing consent. Allowed click tokens only, up to 500 characters. |
+| marketing_submission | Marketing consent. Validated browser cookie values at submission, subject to revocation. |
+
+### Session and consent
+
+Use a fixed 24-hour maximum attribution window from first touch in the tab. Never renew it on navigation. Expired touches cannot be used. Internal pages do not create a new acquisition. A campaign signal, even if incomplete, prevents inheriting an older ad. Omit invalid or repeated values. Use one whole last non-direct touch, falling back to the last direct touch if no non-direct touch exists. Unknown stays unknown. Do not infer a search query from utm_term.
+
+Store only permitted acquisition fields and control metadata in the session key. No raw query strings, contact details or hashed contact data in attribution. Recheck each category on submission and cache restoration. Honor the Consent V3 revocation record by timestamp and category. Clear disallowed fields on reconciliation. A new grant cannot revive a revoked click. Without reliable confirmation after restoration omit optional measurement and keep the registration. The separate enhanced measurement choice is unchanged.
+
+### Verification and rollback
+
+Test both runtimes with synthetic requests for full, partial and denied consent, history traversal, delayed consent, failed storage and the Form 47 control. Keep identifiers out of logs. Compare redacted CRM and webhook field presence separately from browser submission. A CRM screen alone cannot establish POST contents. No Make, Ads, GTM or gateway changes. If rollback is needed, revert the session engine through its release procedure and align the notice to current-page attribution. Reverting documentation alone cannot disable transmission.
+
 ## 1. Purpose
 
 Define the exact MoreNumTegra campaign-tagging contract that implements the M6-01 acquisition boundary without yet mutating runtime, GTM, GA4, Google Ads, Meta, Green/Form 46 or any paid-media platform.
@@ -619,7 +649,7 @@ D18 PROJECT_WINDOW = FIXED 30 DAYS
 D19 CONSENT_DENIED = NO PERSISTENCE / CLEAR PROJECT STORE
 D20 QUERY_CLEANUP = NO DESTRUCTIVE CLEANUP BY DEFAULT
 D21 INTERNAL_UTM_PROPAGATION = FORBIDDEN
-D22 CRM_ATTRIBUTION_TRANSPORT = STILL NOT AUTHORIZED
+D22 DEFAULT_OUTSIDE_FORM46_PROFILE CRM_ATTRIBUTION_TRANSPORT = STILL NOT AUTHORIZED
 D23 ACTIVE_CAMPAIGNS_CREATED = ZERO
 D24 RUNTIME_MUTATION = NONE
 ```
