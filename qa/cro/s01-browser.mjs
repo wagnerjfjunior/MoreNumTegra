@@ -40,7 +40,7 @@ async function scenario(choice,fn){
       return route.fulfill({contentType:types[ext],body:fs.readFileSync(file)});
     });
     await ctx.addInitScript(({choice})=>{
-      if(choice){const now=Date.now();localStorage.setItem('mnt.consent.v3',JSON.stringify({version:3,analytics:choice[0],marketing:choice[1],savedAt:now,expiresAt:now+365*86400000}));}
+      if(choice){const now=Date.now();localStorage.setItem('mnt.consent.v3',JSON.stringify({version:3,analytics:choice[0],marketing:choice[1],originNotice:1,savedAt:now,expiresAt:now+365*86400000}));}
       // Persist only test evidence across local documents, without transmitting it.
       window.addEventListener('pagehide',()=>{try{sessionStorage.setItem('s01.previous',JSON.stringify((window.dataLayer||[]).filter(x=>x?.event==='mnt_section_click')))}catch{}});
     },{choice});

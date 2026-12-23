@@ -28,7 +28,7 @@ try{
    return route.fulfill({contentType:types[ext],body:fs.readFileSync(local)});
   });
   await context.addInitScript(({choice})=>{
-   if(choice&&!localStorage.getItem('mnt.consent.v3')){const now=Date.now();localStorage.setItem('mnt.consent.v3',JSON.stringify({version:3,analytics:choice[0],marketing:choice[1],savedAt:now,expiresAt:now+365*86400000}))}
+   if(choice&&!localStorage.getItem('mnt.consent.v3')){const now=Date.now();localStorage.setItem('mnt.consent.v3',JSON.stringify({version:3,analytics:choice[0],marketing:choice[1],originNotice:1,savedAt:now,expiresAt:now+365*86400000}))}
    document.addEventListener('mnt:qa-probe',()=>{window.__qaDocumentListener=true;});
   },{choice});
   const page=await context.newPage();

@@ -124,15 +124,16 @@
     if (!record) return record;
     let lock = null;
     try { lock = JSON.parse(window.sessionStorage.getItem("mnt.consent.v3.revoked")); } catch (_) {}
-    return Number.isSafeInteger(lock?.at) && record.savedAt <= lock.at ? {savedAt: lock.at,
+    return Number.isSafeInteger(lock?.at) && record.savedAt <= lock.at ? {savedAt: lock.at, originNotice: record.originNotice,
       analytics: record.analytics === true && lock.analytics === true,
       marketing: record.marketing === true && lock.marketing === true} : record;
   }
 
+  // Origem e identificadores só vão à Green com aceite dado depois do aviso que cita esse uso (originNotice, Consent V3).
   function consentAllows(kind) {
     if (window.MNTConsent?.allowed(kind) !== true) return false;
     const record = storedConsent();
-    return record === undefined || record?.[kind] === true;
+    return record === undefined || (record?.[kind] === true && record.originNotice === 1);
   }
 
   function attributionPath(path) {
