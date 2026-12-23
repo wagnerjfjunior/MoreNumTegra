@@ -2,7 +2,7 @@
 
 Estado observado: `main` `e99d36d` (PR #732 mesclada em 22/12; o topo anterior, de 21/12, não a registrava). Candidato na branch `claude/p0-attribution-engine-20261222`, sem merge nem deploy. Regras, inventário dos 33 campos, testes, divergências e reversão: [FORM46_ATTRIBUTION_ENGINE_P0_2026-12-22.md](/docs/measurement/FORM46_ATTRIBUTION_ENGINE_P0_2026-12-22.md).
 
-Próxima ação: revisão independente do ChatGPT na PR Draft. Depois, o Wagner decide o texto da política de privacidade e o modelo de envio (último toque não direto) antes de autorizar Ready. Merge, deploy e teste com lead são autorizações separadas. Forms 47/48 e Cyrela ficam fora até reconciliação própria.
+Próxima ação: revisão independente do ChatGPT na PR Draft. Decisões do Wagner em 22/12/2026, 23:18: aceita a atualização dos contratos M6-01/M6-02, o último toque não direto como origem no CRM e o workflow `form46-attribution-engine.yml`. Falta a revisão jurídica dos textos de privacidade e da base legal, antes da ordem de Ready. Merge, deploy e teste com lead são autorizações separadas. Forms 47/48 e Cyrela ficam fora até reconciliação própria.
 
 As pendências da seção de 21/12 (WA-GATE) continuam abertas.
 
