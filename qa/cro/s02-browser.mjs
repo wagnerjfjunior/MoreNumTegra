@@ -24,7 +24,7 @@ async function scenario(choice,fn){
    return r.fulfill({contentType:type,body:fs.readFileSync(f===path.resolve(root,core)?overlay:f)});
   });
   await ctx.addInitScript(({choice})=>{
-   if(!localStorage.getItem('mnt.consent.v3')){const now=Date.now();localStorage.setItem('mnt.consent.v3',JSON.stringify({version:3,analytics:choice[0],marketing:choice[1],originNotice:1,savedAt:now,expiresAt:now+365*86400000}));}
+   if(!localStorage.getItem('mnt.consent.v3')){const now=Date.now();localStorage.setItem('mnt.consent.v3',JSON.stringify({version:3,analytics:choice[0],marketing:choice[1],savedAt:now,expiresAt:now+365*86400000}));}
    window.addEventListener('pagehide',()=>sessionStorage.setItem('s02.previous',JSON.stringify((window.dataLayer||[]).filter(e=>/^mnt_/.test(e?.event||'')))));
   },{choice});
   await fn(await ctx.newPage());
