@@ -8,7 +8,7 @@ Status: `COMPLETE / DESIGN_CANONICALIZED / NO_RUNTIME_OR_EXTERNAL_PLATFORM_MUTAT
 
 2026-12-22
 
-This amendment applies only to MoreNumTegra SP Form 46, including the WhatsApp modal. It requires explicit adoption and a matching release. It grants no deployment or platform permission. The original v1 rules remain the default for all other scopes, including Form 47.
+This amendment governs CRM attribution transport only for MoreNumTegra SP Form 46, including the WhatsApp modal. Consent-gated acquisition observation and session storage apply on all pages with the attribution runtime, including São Paulo and Rio de Janeiro; Form 47 does not receive this attribution payload. It requires explicit adoption and a matching release. It grants no deployment or platform permission. The original v1 rules remain the default for all other scopes, including Form 47.
 
 The scoped profile below overrides sections 4, 12–18, 21–23 and their JSON defaults only for inbound recognition, storage and CRM transport. Campaign authoring, paid launch controls and canonical URLs remain unchanged. The 30-day localStorage proposal does not apply here. Until the session engine ships, the #732 implementation reads only the current page.
 
@@ -28,7 +28,7 @@ The [JSON companion](./MNT_UTM_CONTRACT_V1.json) lists the 33 possible additiona
 
 Use a fixed 24-hour maximum attribution window from first touch in the tab. Never renew it on navigation. Expired touches cannot be used. Internal pages do not create a new acquisition. A campaign signal, even if incomplete, prevents inheriting an older ad. Omit invalid or repeated values. Use one whole last non-direct touch, falling back to the last direct touch if no non-direct touch exists. Unknown stays unknown. Do not infer a search query from utm_term.
 
-Store only permitted acquisition fields and control metadata in the session key. No raw query strings, contact details or hashed contact data in attribution. Recheck each category on submission and cache restoration. Honor the Consent V3 revocation record by timestamp and category. Clear disallowed fields on reconciliation. A new grant cannot revive a revoked click. Without reliable confirmation after restoration omit optional measurement and keep the registration. The separate enhanced measurement choice is unchanged.
+Store only permitted acquisition fields and control metadata in the session key. No raw query strings, contact details or hashed contact data in attribution. Recheck each category on submission and cache restoration. Honor the Consent V3 revocation record by timestamp and category. Clear disallowed fields by category on revocation and reconciliation; previously transmitted CRM data remains subject to its separate retention policy. A new grant cannot revive a revoked click. Without reliable confirmation after restoration omit optional measurement and keep the registration. The separate enhanced measurement choice is unchanged.
 
 ### Verification and rollback
 
