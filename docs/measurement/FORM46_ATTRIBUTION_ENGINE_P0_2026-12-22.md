@@ -3,7 +3,7 @@
 Estado: `CANDIDATO / PR DRAFT`. Não está em produção. Ready, merge e deploy exigem ordem separada do Wagner.
 
 - Tarefa: P0 — Attribution Engine · autoridade: Wagner, [issue #733](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733)
-- Base: main `e99d36d803dee19e23a11c92cec63541b5074469` (#732) · commit do runtime: `2b1f21d255755494e8c110fca34724b37d2ceb4a`
+- Base: main `e99d36d803dee19e23a11c92cec63541b5074469` (#732) · commit do runtime: `2f0f76655946d0fc58d67199c21546fe6a8142af`
 - Substitui como candidata a [#711](https://github.com/wagnerjfjunior/MoreNumTegra/pull/711), que segue aberta e intocada. Fechar é decisão do Wagner.
 
 ## O que muda
@@ -68,7 +68,7 @@ inclusive `original_referrer`, `landing_page`, `ga_client_id`, `ga_session_id`, 
 
 | Teste | Resultado local |
 |---|---|
-| `node scripts/test-attribution-engine.mjs --mutations` | 46/46 casos em cada runtime; 54/54 defeitos plantados acusados |
+| `node scripts/test-attribution-engine.mjs --mutations` | 47/47 casos em cada runtime; 56/56 defeitos plantados acusados |
 | `node qa/cro/fasttrack/attribution-bfcache.mjs` (Chromium real, Greenn interceptada) | 42/42; a versão anterior falha em 2 |
 | Os 29 casos iniciais contra a main `e99d36d` | 11/29 em cada runtime. Parte das falhas só confirma que o estado de sessão não existia |
 | `test-greenn46-attribution`, `lvr-form46` (64 simulações), `validate-resf-phone-g01-payload` | aprovados |
@@ -95,7 +95,8 @@ Limite: se gravação, remoção e trava falharem juntas em outra página, não 
 
 Autorizada pelo Wagner em 22/12/2026. Escolha feita sob o texto que cita a origem na Green Sales grava `originNotice: 1`. Sem esse campo, o
 aceite antigo segue valendo para análise e anúncios, mas o Form 46 não guarda nem envia origem e identificadores opcionais; o cadastro não muda.
-O banner volta, com a novidade em destaque, só para quem tinha aceitado alguma categoria. Teste: `qa/cro/fasttrack/origin-notice.mjs`, 24/24.
+O banner volta, com a novidade em destaque, só para quem tinha aceitado alguma categoria. Teste: `qa/cro/fasttrack/origin-notice.mjs`, 28/28.
+A abertura do banner cita a Green Sales antes de qualquer aceite. Sem registro válido do aviso, gravado ou em memória atual, nada opcional é enviado.
 **Ordem de publicação:** motor, texto e regra juntos. A #734 sozinha enviaria origem com base no aviso antigo.
 
 ## Divergências e lacunas para decisão
