@@ -3,7 +3,7 @@
 Estado: `CANDIDATO / PR DRAFT`. Não está em produção. Ready, merge e deploy exigem ordem separada do Wagner.
 
 - Tarefa: P0 — Attribution Engine · autoridade: Wagner, [issue #733](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733)
-- Base: main `e99d36d803dee19e23a11c92cec63541b5074469` (#732) · commit do runtime: `937f4797b9a27bb6dad99a884b4644ea904b8e48`
+- Base: main `e99d36d803dee19e23a11c92cec63541b5074469` (#732) · commit do runtime: `700613a48d71156e3aa7f8e059f375783975db22`
 - Substitui como candidata a [#711](https://github.com/wagnerjfjunior/MoreNumTegra/pull/711), que segue aberta e intocada. Fechar é decisão do Wagner.
 
 ## O que muda
@@ -57,21 +57,18 @@ Um lead real terá menos de 33 campos: ninguém chega por todas as plataformas a
 
 ## Lead 3073: seis campos ausentes no Make
 
-O payload e o consentimento desse lead não foram examinados. Causa **não determinada**.
+Fonte: [sfjm-workspace#72](https://github.com/wagnerjfjunior/sfjm-workspace/pull/72) (Draft). O cadastro exibido depois na Greenn tinha 14 campos,
+inclusive `original_referrer`, `landing_page`, `ga_client_id`, `ga_session_id`, `ga_session_number` e `fbp`. O webhook da tag 189 trazia oito.
 
-| Campo | O que o código da main permite afirmar | O que esta PR faz |
-|---|---|---|
-| `original_referrer`, `landing_page` | São omitidos sempre que o envio ocorre após navegação interna | Preserva a chegada; cobre esse caminho |
-| `ga_client_id`, `ga_session_id`, `ga_session_number` | São omitidos sem consentimento, sem cookie ou com formato não reconhecido | Não altera |
-| `fbp` | Idem, com consentimento de publicidade | Não altera |
-
-Também não se verificou se a perda ocorreu no POST, na Greenn ou no webhook do Make. Nenhum termo orgânico é atribuído a lead.
+- A diferença observada está entre a Greenn e o webhook. A tela posterior não comprova o conteúdo exato do POST original.
+- Causa **inconclusiva**. Esta PR não se propõe a resolver essa diferença; ela trata a perda da origem na navegação interna.
+- Make inalterado. Nenhum termo orgânico é atribuído a lead.
 
 ## Testes
 
 | Teste | Resultado local |
 |---|---|
-| `node scripts/test-attribution-engine.mjs --mutations` | 38/38 casos em cada runtime; 46/46 defeitos plantados acusados |
+| `node scripts/test-attribution-engine.mjs --mutations` | 45/45 casos em cada runtime; 52/52 defeitos plantados acusados |
 | `node qa/cro/fasttrack/attribution-bfcache.mjs` (Chromium real, Greenn interceptada) | 42/42; a versão anterior falha em 2 |
 | Os 29 casos iniciais contra a main `e99d36d` | 11/29 em cada runtime. Parte das falhas só confirma que o estado de sessão não existia |
 | `test-greenn46-attribution`, `lvr-form46` (64 simulações), `validate-resf-phone-g01-payload` | aprovados |
@@ -89,6 +86,10 @@ página restaurada do cache reabria campanha antiga, e a revogação fora do run
 Na segunda revisão (head `12415a1`), apontou que uma página restaurada do cache usava o consentimento antigo em memória. No Chromium,
 a recusa simples já era contida pela recarga do Consent V3; recusa seguida de novo aceite restaurava a origem. Agora o Form 46 confere a
 escolha gravada em cada envio, e qualquer escolha feita fora daquele documento trava a origem anterior.
+
+Na terceira revisão (head `f9ab4e3`), mostrou que a recusa se perdia com falha de leitura ou gravação do armazenamento. Agora a trava
+`mnt.consent.v3.revoked` é respeitada por categoria e data, e a memória do documento não vale após voltar do cache sem confirmação.
+Limite: se gravação, remoção e trava falharem juntas em outra página, não sobra prova da recusa para este documento conferir.
 
 ## Divergências e lacunas para decisão
 
