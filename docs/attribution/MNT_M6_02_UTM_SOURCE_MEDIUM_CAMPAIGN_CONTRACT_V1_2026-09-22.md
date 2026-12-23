@@ -4,6 +4,26 @@ Date: `2026-09-22`
 
 Status: `COMPLETE / DESIGN_CANONICALIZED / NO_RUNTIME_OR_EXTERNAL_PLATFORM_MUTATION`
 
+## Google Search ValueTrack amendment
+
+2026-12-23
+
+Scope: the Final URL Suffix of Google Ads Search campaigns that send traffic to MoreNumTegra. It requires explicit adoption and grants no media, deployment or runtime permission. For this scope only, it overrides the format rules of sections 11.1, 11.2 and 13 for `utm_content` and `utm_term`. Every other rule stays in force.
+
+Template, set at campaign level, with one `utm_id` and one `utm_campaign` per campaign:
+
+```text
+utm_id=<utm_id>&utm_source=google&utm_medium=cpc&utm_campaign=<utm_campaign>&utm_content=rsa-{creative}&utm_term={keyword}
+```
+
+- `{creative}` becomes the ad ID. The received value is `rsa-` plus digits. It identifies the ad, not the headline combination shown.
+- `{keyword}` becomes the keyword purchased in the account, with accents and spaces when the keyword has them. The value received by the site is limited to letters, numbers, space, `_`, `.` and `-`, up to 120 characters; anything else is discarded by the existing runtime.
+- The visitor's typed query is still forbidden in `utm_term`. It stays in the Google Ads search terms report and is not linked to a lead.
+- Purchased keywords must not contain personal data.
+- Each parameter appears once. The runtime discards a repeated parameter. A suffix set at a lower level (ad group, ad, keyword) replaces the campaign one, so leave those empty.
+- Before enabling AI Max, dynamic search ads or another keywordless match, check what `{keyword}` returns there.
+- Leads received before the change keep `rsa-01` and an empty term. Do not backfill.
+
 ## Form 46 amendment
 
 2026-12-22
