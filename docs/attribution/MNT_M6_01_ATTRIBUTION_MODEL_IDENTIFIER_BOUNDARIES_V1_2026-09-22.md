@@ -4,6 +4,16 @@ Date: `2026-09-22`
 
 Status: `COMPLETE / DESIGN_CANONICALIZED / NO_RUNTIME_OR_EXTERNAL_PLATFORM_MUTATION`
 
+## Form 46 amendment
+
+2026-12-22
+
+This amendment applies only to MoreNumTegra SP Form 46, including the WhatsApp modal. It requires explicit adoption and a matching release. It grants no deployment or platform permission. The original v1 rules remain the default for all other scopes, including Form 47.
+
+For that scope, the [M6-02 Form 46 profile](./MNT_M6_02_UTM_SOURCE_MEDIUM_CAMPAIGN_CONTRACT_V1_2026-09-22.md#form-46-amendment) takes precedence over sections 4–7, 9 and D10 only for acquisition, consent, storage and the specified CRM fields. The provider-specific exception permits the listed fields in the existing registration request. It does not permit using a CRM lead ID as an analytics identity, or sending CRM outcomes to advertising platforms.
+
+The CRM receives a single acquisition touch. First and last remain available in the tab for comparison. A direct return preserves the last non-direct touch. No identifier can be borrowed from an earlier campaign. Event and cookie values observed at submission describe conversion context and do not prove the original source. Count a confirmed registration only after a valid provider acknowledgement and preserve the existing one-time confirmation flow.
+
 ## 1. Scope
 
 Define the project-owned attribution model and the identity boundaries that later M6 tasks must preserve.
@@ -317,7 +327,7 @@ Future CRM attribution handoff requires a separate explicit contract defining:
 - security/logging;
 - rollback.
 
-Until then:
+Outside the adopted Form 46 profile:
 
 ```text
 UTM/CLICK_ID -> CRM = NOT_AUTHORIZED
@@ -437,7 +447,7 @@ D06 FINGERPRINTING = FORBIDDEN
 D07 UTM_CLASS = RESERVED / EXACT CONTRACT DEFERRED_TO_M6_02
 D08 GOOGLE_CLICK_IDS = gclid/wbraid/gbraid / OPAQUE / RESERVED
 D09 META_CLICK_IDENTIFIER_CONTRACT = NOT_DEFINED / DEFERRED
-D10 CRM_ATTRIBUTION_FIELDS = NOT_AUTHORIZED / PROVIDER_CONTRACT_REQUIRED
+D10 DEFAULT_OUTSIDE_FORM46_PROFILE CRM_ATTRIBUTION_FIELDS = NOT_AUTHORIZED / PROVIDER_CONTRACT_REQUIRED
 D11 GREEN_l__AND_p_id = NOT LEAD/ATTRIBUTION IDs
 D12 ENHANCED_CONVERSIONS_OR_HASHED_PII = NOT_AUTHORIZED
 D13 CANONICAL_HOST = www.moretegra.com.br
