@@ -40,8 +40,10 @@ A planilha não grava todos os campos que chegam ao Make: ficam de fora nome, co
 ## Privacidade e autoridade
 
 - **Exceção temporária do lead 3076.** A data inicial era 24/12 e passou a 23/12 só para testar esse lead, cadastro de teste do Wagner ([7996902562](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7996902562)). Ele é anterior à publicação da política, às 08:45 ([7991316003](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7991316003); [7989240269](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7989240269)). A exceção não torna elegíveis os cadastros comerciais do dia.
-- **A data filtra pelo dia, não pela hora.** Sozinha, não separa cadastros feitos antes das 08:45. Às 14h20 de 23/12 a planilha só tinha os cinco leads de teste e a fila, uma linha. Voltar a data para 24/12 ao fim da prova.
-- **Lacunas:** o consentimento padrão concedido é configuração da conta, não prova por lead. O banner não mudou, a revogação não se propaga, a exclusão é manual e não houve revisão jurídica. Não se afirma conformidade. Uso comercial ampliado ou expansão exigem critério de elegibilidade por lead.
+- **A data filtra pelo dia, não pela hora.** Sozinha, não separa cadastros feitos antes das 08:45. Segundo leitura do Claude às 14h20 de 23/12, a planilha só tinha os cinco leads de teste e a fila, uma linha.
+- **Lacunas:** o consentimento padrão concedido é configuração da conta, não prova por lead. O banner não mudou, a revogação não se propaga, a exclusão é manual e não houve revisão jurídica. Não se afirma conformidade.
+- **Encerrar a prova não é habilitar o uso comercial.** O envio foi ligado por ordem do Wagner às 10:47, e a fila aceita hoje qualquer lead que passe no filtro, inclusive comercial. A data de corte não prova autorização, sobretudo se houver revogação depois do cadastro. Ao fim da prova, o Wagner decide, para o MoreTegra SP e sabendo dessas lacunas: manter o envio comercial ou deixar a data em branco até haver critério de elegibilidade por lead. O plano anterior de voltar a data para 24/12 não é autorização automática.
+- **Expansão** para outros sites exige esse critério e ordem própria.
 - **Conflito contratual pendente:** a seção 17 e a decisão D17 do M6-03 ainda dizem que a importação offline não está implementada nem autorizada. A ordem do Wagner de 23/12, 10:47, vale como exceção delimitada a este piloto. O contrato não é alterado aqui.
 
 ## Achados
@@ -64,7 +66,7 @@ Ativa, com término em 26/12 segundo as configurações enviadas pelo Wagner em 
 ## Próximos passos
 
 1. Conferir a leitura do Google Ads com o lead 3076.
-2. Ao fim da prova, com ou sem sucesso: 3076 na lista de testes e data inicial de volta a 24/12.
+2. Ao fim da prova, com ou sem sucesso: 3076 na lista de testes. Separadamente, decisão do Wagner sobre o envio comercial (ver Privacidade e autoridade).
 3. Depois, cada um com ordem própria: GBRAID e teste com o 3081; coluna Perdido; expansão. Ordem proposta pelo Claude: JDP, Rio, Caminhos da Lapa, Cyrela. O estado desses sites não foi verificado aqui.
 4. Padrão candidato: PR #28 do `Blogs-sites-portais-seo`, Draft.
 

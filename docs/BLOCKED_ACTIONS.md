@@ -3,7 +3,7 @@
 - **Autorizado pelo Wagner (23/12, 10:47):** retorno de Visita Agendada e Ganho do MoreTegra SP, como conversões secundárias. É exceção delimitada à trava de 06/12 (M6-07/M6-08) e ao M6-03, seção 17 e D17, que ainda dizem não autorizado. Conciliar o contrato fica pendente.
 - **Sem autorização:** tornar as conversões principais ou usá-las em lances, dar valor, enviar e-mail ou telefone, CAPI da Meta por este fluxo, estender a outros sites, criar campanha ou aumentar verba.
 - **Não fazer:** marcar como Ganho o lead 3076, que está liberado para envio; mover o 3081 antes de ligar o GBRAID; mudar a ordem ou o nome da primeira aba da planilha; alterar o banner de cookies por causa desta frente.
-- **Exceção do lead 3076:** a data inicial 23/12 serve só a esse teste e volta para 24/12 ao fim. Não é elegibilidade comercial do dia. Expansão exige critério de autorização por lead.
+- **Exceção do lead 3076:** a data inicial 23/12 foi escolhida só para esse teste. Não é elegibilidade comercial do dia. O envio comercial depois da prova depende de decisão específica do Wagner; a data sozinha não prova autorização do lead.
 - **Privacidade:** nenhum dado pessoal, código de clique, endereço do webhook ou da planilha no GitHub.
 - Merge, deploy, publicação e mídia seguem por ordem explícita do Wagner, uma a uma.
 

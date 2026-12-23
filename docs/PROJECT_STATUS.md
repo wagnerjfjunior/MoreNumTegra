@@ -1,6 +1,6 @@
 ## 23/12/2026 — Form 46 com origem no CRM; retorno ao Google Ads em prova
 
-Estado observado em 23/12, 13:33 (BRT): `main` `66cdcdf9`. Runtime de produção sem mudança desde a PR #735; política atualizada na #737; contrato M6-02 atualizado na #738 (só documentação). Ao vivo até a planilha: tags 189, 192, 195 e 200, em leads de teste; as demais etapas não têm essa prova. Retorno ao Google Ads configurado e agendado no MoreTegra SP, só com GCLID, com **zero importações observadas**. Matriz de evidência, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+Estado observado em 23/12, 13:33 (BRT): `main` `66cdcdf9`. Motor JavaScript de atribuição sem mudança desde a PR #735; política publicada na #737; contrato M6-02 atualizado na #738 (só documentação). Ao vivo até a planilha: tags 189, 192, 195 e 200, em leads de teste; as demais etapas não têm essa prova. Retorno ao Google Ads configurado e agendado no MoreTegra SP, só com GCLID, com **zero importações observadas**. Matriz de evidência, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
 
 | Frente | Situação |
 |---|---|

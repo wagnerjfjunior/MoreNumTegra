@@ -1,10 +1,10 @@
 ## 23/12/2026 (tarde) — P0 #733: retorno de visita e venda ao Google Ads, aguardando a primeira leitura
 
-Estado observado em 23/12, 13:33 (BRT): `main` `66cdcdf9`. Runtime de produção sem mudança desde a PR #735; política atualizada na #737; contrato M6-02 atualizado na #738 (só documentação). Ao vivo até a planilha: tags 189, 192, 195 e 200, em leads de teste; as demais etapas não têm essa prova. Retorno ao Google Ads configurado e agendado no MoreTegra SP, só com GCLID, com **zero importações observadas**. Matriz de evidência, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+Estado observado em 23/12, 13:33 (BRT): `main` `66cdcdf9`. Motor JavaScript de atribuição sem mudança desde a PR #735; política publicada na #737; contrato M6-02 atualizado na #738 (só documentação). Ao vivo até a planilha: tags 189, 192, 195 e 200, em leads de teste; as demais etapas não têm essa prova. Retorno ao Google Ads configurado e agendado no MoreTegra SP, só com GCLID, com **zero importações observadas**. Matriz de evidência, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
 
 Esta seção atualiza a de baixo: a origem foi conferida no webhook e na planilha com lead de teste autorizado (3081).
 
-Próxima ação: o Wagner envia o print da leitura da conexão "Visita agendada" na Central de dados do Google Ads, com o lead de teste 3076. O Claude confere, inclui o 3076 na lista de testes e volta a data inicial para 24/12. Até lá, não mexer no filtro, nos campos, na contagem nem nesse lead.
+Próxima ação: o Wagner envia o print da leitura da conexão "Visita agendada" na Central de dados do Google Ads, com o lead de teste 3076. O Claude confere e inclui o 3076 na lista de testes. Isso encerra a prova, não habilita o uso comercial: o Wagner decide, em ato separado, se mantém o envio comercial do MoreTegra SP ou deixa a data inicial em branco até haver critério de elegibilidade por lead. Até lá, não mexer no filtro, nos campos, na contagem nem nesse lead.
 
 Depois, com ordem do Wagner: GBRAID, e então a expansão para os outros sites.
 
