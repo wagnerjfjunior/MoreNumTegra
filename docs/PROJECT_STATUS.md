@@ -1,3 +1,17 @@
+## 23/12/2026 — Form 46 com origem no CRM; retorno ao Google Ads em prova
+
+Estado observado em 23/12, 13:33 (BRT): `main` `66cdcdf9`. Runtime de produção sem mudança desde a PR #735; política atualizada na #737; contrato M6-02 atualizado na #738 (só documentação). Origem do lead e etapas do CRM chegam à planilha ao vivo. Envio de visita e venda ao Google Ads ligado no MoreTegra SP, **sem importação comprovada**. Fluxo, provas, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+
+| Frente | Situação |
+|---|---|
+| Motor de atribuição do Form 46 | Em produção (#734, #735) |
+| Greenn → Make → planilha | Provado ao vivo, exceto Perdido |
+| Planilha → Google Ads | Ligado, importação não comprovada |
+| Termo e número do anúncio | Sufixo trocado; sem lead real ainda |
+| Outros sites | Não iniciado |
+
+---
+
 ## 12/12/2026 — MNT GTM V16 / Consent V3, equalização administrativa JDP V7
 
 Estado observado, não inferido: runtime main 752a907586f4b9ae8ef3f22f6fbe2925039cf35c; Vercel Production READY dpl_96o3wXfgM1WMUmt7YkW4im3VqaVc, mesmo SHA. PR #698 MERGED após revisão independente APPROVED e CI 5/5; push 2/2. GTM V16 Live confirmado no painel de versões; rollback V15. JDP V7 Live, rollback V6. Publicações efetuadas pelo Wagner. [Checkpoint detalhado](/docs/sfjm/MNT_GTM_V16_JDP_V7_CYR_HANDOFF_2026-12-12.md), [QA Preview V6](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654942779), [recibo V16](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654986769). Registros históricos abaixo não constituem estado live; ordens sobre versões anteriores superadas somente nesta frente.

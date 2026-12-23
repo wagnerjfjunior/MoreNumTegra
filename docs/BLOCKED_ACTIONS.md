@@ -1,3 +1,15 @@
+## 23/12/2026 — Limites da frente de retorno ao Google Ads
+
+- **Autorizado:** envio de Visita Agendada e Ganho do MoreTegra SP, como conversões secundárias. Substitui, só para isso, a trava de 06/12 sobre criar conversão (M6-07/M6-08).
+- **Sem autorização:** tornar as conversões principais ou usá-las em lances, dar valor, enviar e-mail ou telefone, CAPI da Meta por este fluxo, estender a outros sites, criar campanha ou aumentar verba.
+- **Não fazer:** marcar como Ganho o lead 3076, que está liberado para envio; mover o 3081 antes de ligar o GBRAID; mudar a ordem ou o nome da primeira aba da planilha; alterar o banner de cookies por causa desta frente.
+- **Privacidade:** nenhum dado pessoal, código de clique, endereço do webhook ou da planilha no GitHub.
+- Merge, deploy, publicação e mídia seguem por ordem explícita do Wagner, uma a uma.
+
+Detalhe: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+
+---
+
 ## 12/12/2026 — MNT GTM V16 / Consent V3, equalização administrativa JDP V7
 
 Estado observado, não inferido: runtime main 752a907586f4b9ae8ef3f22f6fbe2925039cf35c; Vercel Production READY dpl_96o3wXfgM1WMUmt7YkW4im3VqaVc, mesmo SHA. PR #698 MERGED após revisão independente APPROVED e CI 5/5; push 2/2. GTM V16 Live confirmado no painel de versões; rollback V15. JDP V7 Live, rollback V6. Publicações efetuadas pelo Wagner. [Checkpoint detalhado](/docs/sfjm/MNT_GTM_V16_JDP_V7_CYR_HANDOFF_2026-12-12.md), [QA Preview V6](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654942779), [recibo V16](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654986769). Registros históricos abaixo não constituem estado live; ordens sobre versões anteriores superadas somente nesta frente.

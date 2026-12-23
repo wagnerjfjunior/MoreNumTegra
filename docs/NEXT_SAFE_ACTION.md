@@ -1,3 +1,17 @@
+## 23/12/2026 (tarde) — P0 #733: retorno de visita e venda ao Google Ads, aguardando a primeira leitura
+
+Estado observado em 23/12, 13:33 (BRT): `main` `66cdcdf9`. Runtime de produção sem mudança desde a PR #735; política atualizada na #737; contrato M6-02 atualizado na #738 (só documentação). Origem do lead e etapas do CRM chegam à planilha ao vivo. Envio de visita e venda ao Google Ads ligado no MoreTegra SP, **sem importação comprovada**. Fluxo, provas, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+
+Esta seção atualiza a de baixo: a conferência da origem na Green e no webhook com lead autorizado foi feita.
+
+Próxima ação: o Wagner envia o print da leitura da conexão "Visita agendada" na Central de dados do Google Ads, com o lead de teste 3076. O Claude confere e inclui o 3076 na lista de testes. Até lá, não mexer no filtro, nos campos, na contagem nem nesse lead.
+
+Depois, com ordem do Wagner: GBRAID, e então a expansão para os outros sites.
+
+Continuam abertas as pendências da seção abaixo, exceto o que este registro fecha.
+
+---
+
 ## 23/12/2026 — P0 #733: motor de atribuição do Form 46 em produção
 
 Estado observado: PR #735 (inclui a #734) mesclada por merge commit em 23/12/2026, 00:03 (BRT). `main` `362d8317`, árvore idêntica ao head aprovado `fa9fa857`. Vercel Production READY `dpl_AKi6CCAZ1JdeXDP7KHxEyv5GqDPN`, mesmo commit, com `www.moretegra.com.br`. QA nas páginas publicadas, com a Green simulada e sem lead real: aviso e aceite 28/28, retorno do cache 42/42, funil 657 aprovações, 0 falhas e 9 lacunas já existentes. Recibo na [PR #735](https://github.com/wagnerjfjunior/MoreNumTegra/pull/735).
