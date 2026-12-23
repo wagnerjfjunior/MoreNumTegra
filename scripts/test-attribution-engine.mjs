@@ -299,6 +299,21 @@ const CASES = {
     t.clock.now += 1000; m.ctx.MNTConsent.save(true, true, true); assert.equal(m.ctx.dataLayer.filter(e => e.event === "mnt_consent_accept").length, before, "evento do GTM não repetido");
     p = await m.go(ARIA).submit(); isA(p); assert(p.event_id && p.fbp && p.ga_client_id);
   },
+  "sem registro confirmado do aviso, nada opcional é enviado (B4 da #735)": async t => {
+    const optional = [...ORIGEM, "event_id", "mnt-event-id", "conversion_page", "ga_client_id", "fbp"], blocked = () => { throw Error("bloqueado"); };
+    const at = t.clock.now - 1000, valid = {version: 3, analytics: true, marketing: true, originNotice: 1, savedAt: at, expiresAt: at + 365 * 86400000};
+    const legacy = {...valid}; delete legacy.originNotice;
+    const run = async (api, record, unreadable) => {
+      t.session.clear(); t.local.clear(); if (record) t.local.set("mnt.consent.v3", JSON.stringify(record));
+      const l = t.visit("/" + A, {referrer: GOOGLE}); t.session.clear();
+      l.ctx.MNTConsent = {allowed: () => true, ...api}; if (unreadable) l.ctx.localStorage.getItem = blocked;
+      return l.submit();
+    };
+    for (const api of [{}, {get: () => undefined}, {get: () => null}, {get: () => legacy}]) for (const [record, unreadable] of [[null, false], [null, true], [legacy, false], [legacy, true], [valid, true]]) {
+      const p = await run(api, record, unreadable); none(p, optional, JSON.stringify([Object.keys(api), !!record?.originNotice, unreadable])); assert.equal(p.nome, PERSON.nome);
+    }
+    isA(await run({}, valid, false)); isA(await run({get: () => valid}, null, true)); // registro atual gravado, ou em memória com leitura falha
+  },
   "UTM com referência do próprio site não é toque": async t => {
     accepted(t); t.visit("/" + A, {referrer: GOOGLE}); isA(await t.visit(ARIA + B, {referrer: ORIGIN + "/"}).submit());
   },
@@ -396,8 +411,9 @@ if (process.argv.includes("--mutations") && !process.exitCode) {
     "restauração do cache não registrada": ["if (event.persisted) { restoredAt = Date.now(); syncAttribution(); }", ""],
     "só sinal válido conta como campanha": ["ATTRIBUTION_CAMPAIGN.some(key => params.has(key))", "ATTRIBUTION_CAMPAIGN.some(key => value(key))"],
     "ignora escolha feita fora do runtime": ["(unseen || !allowed(kind))", "(!allowed(kind))"],
-    "confia só na memória do consentimento": ["return record === undefined || (record?.[kind] === true && record.originNotice === 1);", "return true;"],
-    "aceita aviso antigo": ["record?.[kind] === true && record.originNotice === 1", "record?.[kind] === true"],
+    "confia só na memória do consentimento": ["return record?.[kind] === true && record.originNotice === 1;", "return true;"],
+    "aceita aviso antigo": ["return record?.[kind] === true && record.originNotice === 1;", "return record?.[kind] === true;"],
+    "libera sem registro": ["return record?.[kind] === true && record.originNotice === 1;", "return record === undefined || (record?.[kind] === true && record.originNotice === 1);"],
     "ignora a trava de revogação da aba": ["Number.isSafeInteger(lock?.at) && record.savedAt <= lock.at ?", "false ?"],
     "memória antiga vale após voltar do cache": ["record = memory && restoredAt ? null : memory;", "record = memory;"],
     "descarta a escolha feita neste documento": ["memory.savedAt >= Math.max(documentAt, restoredAt) &&", "false &&"],

@@ -122,7 +122,7 @@
   // A memória do Consent V3 pode estar velha: uma página restaurada do cache não vê a escolha feita em outra.
   // Ordem de confiança: escolha feita neste documento depois de carregar ou voltar; escolha gravada; e, com o
   // armazenamento ilegível, a memória, desde que a página não tenha voltado do cache. A trava de revogação do
-  // Consent V3 na aba restringe qualquer uma que não seja posterior a ela. undefined = sem como conferir; null = sem escolha.
+  // Consent V3 na aba restringe qualquer uma que não seja posterior a ela. Sem registro para conferir, nada opcional é liberado.
   function storedConsent() {
     const memory = window.MNTConsent?.get?.();
     let record = null;
@@ -146,7 +146,7 @@
   function consentAllows(kind) {
     if (window.MNTConsent?.allowed(kind) !== true) return false;
     const record = storedConsent();
-    return record === undefined || (record?.[kind] === true && record.originNotice === 1);
+    return record?.[kind] === true && record.originNotice === 1;
   }
 
   function attributionPath(path) {

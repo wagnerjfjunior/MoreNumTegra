@@ -17,7 +17,7 @@ for (const file of ["runtime.js","runtime-resf-phone-v1.js"]) {
     const form={dataset:{formId},querySelector:()=>modal?{value:"visita"}:null,
       elements:{"texto-livre":{value:"not exported"}}};
     const values={}, storage=new Map();
-    const window={MNTConsent:{allowed:k=>({analytics,marketing})[k]},crypto:{randomUUID:()=>uuid},
+    const window={MNTConsent:{allowed:k=>({analytics,marketing})[k],get:()=>({version:3,analytics:analytics,marketing:marketing,originNotice:1,savedAt:Date.now(),expiresAt:Date.now()+86400000})},crypto:{randomUUID:()=>uuid},
       location:{origin:"https://www.moretegra.com.br",pathname:"/empreendimentos/teste/",get search(){reads++;return search;}},
       sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}};
     let click;

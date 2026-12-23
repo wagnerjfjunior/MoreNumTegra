@@ -44,7 +44,7 @@ async function testRuntime(source,check){
   const window={location:{hostname:spec.preview?"preview.vercel.app":"www.moretegra.com.br",search:"",assign:u=>redirects.push(u)},setTimeout:()=>1,clearTimeout(){},sessionStorage:{setItem:(k,v)=>storage.push([k,v]),removeItem(){}}};
   let revoked=false;
   if(spec.tracking){
-    window.MNTConsent={allowed:k=>!revoked&&(k==="analytics"||k==="marketing")};
+    window.MNTConsent={allowed:k=>!revoked&&(k==="analytics"||k==="marketing"),get:()=>({version:3,analytics:!revoked,marketing:!revoked,originNotice:1,savedAt:Date.now(),expiresAt:Date.now()+86400000})};
     window.crypto={randomUUID:()=>uuid};
     window.location.search="?utm_source=qa&gclid=test123&email=ignore";
     window.location.origin="https://www.moretegra.com.br";
