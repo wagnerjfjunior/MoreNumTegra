@@ -17,7 +17,7 @@ async function newCtx(browser, {ack = "ok", blockOpen = false, noHandoffStorage 
   const state = {posts: [], popups: [], ctx, ack};
   if (blockOpen) await ctx.addInitScript(() => { window.__opens = 0; window.open = () => { window.__opens++; return null; }; });
   if (noHandoffStorage) await ctx.addInitScript(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "mnt.wa.handoff.v1") throw new Error("quota"); return o.call(this, k, v); }; });
-  await ctx.addInitScript((c) => { try { const t = Date.now() - 1000, g = c === true; localStorage.setItem("mnt.consent.v3", JSON.stringify({version: 3, analytics: g, marketing: g, upd: g, updNotice: 2, savedAt: t, expiresAt: t + 365 * 86400000})); } catch (_) {} }, consent);
+  await ctx.addInitScript((c) => { try { const t = Date.now() - 1000, g = c === true; localStorage.setItem("mnt.consent.v3", JSON.stringify({version: 3, analytics: g, marketing: g, originNotice: 1, upd: g, updNotice: 2, savedAt: t, expiresAt: t + 365 * 86400000})); } catch (_) {} }, consent);
   ctx.on("page", p => { if (p.url() !== "about:blank" || true) state.popups.push(p); });
   await ctx.route("**/*", async route => {
     const u = new URL(route.request().url());

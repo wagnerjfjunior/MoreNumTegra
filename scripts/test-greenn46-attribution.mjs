@@ -17,7 +17,7 @@ for (const file of ["runtime.js","runtime-resf-phone-v1.js"]) {
     const form={dataset:{formId},querySelector:()=>modal?{value:"visita"}:null,
       elements:{"texto-livre":{value:"not exported"}}};
     const values={}, storage=new Map();
-    const window={MNTConsent:{allowed:k=>({analytics,marketing})[k]},crypto:{randomUUID:()=>uuid},
+    const window={MNTConsent:{allowed:k=>({analytics,marketing})[k],get:()=>({version:3,analytics:analytics,marketing:marketing,originNotice:1,savedAt:Date.now(),expiresAt:Date.now()+86400000})},crypto:{randomUUID:()=>uuid},
       location:{origin:"https://www.moretegra.com.br",pathname:"/empreendimentos/teste/",get search(){reads++;return search;}},
       sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}};
     let click;
@@ -29,6 +29,14 @@ for (const file of ["runtime.js","runtime-resf-phone-v1.js"]) {
     if (modal) click({isTrusted:true,target:{closest:()=>({dataset:{ariaUnit:"2102"}})}});
     const id=ctx.appendGreenn46({append:(k,v)=>{assert(!(k in values));values[k]=v;}},form,modal);
     ctx.setPendingLead(form,false,id);
+    // P0 #733: a origem consentida fica em chave própria da sessão; o marcador de lead continua sem ela.
+    const attribution=storage.get("mnt.attribution.session.v1");
+    assert.equal(Boolean(attribution),formId==="46"&&(analytics||marketing));
+    // A chave de origem tem verificação própria: sem PII, query, caminho externo, dado do formulário ou categoria recusada.
+    assert(!/@|\?|ignore|untrusted|email|private|not exported|_ga|_fbp/.test(attribution||""));
+    if(!analytics)assert(!/utm_|landing_page|original_referrer|google/.test(attribution||""));
+    if(!marketing)assert(!/gclid|gbraid|wbraid|fbclid|ttclid|msclkid|li_fat_id/.test(attribution||""));
+    storage.delete("mnt.attribution.session.v1");
     const marker=JSON.stringify([...storage]);
     assert(!/fbclid|utm_|test@|_ga|private|not exported/.test(marker));
     window.location={hostname:"www.moretegra.com.br",pathname:"/obrigado/"};

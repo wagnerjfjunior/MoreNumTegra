@@ -44,7 +44,7 @@ for(const file of runtimes) {
       cookie:"_ga=GA1.1.123.456; _ga_57M2XR0CY2=GS2.1.s123$o4$g1"+(meta?"; _fbc=fb.1.1700000000000.qa_f; _fbp=fb.1.1700000000000.123":"")+(all?"; _ttp=qa_t":"")};
     const window={location:{origin,hostname:"www.moretegra.com.br",pathname:"/empreendimentos/aria-higienopolis/",search,assign:x=>redirects.push(x)},
       sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
-      crypto:{randomUUID},setTimeout:()=>1,clearTimeout(){},MNTConsent:{allowed:k=>({analytics,marketing})[k]===true}};
+      crypto:{randomUUID},setTimeout:()=>1,clearTimeout(){},MNTConsent:{allowed:k=>({analytics,marketing})[k]===true,get:()=>({version:3,analytics:analytics,marketing:marketing,originNotice:1,savedAt:Date.now(),expiresAt:Date.now()+86400000})}};
     const fetch=async(url,{body,method})=>{
       assert.equal(method,"POST");assert.equal(url,"https://back.gdigital.com.br/form/register");
       const p=Object.fromEntries(body); calls.push(p);

@@ -39,7 +39,7 @@ async function open(context,p){
   await context.addInitScript(()=>{
     if(location.hostname==="www.moretegra.com.br"&&!localStorage.getItem("mnt.consent.v3")){
       const now=Date.now();
-      localStorage.setItem("mnt.consent.v3",JSON.stringify({version:3,analytics:true,marketing:false,savedAt:now,expiresAt:now+365*86400000}));
+      localStorage.setItem("mnt.consent.v3",JSON.stringify({version:3,analytics:true,marketing:false,originNotice:1,savedAt:now,expiresAt:now+365*86400000}));
     }
   });
   const page=await context.newPage();

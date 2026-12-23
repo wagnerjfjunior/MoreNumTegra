@@ -39,6 +39,12 @@ check("change after consent",()=>{const e=env({...original,analytics:false,marke
 check("storage synchronization",()=>{const e=env(original);const denied={...original,analytics:false,marketing:false};e.store.set(key,JSON.stringify(denied));e.listeners.storage({key});assert.equal(e.reloads(),1);assert.equal(e.win.MNTConsent.allowed("analytics"),false);});
 check("GTM single loader idempotent",()=>{const e=env();e.win.MNTConsent.save(true,true);e.win.MNTConsent.save(true,true);assert.equal(e.requests.filter(x=>x.src.includes("gtm.js")).length,1);assert.equal(e.win.dataLayer.filter(x=>x.event==="mnt_consent_accept").length,1);});
 check("no retroactive analytics event before consent",()=>{for(const name of ["src-greenn/preview/measurement-core.js","src-greenn/preview/measurement-form.js","src-greenn/blog/measurement-editorial.js","src-greenn/preview/agentic-web.js","src-greenn/preview/thank-you-measurement.js","src-greenn/modules/moretegra.measurement.js","src-greenn/moretegra.js"]){assert(fs.readFileSync(name,"utf8").includes('MNTConsent?.allowed("analytics")'),name);}});
+check("origin notice: old grants keep signals, need a new choice, and survive only when current",()=>{
+ const e=env(original);assert.equal(e.win.MNTConsent.get().originNotice,0);assert.equal(e.win.MNTConsent.allowed("analytics"),true);
+ assert.equal(env({...original,originNotice:7}).win.MNTConsent.get().originNotice,0);assert.equal(env({...original,originNotice:1}).win.MNTConsent.get().originNotice,1);
+ let hits=0;e.doc.addEventListener("mnt:consent-changed",()=>hits++);const n=e.win.dataLayer.filter(x=>x.event==="mnt_consent_accept").length;
+ e.win.MNTConsent.save(true,true);assert.equal(hits,1);assert.equal(e.win.dataLayer.filter(x=>x.event==="mnt_consent_accept").length,n);assert.equal(JSON.parse(e.store.get(key)).originNotice,1);
+ e.win.MNTConsent.save(true,true);assert.equal(hits,1);assert.equal(e.reloads(),0);});
 check("forms are independent of consent",()=>{const r=fs.readFileSync(base+"runtime.js","utf8");assert(r.includes("https://back.gdigital.com.br/form/register"));assert(r.includes('const FORM_IDS = Object.freeze(["46", "47"])'));assert(!/function validate\([^]*?MNTConsent\.allowed/.test(r));});
 check("WebMCP taxonomy preserved",()=>{const s=fs.readFileSync(base+"agentic-web.js","utf8");assert(s.includes("webmcp_visit_intent")&&s.includes("webmcp_tool_success"));});
 check("no PII in V3 dataLayer",()=>{const e=env();e.win.MNTConsent.save(true,true);assert(!JSON.stringify(e.win.dataLayer).match(/@|telefone|email|nome:/i));});
