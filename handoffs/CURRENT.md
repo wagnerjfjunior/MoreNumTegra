@@ -1,6 +1,6 @@
 ## 23/12/2026 — Handoff: atribuição do Form 46 e retorno ao Google Ads
 
-Estado observado em 23/12, 13:33 (BRT): `main` `66cdcdf9`. Runtime de produção sem mudança desde a PR #735; política atualizada na #737; contrato M6-02 atualizado na #738 (só documentação). Origem do lead e etapas do CRM chegam à planilha ao vivo. Envio de visita e venda ao Google Ads ligado no MoreTegra SP, **sem importação comprovada**. Fluxo, provas, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+Estado observado em 23/12, 13:33 (BRT): `main` `66cdcdf9`. Runtime de produção sem mudança desde a PR #735; política atualizada na #737; contrato M6-02 atualizado na #738 (só documentação). Ao vivo até a planilha: tags 189, 192, 195 e 200, em leads de teste; as demais etapas não têm essa prova. Retorno ao Google Ads configurado e agendado no MoreTegra SP, só com GCLID, com **zero importações observadas**. Matriz de evidência, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
 
 **Defasagem declarada:** o topo anterior deste arquivo é de 12/12. As mudanças de 14/12 a 23/12 (#700 a #738) estão em `docs/NEXT_SAFE_ACTION.md` e nas PRs; não foram reconciliadas uma a uma aqui.
 

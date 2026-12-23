@@ -2,63 +2,75 @@
 
 Handoff da frente. Horários em BRT. Leads de teste citados só pelo código. Sem códigos de clique, sem dados pessoais e sem endereço do webhook ou da planilha.
 
-## Fluxo em uso
+`CONFIGURADO != IMPORTADO != ATRIBUIDO` · `ETAPA GANHO != VENDA COMPROVADA` · `POLITICA PUBLICADA != AUTORIZACAO POR LEAD`
+
+## Fluxo configurado
 
 Formulário (Form 46 ou modal do WhatsApp) → Greenn → Make → planilha → Google Ads.
 
-1. **Entrada:** a tag 189 (moretegra) leva a origem do lead à planilha. A automação da Greenn tem atraso de 1 minuto.
-2. **Etapas:** a coluna do quadro aplica a tag da etapa e avisa o Make na hora. Tags 192 Inicio, 193 Contato, 194 Interesse, 195 Visita Agendada, 196 Visita Realizada, 197 Proposta, 198 Não Responde, 199 Arquivar, 200 Ganho, 201 Perdido.
-3. **Envio:** a primeira aba da planilha é lida pelo Google Ads uma vez por dia. Só entram as tags 195 e 200, de leads com GCLID ou GBRAID, com etapa e cadastro a partir da data inicial e fora da lista de testes. Uma linha nunca leva os dois códigos.
-4. **Google Ads:** `MoreTegra - Visita agendada` e `MoreTegra - Venda`, ações secundárias, sem valor, contagem "Uma", janela de 90 dias. Não influenciam lances.
+1. **Entrada:** a tag 189 (moretegra) leva a origem à planilha. O atraso `00:01` é configuração informada pelo Wagner, não tempo garantido: foram observados 3min28s (3081) e 3min55s (3079).
+2. **Etapas:** a coluna do quadro aplica a tag e a automação avisa o Make. Catálogo: 192 Inicio, 193 Contato, 194 Interesse, 195 Visita Agendada, 196 Visita Realizada, 197 Proposta, 198 Não Responde, 199 Arquivar, 200 Ganho, 201 Perdido. O catálogo não é a lista do que foi testado.
+3. **Fila:** a primeira aba da planilha recebe só as tags 195 e 200, de leads com GCLID ou GBRAID, com cadastro a partir da data inicial e fora da lista de testes. Uma linha nunca leva os dois códigos.
+4. **Google Ads**, segundo capturas e relato do Wagner ([7994996428](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7994996428)): `MoreTegra - Visita agendada` e `MoreTegra - Venda`, secundárias, sem valor, contagem "Uma", clique de 90 dias. Uma conexão para cada, com leitura diária: visita 19h–20h, venda 2h–3h. **Só o GCLID está mapeado.** GBRAID não habilitado; WBRAID fora.
 
-## Provado ao vivo em 23/12
+## Matriz de evidência até a planilha
 
-| Item | Evidência |
-|---|---|
-| Entrada pela tag 189, sem reprocessamento | Lead 3081: 18 de 18 campos, 3min28s após o cadastro |
-| Visita Agendada → planilha → fila de envio | Lead 3076, 08:34:25 |
-| Coluna Ganho → planilha | Lead 3078, 13:17:38 |
-| Tag Ganho à mão → planilha | Lead 3079, 13:09:00 |
-| Lista de testes bloqueia o envio | 3078 e 3079 em Ganho; a fila continuou só com 3076 |
-| Retirada de tag é ignorada | Evento `desassoc` barrado pelo filtro do Make (tag 189) |
+| Tag | Situação | Recibo |
+|---|---|---|
+| 189, entrada | Ao vivo, lead 3081 vindo de anúncio: 18 de 18 campos esperados nesse cenário chegaram ao Make | [7996902562](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7996902562) |
+| 189 com cookies recusados | Chegou ao Make ao vivo; na planilha, só por reprocessamento (3080) | [7990784062](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7990784062) |
+| 192, junto com a 189 | Ao vivo (3081) | [7996902562](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7996902562) |
+| 193 e 194 | Ao vivo até o Make; na planilha, só por reprocessamento (3076) | [7990784062](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7990784062) |
+| 195 | Ao vivo (3076) | [7991014859](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7991014859) |
+| 196 e 197 | Avisos antigos chegaram ao Make; sem prova na planilha | [7990059481](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7990059481) |
+| 198, 199 e 201 | Não comprovadas | — |
+| 200 | Ao vivo: pela coluna (3078) e pela tag à mão (3079) | [7999950707](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7999950707) |
+| Retirada de tag | Evento `desassoc` barrado pelo filtro; conferido só na 189 | [7999950707](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7999950707) |
+
+A planilha não grava todos os campos que chegam ao Make: ficam de fora nome, contato, texto livre, `fbp` e `ga_*` ([7990059481](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7990059481)).
 
 ## Não provado
 
-- Importação no Google Ads. Primeira leitura prevista para a noite de 23/12, com o lead 3076.
-- Deduplicação entre leituras diárias.
-- GBRAID: a coluna existe na planilha, mas não está mapeada no Google Ads.
-- Coluna Perdido. Não envia nada ao Google.
-- `utm_term` e número do anúncio em lead real, depois da troca do sufixo (~12:44).
-- Lead recorrente e revogação do consentimento depois do cadastro. Hoje não há retirada automática da fila.
+- **Importação no Google Ads: zero observadas.** O lead 3076 está na fila, não no Google. Primeira leitura prevista para a noite de 23/12.
+- Deduplicação no Google. `lead-etapa` é a política do piloto para o identificador, não prova.
+- GBRAID. A necessidade de contagem "Todas" vem da documentação da API; não foi testada nesta conexão, e a mudança não está feita.
+- Entrada orgânica ou direta depois do atraso, lead recorrente, reentrada em etapa, reversão e visita desmarcada.
+- `utm_term` e número do anúncio em lead real. O sufixo foi salvo segundo o Wagner, sem captura final ([7998834472](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7998834472)).
+
+## Privacidade e autoridade
+
+- **Exceção temporária do lead 3076.** A data inicial era 24/12 e passou a 23/12 só para testar esse lead, cadastro de teste do Wagner ([7996902562](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7996902562)). Ele é anterior à publicação da política, às 08:45 ([7991316003](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7991316003); [7989240269](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7989240269)). A exceção não torna elegíveis os cadastros comerciais do dia.
+- **A data filtra pelo dia, não pela hora.** Sozinha, não separa cadastros feitos antes das 08:45. Às 14h20 de 23/12 a planilha só tinha os cinco leads de teste e a fila, uma linha. Voltar a data para 24/12 ao fim da prova.
+- **Lacunas:** o consentimento padrão concedido é configuração da conta, não prova por lead. O banner não mudou, a revogação não se propaga, a exclusão é manual e não houve revisão jurídica. Não se afirma conformidade. Uso comercial ampliado ou expansão exigem critério de elegibilidade por lead.
+- **Conflito contratual pendente:** a seção 17 e a decisão D17 do M6-03 ainda dizem que a importação offline não está implementada nem autorizada. A ordem do Wagner de 23/12, 10:47, vale como exceção delimitada a este piloto. O contrato não é alterado aqui.
 
 ## Achados
 
-- **Botão Ganho não avisa o Make.** Ele muda só o status do negócio. As automações da Greenn têm apenas os gatilhos entrar e sair de tag. Regra: arrastar o cartão para a coluna Ganho ou Perdido.
-- **iPhone, Safari, janela privada:** o lead 3081 chegou sem GCLID, referência e IDs do GA4, com cookies aceitos. GBRAID e UTMs chegaram.
-- **GBRAID não identifica pessoa nem clique único:** veio igual em dois cliques distintos. Não usar para deduplicar.
-- **GBRAID exige contagem "Todas":** a API do Google Ads recusa GBRAID em conversão com contagem "Uma".
+- **Botão Ganho não avisa o Make.** Muda só o status do negócio. Regra da operação: arrastar o cartão para a coluna Ganho.
+- **iPhone, Safari, janela privada:** o 3081 chegou sem GCLID, referência e IDs do GA4, com cookies aceitos. GBRAID e UTMs chegaram.
+- **GBRAID não serve para deduplicar:** veio igual em dois cliques distintos.
 
 ## Campanha do Ária (`mnt-cmp-000001`)
 
-Ativa até 26/12. Alterações do Wagner em 23/12, informadas por ele e sem print final do sufixo: `utm_content=rsa-{creative}`, `utm_term={keyword}` e troca de títulos. Modelo do sufixo: contrato M6-02, PR #738.
+Ativa, com término em 26/12 segundo as configurações enviadas pelo Wagner em 23/12. Sufixo e títulos alterados por ele no mesmo dia. Modelo do sufixo: contrato M6-02, PR #738.
 
 ## Decisões do Wagner em 23/12
 
 - Ligar o envio no MoreTegra SP (10:47), padronizar e depois expandir.
-- Usar a política de privacidade publicada na PR #737, sem alterar o banner. Lacunas aceitas: prova de autorização por lead e revisão jurídica.
-- GBRAID na planilha e liberação do lead 3076, cadastro de teste dele (11:46 e 11:49).
+- Usar a política da PR #737 sem alterar o banner.
+- GBRAID na planilha e liberação do 3076 (11:46), confirmado por ele como cadastro próprio (11:49).
 - Merge da PR #738 (13:33).
 
 ## Próximos passos
 
 1. Conferir a leitura do Google Ads com o lead 3076.
-2. Incluir o 3076 na lista de testes, com ou sem sucesso, quando a prova terminar.
-3. Se passar: mapear GBRAID nas duas conexões, contagem "Todas", e testar com o lead 3081.
-4. Expansão, proposta do Claude ainda sem ordem de execução: JDP, Rio, Caminhos da Lapa, Cyrela. Uma planilha com coluna "Site" (não existe ainda) e as mesmas duas conversões.
-5. Padrão candidato: PR #28 do `Blogs-sites-portais-seo`, Draft. O texto dela ainda diz que a entrada só passou por reprocessamento; o lead 3081 já provou ao vivo.
+2. Ao fim da prova, com ou sem sucesso: 3076 na lista de testes e data inicial de volta a 24/12.
+3. Depois, cada um com ordem própria: GBRAID e teste com o 3081; coluna Perdido; expansão. Ordem proposta pelo Claude: JDP, Rio, Caminhos da Lapa, Cyrela. O estado desses sites não foi verificado aqui.
+4. Padrão candidato: PR #28 do `Blogs-sites-portais-seo`, Draft.
 
 ## Reversão
 
-- **Parar o envio:** apagar a data inicial na aba de ajustes. A fila esvazia na hora.
-- **Parar o Google Ads:** pausar as duas conexões na Central de dados.
-- **Make:** retirar os módulos 9 a 12 do cenário, ou restaurar a versão de 21/12.
+- **Parar a fila:** apagar a data inicial. Testado com linhas fictícias ([7991104878](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7991104878)). Não cancela conversão já importada.
+- **Parar a leitura:** pausar as duas conexões na Central de dados. Também não cancela o que já entrou.
+- **Make, preferida:** remover os módulos 9 e 10 (origem) ou 11 e 12 (etapas). Restaurar o cenário inteiro só depois de conferir mudanças posteriores a 21/12.
+- **Falha da planilha:** fica no histórico do Make, sem nova tentativa automática ([7990784062](https://github.com/wagnerjfjunior/MoreNumTegra/issues/733#issuecomment-7990784062)).
