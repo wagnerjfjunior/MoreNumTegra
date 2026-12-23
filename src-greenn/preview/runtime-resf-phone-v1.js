@@ -116,16 +116,30 @@
   let attributionSynced = false; // este documento já conferiu o consentimento
   let consentForeign = false; // a última mudança veio de outra aba ou documento
   let arrivalAt = Date.now();
+  const documentAt = arrivalAt;
+  let restoredAt = 0; // última volta deste documento pelo cache de navegação
 
   // A memória do Consent V3 pode estar velha: uma página restaurada do cache não vê a escolha feita em outra.
-  // Vale a escolha gravada. undefined = armazenamento ilegível (resta a memória); null = sem escolha válida.
+  // Ordem de confiança: escolha feita neste documento depois de carregar ou voltar; escolha gravada; e, com o
+  // armazenamento ilegível, a memória, desde que a página não tenha voltado do cache. A trava de revogação do
+  // Consent V3 na aba restringe qualquer uma que não seja posterior a ela. undefined = sem como conferir; null = sem escolha.
   function storedConsent() {
-    let raw;
-    try { raw = window.localStorage.getItem("mnt.consent.v3"); } catch (_) { return undefined; }
+    const memory = window.MNTConsent?.get?.();
+    let record = null;
     try {
-      const record = JSON.parse(raw);
-      return record?.version === 3 && Number.isSafeInteger(record.savedAt) && record.expiresAt > Date.now() ? record : null;
-    } catch (_) { return null; }
+      const raw = window.localStorage.getItem("mnt.consent.v3");
+      try {
+        const saved = JSON.parse(raw);
+        if (saved?.version === 3 && Number.isSafeInteger(saved.savedAt) && saved.expiresAt > Date.now()) record = saved;
+      } catch (_) {}
+    } catch (_) { record = memory && restoredAt ? null : memory; }
+    if (memory && memory.savedAt >= Math.max(documentAt, restoredAt) && memory.savedAt > (record?.savedAt || 0)) record = memory;
+    if (!record) return record;
+    let lock = null;
+    try { lock = JSON.parse(window.sessionStorage.getItem("mnt.consent.v3.revoked")); } catch (_) {}
+    return Number.isSafeInteger(lock?.at) && record.savedAt <= lock.at ? {savedAt: lock.at,
+      analytics: record.analytics === true && lock.analytics === true,
+      marketing: record.marketing === true && lock.marketing === true} : record;
   }
 
   function consentAllows(kind) {
@@ -1108,7 +1122,7 @@
     document.addEventListener("mnt:consent-changed", () => { try { syncAttribution(); } catch (_) {} });
     // Captura: roda antes do Consent V3 reagir à mesma mudança feita em outra aba.
     window.addEventListener?.("storage", event => { if (event.key === null || event.key === "mnt.consent.v3") consentForeign = true; }, true);
-    window.addEventListener?.("pageshow", event => { try { if (event.persisted) syncAttribution(); } catch (_) {} });
+    window.addEventListener?.("pageshow", event => { try { if (event.persisted) { restoredAt = Date.now(); syncAttribution(); } } catch (_) {} });
     initConsent();
     initCapiitoloExperience();
     initForm();

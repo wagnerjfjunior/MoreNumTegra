@@ -246,6 +246,29 @@ const CASES = {
       if (!analytics) assert(!t.session.get(MARKER).includes("correlation_id"), label);
     }
   },
+  ...Object.fromEntries(["read", "write"].flatMap(fault => [[false, false], [true, false], [false, true]].map(([analytics, marketing]) =>
+    [`retorno pelo cache com falha de armazenamento (${fault}), escolha ${analytics}/${marketing} (3ª revisão #734)`, async t => {
+      accepted(t); const old = t.visit("/" + A); t.clock.now += 1000;
+      const article = t.visit("/blog/tegra/artigo/", {referrer: ORIGIN + "/", bare: true}), blocked = () => { throw Error("storage"); };
+      if (fault === "write") article.ctx.localStorage.setItem = article.ctx.localStorage.removeItem = blocked;
+      article.consent(analytics, marketing); t.clock.now += 1000;
+      if (fault === "read") old.ctx.localStorage.getItem = blocked; else assert(t.session.has("mnt.consent.v3.revoked"));
+      old.restore();
+      t.cookies._fbp = "fb.1.1700000000000.123"; // revogar apaga o cookie; reposto para provar que quem decide é a escolha
+      let p = await old.submit(); none(p, ORIGEM, fault); assert(!t.raw().includes("GCLID_A")); assert.equal(old.redirects.length, 1);
+      // Sem leitura não há como confirmar nenhuma categoria; com a trava, vale a categoria mantida.
+      const kept = fault === "write"; assert.equal("event_id" in p, kept && analytics); assert.equal("fbp" in p, kept && marketing);
+      assert.equal(/correlation_id/.test(t.session.get(MARKER)), kept && analytics);
+      // Escolha explícita posterior neste documento volta a valer, sem ressuscitar a origem.
+      t.clock.now += 1000; t.cookies._fbp = "fb.1.1700000000000.123"; old.consent(true, true); p = await old.submit();
+      none(p, ORIGEM, fault + " reaceite"); assert(p.event_id && p.fbp);
+    }]))),
+  "gravação do consentimento indisponível: a escolha feita aqui vale": async t => {
+    const l = t.visit("/" + A), blocked = () => { throw Error("storage"); }; l.ctx.localStorage.setItem = blocked;
+    l.consent(true, true); isA(await l.submit()); t.clock.now += 1000;
+    l.consent(false, false); none(await l.submit(), [...ORIGEM, "event_id", "fbp"], "recusa aqui"); t.clock.now += 1000;
+    l.consent(true, true); const p = await l.submit(); none(p, CLICK, "revogado aqui"); assert(p.event_id);
+  },
   "retorno pelo cache sem mudança de escolha preserva a origem": async t => {
     accepted(t); const old = t.visit("/" + A); t.clock.now += 1000; t.visit("/blog/tegra/artigo/", {referrer: ORIGIN + "/", bare: true});
     old.restore(); const p = await old.submit(); isA(p); assert(p.event_id);
@@ -260,6 +283,8 @@ const CASES = {
   },
   "localStorage ilegível: vale a escolha em memória": async t => {
     const l = t.visit("/" + A); l.ctx.localStorage.getItem = () => { throw Error("bloqueado"); }; l.consent(true, true); isA(await l.submit());
+    t.session.clear(); accepted(t); t.clock.now += 1000; const m = t.visit("/" + A); m.ctx.localStorage.getItem = l.ctx.localStorage.getItem;
+    isA(await m.submit()); // lida ao carregar e sem volta do cache: a memória basta
   },
   "UTM com referência do próprio site não é toque": async t => {
     accepted(t); t.visit("/" + A, {referrer: GOOGLE}); isA(await t.visit(ARIA + B, {referrer: ORIGIN + "/"}).submit());
@@ -355,13 +380,16 @@ if (process.argv.includes("--mutations") && !process.exitCode) {
     "voltar completa outro toque": ['if (type === "reload" && state.on_last && state.last', "if (repeated && state.last"],
     "recarga sem prova de ser o último toque": ['type === "reload" && state.on_last &&', 'type === "reload" &&'],
     "cache do navegador reabre campanha": [" || (state.last && arrivalAt < state.last.at)) return;", ") return;"],
-    "restauração do cache não registrada": ["if (event.persisted) syncAttribution();", ""],
+    "restauração do cache não registrada": ["if (event.persisted) { restoredAt = Date.now(); syncAttribution(); }", ""],
     "só sinal válido conta como campanha": ["ATTRIBUTION_CAMPAIGN.some(key => params.has(key))", "ATTRIBUTION_CAMPAIGN.some(key => value(key))"],
     "ignora escolha feita fora do runtime": ["(unseen || !allowed(kind))", "(!allowed(kind))"],
     "confia só na memória do consentimento": ["return record === undefined || record?.[kind] === true;", "return true;"],
+    "ignora a trava de revogação da aba": ["Number.isSafeInteger(lock?.at) && record.savedAt <= lock.at ?", "false ?"],
+    "memória antiga vale após voltar do cache": ["record = memory && restoredAt ? null : memory;", "record = memory;"],
+    "descarta a escolha feita neste documento": ["memory.savedAt >= Math.max(documentAt, restoredAt) &&", "false &&"],
     "não percebe memória velha": [" || inMemory !== consentAt);", ");"],
     "não percebe outra aba": ["(!attributionSynced || consentForeign ||", "(!attributionSynced ||"],
-    "armazenamento ilegível bloqueia tudo": ["return record === undefined || record?.[kind] === true;", "return record?.[kind] === true;"],
+    "armazenamento ilegível bloqueia tudo": ["record = memory && restoredAt ? null : memory;", "record = null;"],
     "regravação local vira revogação": [" &&\n      (!attributionSynced || consentForeign || inMemory !== consentAt);", ";"],
     "falha de storage sem memória": ["text || attributionMemory ||", "text ||"],
     "storage sem validação": ["const found = attributionValue(key, touch[kind]?.[key]);", "const found = touch[kind]?.[key];"]
