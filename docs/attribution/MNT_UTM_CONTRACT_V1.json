@@ -197,6 +197,16 @@
     ],
     "ads_delivery_authorized": false
   },
+  "google_search_valuetrack_profile": {
+    "scope": "GOOGLE_ADS_SEARCH_FINAL_URL_SUFFIX",
+    "activation": "requires_explicit_adoption",
+    "level": "campaign",
+    "template": "utm_id=<utm_id>&utm_source=google&utm_medium=cpc&utm_campaign=<utm_campaign>&utm_content=rsa-{creative}&utm_term={keyword}",
+    "content_received_pattern": "^rsa-[0-9]+$",
+    "term_received_pattern_unicode": "^[\\p{L}\\p{N} _.-]{1,120}$",
+    "term_meaning": "purchased_keyword_not_user_query",
+    "each_parameter_once": true
+  },
   "crm": {
     "attribution_transport_authorized": false,
     "form46_payload_change_authorized": false
