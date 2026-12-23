@@ -30,6 +30,8 @@ Use a fixed 24-hour maximum attribution window from first touch in the tab. Neve
 
 Store only permitted acquisition fields and control metadata in the session key. No raw query strings, contact details or hashed contact data in attribution. Recheck each category on submission and cache restoration. Honor the Consent V3 revocation record by timestamp and category. Clear disallowed fields by category on revocation and reconciliation; previously transmitted CRM data remains subject to its separate retention policy. A new grant cannot revive a revoked click. Without reliable confirmation after restoration omit optional measurement and keep the registration. The separate enhanced measurement choice is unchanged.
 
+A grant recorded before the origin notice (`originNotice` other than `1` in the Consent V3 record) does not authorize acquisition storage or any optional registration field. Existing analytics and advertising signals are unaffected. The banner returns with the change highlighted until a new choice is made. Release the engine, the notice text and this rule together.
+
 ### Verification and rollback
 
 Test both runtimes with synthetic requests for full, partial and denied consent, history traversal, delayed consent, failed storage and the Form 47 control. Keep identifiers out of logs. Compare redacted CRM and webhook field presence separately from browser submission. A CRM screen alone cannot establish POST contents. No Make, Ads, GTM or gateway changes. If rollback is needed, revert the session engine through its release procedure and align the notice to current-page attribution. Reverting documentation alone cannot disable transmission.

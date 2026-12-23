@@ -20,7 +20,7 @@ POST real fora do host comercial. Nenhum teste aqui comprova persistência na Gr
 - Origem preservada na sessão da aba desde o P0 #733: [FORM46_ATTRIBUTION_ENGINE_P0_2026-12-22.md](FORM46_ATTRIBUTION_ENGINE_P0_2026-12-22.md). Cookies seguem lidos no envio.
 - Sem confirmação válida da Greenn não há marcador de sucesso. A página de agradecimento mantém o
   comportamento anterior para marcadores antigos e para o formulário 47.
-- A referência fixa de runtime.js é 700613a48d71156e3aa7f8e059f375783975db22. Preservar por merge commit.
+- A referência fixa de runtime.js é 2b1f21d255755494e8c110fca34724b37d2ceb4a. Preservar por merge commit.
 - A homologação com lead em produção será conduzida pelo responsável comercial.
 
 ## Promoção e reversão do formulário 46

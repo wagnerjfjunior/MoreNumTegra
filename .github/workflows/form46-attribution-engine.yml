@@ -11,6 +11,7 @@ on:
       - 'scripts/lvr-form46.mjs'
       - 'scripts/validate-resf-phone-g01-payload.mjs'
       - 'qa/cro/fasttrack/attribution-bfcache.mjs'
+      - 'qa/cro/fasttrack/origin-notice.mjs'
       - 'qa/cro/fasttrack/lib.mjs'
       - '.github/workflows/form46-attribution-engine.yml'
 permissions:
@@ -40,3 +41,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # Chromium real com BFCache; Greenn e toda a rede interceptadas.
       - run: node qa/cro/fasttrack/attribution-bfcache.mjs
+      - run: node qa/cro/fasttrack/origin-notice.mjs
