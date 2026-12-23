@@ -135,6 +135,68 @@
     "schema_entity_urls_query_free": true,
     "apex_to_www_must_preserve_allowlisted_inbound_query": true
   },
+  "form46_profile": {
+    "scope": "MNT_SP_FORM_46",
+    "activation": "requires_explicit_adoption_and_matching_runtime",
+    "provider": "Green Sales",
+    "form_id": 46,
+    "session": {
+      "storage": "sessionStorage",
+      "key": "mnt.attribution.session.v1",
+      "max_hours": 24,
+      "rolling": false,
+      "touches": [
+        "first",
+        "last",
+        "last_non_direct"
+      ],
+      "crm": "last_non_direct_else_last"
+    },
+    "commercial": [
+      "title",
+      "texto-livre",
+      "project_name",
+      "unit_id",
+      "form_placement",
+      "intent_type"
+    ],
+    "analytics_acquisition": [
+      "original_referrer",
+      "landing_page",
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
+      "utm_term",
+      "utm_content",
+      "utm_id",
+      "traffic_source",
+      "traffic_medium",
+      "traffic_channel"
+    ],
+    "analytics_submission": [
+      "mnt-event-id",
+      "event_id",
+      "conversion_page",
+      "ga_client_id",
+      "ga_session_id",
+      "ga_session_number"
+    ],
+    "marketing_acquisition": [
+      "gclid",
+      "gbraid",
+      "wbraid",
+      "fbclid",
+      "ttclid",
+      "msclkid",
+      "li_fat_id"
+    ],
+    "marketing_submission": [
+      "fbc",
+      "fbp",
+      "ttp"
+    ],
+    "ads_delivery_authorized": false
+  },
   "crm": {
     "attribution_transport_authorized": false,
     "form46_payload_change_authorized": false
