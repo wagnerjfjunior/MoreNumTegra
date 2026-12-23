@@ -1,3 +1,17 @@
+## 23/12/2026 — P0 #733: motor de atribuição do Form 46 em produção
+
+Estado observado: PR #735 (inclui a #734) mesclada por merge commit em 23/12/2026, 00:03 (BRT). `main` `362d8317`, árvore idêntica ao head aprovado `fa9fa857`. Vercel Production READY `dpl_AKi6CCAZ1JdeXDP7KHxEyv5GqDPN`, mesmo commit, com `www.moretegra.com.br`. QA nas páginas publicadas, com a Green simulada e sem lead real: aviso e aceite 28/28, retorno do cache 42/42, funil 657 aprovações, 0 falhas e 9 lacunas já existentes. Recibo na [PR #735](https://github.com/wagnerjfjunior/MoreNumTegra/pull/735).
+
+Decisão do Wagner (23/12, 00:01): usar o texto de privacidade como está, sem revisão jurídica adicional. Risco residual aceito por ele: base legal, papel da Green e papel Wagner/Tegra não verificados. Isto substitui a exigência de revisão jurídica da seção de 22/12.
+
+Próxima ação: auditoria pós-publicação do ChatGPT. Depois, homologação comercial do Wagner com o ChatGPT, que inclui conferir a origem na Green e no webhook com um lead autorizado; isso ainda não foi testado.
+
+Reversão: `git revert -m 1 362d8317` por PR, ou voltar na Vercel para `dpl_ArguonDB3eQd3onheYtJBYdP2CLt` (`e99d36d`). A reversão também desfaz o texto novo do banner e da política.
+
+Abertas: divergência Greenn/Make do lead 3073; 43 rotas sem o motor; duas falhas sem causa no Firefox (M5-06); testes S01/S02 desatualizados; pendências de 21/12 (WA-GATE). GTM, Make, Greenn, Ads e envio à Meta não foram alterados.
+
+---
+
 ## 22/12/2026 — P0 #733: motor de atribuição do Form 46, candidato em PR Draft
 
 Estado observado: `main` `e99d36d` (PR #732 mesclada em 22/12; o topo anterior, de 21/12, não a registrava). Candidato na branch `claude/p0-attribution-engine-20261222`, sem merge nem deploy. Regras, inventário dos 33 campos, testes, divergências e reversão: [FORM46_ATTRIBUTION_ENGINE_P0_2026-12-22.md](/docs/measurement/FORM46_ATTRIBUTION_ENGINE_P0_2026-12-22.md).
