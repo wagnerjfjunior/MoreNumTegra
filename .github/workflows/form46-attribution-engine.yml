@@ -1,0 +1,42 @@
+name: Form 46 attribution engine
+on:
+  pull_request:
+    paths:
+      - 'src-greenn/preview/runtime.js'
+      - 'src-greenn/preview/runtime-resf-phone-v1.js'
+      - 'src-greenn/preview/consent-v3.js'
+      - 'src-greenn/preview/thank-you-measurement.js'
+      - 'scripts/test-attribution-engine.mjs'
+      - 'scripts/test-greenn46-attribution.mjs'
+      - 'scripts/lvr-form46.mjs'
+      - 'scripts/validate-resf-phone-g01-payload.mjs'
+      - 'qa/cro/fasttrack/attribution-bfcache.mjs'
+      - 'qa/cro/fasttrack/lib.mjs'
+      - '.github/workflows/form46-attribution-engine.yml'
+permissions:
+  contents: read
+jobs:
+  hermetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Sem rede, sem navegador, sem lead real: VM do Node com Greenn sintética.
+      - run: node scripts/test-attribution-engine.mjs --mutations
+      - run: node scripts/test-greenn46-attribution.mjs
+      - run: node scripts/lvr-form46.mjs
+      - run: node scripts/validate-resf-phone-g01-payload.mjs
+  bfcache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      # Chromium real com BFCache; Greenn e toda a rede interceptadas.
+      - run: node qa/cro/fasttrack/attribution-bfcache.mjs

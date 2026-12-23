@@ -1,3 +1,13 @@
+## 22/12/2026 — P0 #733: motor de atribuição do Form 46, candidato em PR Draft
+
+Estado observado: `main` `e99d36d` (PR #732 mesclada em 22/12; o topo anterior, de 21/12, não a registrava). Candidato na branch `claude/p0-attribution-engine-20261222`, sem merge nem deploy. Regras, inventário dos 33 campos, testes, divergências e reversão: [FORM46_ATTRIBUTION_ENGINE_P0_2026-12-22.md](/docs/measurement/FORM46_ATTRIBUTION_ENGINE_P0_2026-12-22.md).
+
+Próxima ação: revisão independente do ChatGPT na PR Draft. Depois, o Wagner decide o texto da política de privacidade e o modelo de envio (último toque não direto) antes de autorizar Ready. Merge, deploy e teste com lead são autorizações separadas. Forms 47/48 e Cyrela ficam fora até reconciliação própria.
+
+As pendências da seção de 21/12 (WA-GATE) continuam abertas.
+
+---
+
 ## 21/12/2026 — WA-GATE: formulário obrigatório antes do WhatsApp, em produção e aprovado pelo Wagner
 
 Estado observado: `main` `9c0f679` (PRs #727 `b901587`, #728 `432ccfb`, #729 `2ae4adb`, #730 `9c0f679`, todos mesclados com merge commit por ordem explícita do Wagner; CI do #730 verde). Teste de produção do Wagner em 21/12/2026 00:39: "FUNCIONOU, PODE DOCUMENTAR". Detalhe, evidência, rollback e pendências: [WA_GATE_WHATSAPP_OBRIGATORIO_2026-12-21.md](/docs/measurement/WA_GATE_WHATSAPP_OBRIGATORIO_2026-12-21.md).

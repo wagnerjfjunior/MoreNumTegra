@@ -300,6 +300,14 @@ const NEG = [
   ['identity-missing', 200, raw => ackBody(raw, {name: undefined}), 'ack_identity_mismatch'],
   ['http-201-valid-body', 201, raw => ackBody(raw), 'ack_http_status']
 ];
+// O id simulado (3030) pode surgir por acaso dentro de um UUID ou do relógio do GTM. Só esses dois valores, e só no
+// formato exato, saem da busca; em qualquer outro campo ou formato o id continua reprovando.
+const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const leaksLeadId = events => JSON.stringify(events, (key, value) =>
+  (key === 'mnt_event_id' && typeof value === 'string' && UUID4.test(value)) ||
+  (key === 'gtm.start' && Number.isSafeInteger(value) && Math.abs(value - Date.now()) < 86400000) ? undefined : value).includes('3030');
+R.must('FT-22-guard.random', !leaksLeadId([{mnt_event_id: '30303030-3030-4030-8303-303030303030', 'gtm.start': Math.floor(Date.now() / 1e4) * 1e4 + 3030}]), 'random UUID / GTM clock is not a lead id');
+R.must('FT-22-guard.leak', [{lead_id: 3030}, {x: 'ref 3030'}, {mnt_event_id: '3030'}, {mnt_event_id: 3030}, {'gtm.start': 3030}, {'gtm.start': 9000000000003030}, {a: {b: [3030]}}].every(e => leaksLeadId([e])), 'lead id is still caught in every other field or format');
 const PAGES = [['sp', '/', 46], ['rj', '/rio-de-janeiro/', 47]];
 for (const [pg, route, fid] of PAGES) for (const [name, status, mk, reason] of NEG) {
   await run('FT-22-' + pg + '-' + name, {green: [{status, body: mk}]}, async s => {
@@ -322,7 +330,7 @@ for (const [pg, route, fid] of PAGES) for (const [name, status, mk, reason] of N
     R.must(T + '.f', unconf.length === 1 && u.reason === reason && REASONS.includes(u.reason), 'exactly one diagnostic, closed-enum reason=' + reason + ' (got ' + u.reason + ')');
     const need = ['mnt_event_id', 'mnt_event_version', 'page_identity', 'product_identity', 'route', 'funnel_stage', 'contact_channel', 'form_provider', 'form_id', 'form_name', 'placement', 'project_name', 'offer_name'];
     R.must(T + '.g', need.every(k => u[k] !== undefined && u[k] !== null && u[k] !== '') && u.contact_channel === 'form' && u.form_id === fid && u.placement === 'form_' + fid && !('lead_id' in u), 'diagnostic carries common funnel context + mnt_event_id');
-    R.must(T + '.h', piiFindings([ev]).length === 0 && !JSON.stringify(ev).includes('3030'), 'no PII and no lead id anywhere in the dataLayer');
+    R.must(T + '.h', piiFindings([ev]).length === 0 && !leaksLeadId(ev), 'no PII and no lead id anywhere in the dataLayer');
   });
 }
 await run('FT-22-positive', {}, async s => {
