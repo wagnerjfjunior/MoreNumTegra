@@ -133,6 +133,9 @@ for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
         }
       });
       const page=await context.newPage();
+      // Só diagnóstico: em falha, mostra onde cada clique caiu. Não registra valores do formulário nem muda o critério.
+      await page.addInitScript(()=>{window.__qaClicks=[];addEventListener("click",e=>{const t=e.target;window.__qaClicks.push(t.tagName+(t.id?"#"+t.id:"")+"."+String(t.className).slice(0,40)+"@"+Math.round(e.clientX)+","+Math.round(e.clientY)+" y"+Math.round(scrollY));},true);});
+      const clicks=async()=>" | cliques: "+JSON.stringify(await page.evaluate(()=>window.__qaClicks).catch(()=>"indisponível"));
       const response=await page.goto("https://www.moretegra.com.br/empreendimentos/capiitolo-piero-lissoni/"+(scenario.query||""),{waitUntil:"domcontentloaded",timeout:30000});
       if(!response?.ok())throw new Error(browserName+"/"+scenario.name+": local-route HTTP "+response?.status());
       const selector=page.locator('[data-moretegra-lead-form] select[name="texto-livre"]');
@@ -150,12 +153,13 @@ for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
       const selectedExpected=scenario.expected.startsWith("Condições")
         ?scenario.expected.replace(" — unidade 33, "," — CAPIITOLO, unidade 33, ")
         :scenario.expected;
-      if(selected!==selectedExpected)throw new Error(browserName+"/"+device+"/"+scenario.name+": select "+selected+" != "+selectedExpected);
+      if(selected!==selectedExpected)throw new Error(browserName+"/"+device+"/"+scenario.name+": select "+selected+" != "+selectedExpected+await clicks());
       await page.locator("#mt-lead-name").fill("Teste QA Form46");
       await page.locator("#mt-lead-email").fill("qa-form46@example.invalid");
       await page.locator("#mt-lead-phone").fill("11999999999");
       await page.locator("[data-moretegra-form-submit]").click();
-      await page.waitForURL(url=>url.pathname==="/obrigado/"||url.pathname==="/obrigado",{timeout:15000});
+      await page.waitForURL(url=>url.pathname==="/obrigado/"||url.pathname==="/obrigado",{timeout:15000})
+        .catch(async error=>{throw new Error(browserName+"/"+device+"/"+scenario.name+": sem /obrigado/, POST "+(posted?"feito":"ausente")+", url "+new URL(page.url()).pathname+await clicks()+" | "+error.message.split("\n")[0]);});
       const actual=/name="texto-livre"\r?\n\r?\n([^\r\n]+)/.exec(posted)?.[1];
       const expected="CAPIITOLO by Piero Lissoni | "+scenario.expected;
       if(actual!==expected)throw new Error(browserName+"/"+device+"/"+scenario.name+": CRM "+actual+" != "+expected);
