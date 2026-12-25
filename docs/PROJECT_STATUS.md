@@ -1,14 +1,15 @@
-## 23/12/2026 — Form 46 com origem no CRM; retorno ao Google Ads em prova
+## 25/12/2026 — Origem do lead no CRM; visita importada no Google Ads
 
-Estado observado em 23/12, 13:33 (BRT): `main` `66cdcdf9`. Motor JavaScript de atribuição sem mudança desde a PR #735; política publicada na #737; contrato M6-02 atualizado na #738 (só documentação). Ao vivo até a planilha: tags 189, 192, 195 e 200, em leads de teste; as demais etapas não têm essa prova. Retorno ao Google Ads configurado e agendado no MoreTegra SP, só com GCLID, com **zero importações observadas**. Matriz de evidência, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+Estado observado em 25/12, 07:50 (BRT): `main` `66cdcdf9`. Motor JavaScript de atribuição sem mudança desde a PR #735; política publicada na #737; contrato M6-02 na #738 (só documentação). **Importação de visita provada com um lead de teste** em 23/12, 17h50; venda, JDP e lead comercial sem importação observada. JDP ligado à mesma planilha, com conversões próprias. Matriz de evidência, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
 
 | Frente | Situação |
 |---|---|
 | Motor de atribuição do Form 46 | Em produção pela #735, merge `362d8317`, que incorporou a #734 |
-| Greenn → Make → planilha | Ao vivo nas tags 189, 192, 195 e 200; demais sem prova |
-| Planilha → Google Ads | Agendado, zero importações observadas |
+| Greenn → Make → planilha | Ao vivo nas tags 189, 192, 195, 196 e 200; demais sem prova |
+| Planilha → Google Ads | Visita do MoreTegra provada com 1 lead de teste; venda e JDP sem prova |
 | Termo e número do anúncio | Sufixo salvo segundo o Wagner; sem lead real ainda |
-| Outros sites | Fora do piloto; estado não verificado |
+| JDP | Form 48 com origem; estado do site no repositório MoreJardimDasPerdizes |
+| Rio, Caminhos da Lapa e Cyrela | Fora do piloto; estado não verificado |
 
 ---
 
