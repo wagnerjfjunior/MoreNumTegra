@@ -1,3 +1,18 @@
+## 25/12/2026 — Origem do lead no CRM; visita importada no Google Ads
+
+Estado observado em 25/12, 07:50 (BRT): `main` `66cdcdf9`. Motor JavaScript de atribuição sem mudança desde a PR #735; política publicada na #737; contrato M6-02 na #738 (só documentação). **Importação de visita provada com um lead de teste** em 23/12, 17h50; venda, JDP e lead comercial sem importação observada. JDP ligado à mesma planilha, com conversões próprias. Matriz de evidência, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+
+| Frente | Situação |
+|---|---|
+| Motor de atribuição do Form 46 | Em produção pela #735, merge `362d8317`, que incorporou a #734 |
+| Greenn → Make → planilha | Ao vivo nas tags 189, 192, 195, 196 e 200; demais sem prova |
+| Planilha → Google Ads | Visita do MoreTegra provada com 1 lead de teste; venda e JDP sem prova |
+| Termo e número do anúncio | Sufixo salvo segundo o Wagner; sem lead real ainda |
+| JDP | Form 48 com origem; estado do site no repositório MoreJardimDasPerdizes |
+| Rio, Caminhos da Lapa e Cyrela | Fora do piloto; estado não verificado |
+
+---
+
 ## 12/12/2026 — MNT GTM V16 / Consent V3, equalização administrativa JDP V7
 
 Estado observado, não inferido: runtime main 752a907586f4b9ae8ef3f22f6fbe2925039cf35c; Vercel Production READY dpl_96o3wXfgM1WMUmt7YkW4im3VqaVc, mesmo SHA. PR #698 MERGED após revisão independente APPROVED e CI 5/5; push 2/2. GTM V16 Live confirmado no painel de versões; rollback V15. JDP V7 Live, rollback V6. Publicações efetuadas pelo Wagner. [Checkpoint detalhado](/docs/sfjm/MNT_GTM_V16_JDP_V7_CYR_HANDOFF_2026-12-12.md), [QA Preview V6](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654942779), [recibo V16](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654986769). Registros históricos abaixo não constituem estado live; ordens sobre versões anteriores superadas somente nesta frente.

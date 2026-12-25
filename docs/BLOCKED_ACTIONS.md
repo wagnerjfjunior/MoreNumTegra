@@ -1,3 +1,16 @@
+## 25/12/2026 — Limites da frente de retorno ao Google Ads
+
+- **Autorizado pelo Wagner (23/12, 10:47):** retorno de Visita Agendada e Ganho do MoreTegra SP, como conversões secundárias. É exceção delimitada à trava de 06/12 (M6-07/M6-08) e ao M6-03, seção 17 e D17, que ainda dizem não autorizado. Conciliar o contrato fica pendente. O JDP foi ligado com ações do próprio Wagner na conta em 24/12.
+- **Sem autorização:** tornar as conversões principais ou usá-las em lances, dar valor, enviar e-mail ou telefone, CAPI da Meta por este fluxo, estender a outros sites além do JDP, ativar campanha ou aumentar verba.
+- **Não fazer:** mover o 3081 antes de o GBRAID estar provado; mudar a ordem ou o nome da primeira aba da planilha; alterar o banner de cookies por causa desta frente.
+- **Exceção do lead 3076:** encerrada; ele está na lista de testes. A data inicial 23/12 foi escolhida só para esse teste e continua ativa. O envio comercial depende de decisão específica do Wagner, ainda pendente; a data sozinha não prova autorização do lead.
+- **Privacidade:** nenhum dado pessoal, código de clique, endereço do webhook ou da planilha no GitHub.
+- Merge, deploy, publicação e mídia seguem por ordem explícita do Wagner, uma a uma.
+
+Detalhe: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+
+---
+
 ## 12/12/2026 — MNT GTM V16 / Consent V3, equalização administrativa JDP V7
 
 Estado observado, não inferido: runtime main 752a907586f4b9ae8ef3f22f6fbe2925039cf35c; Vercel Production READY dpl_96o3wXfgM1WMUmt7YkW4im3VqaVc, mesmo SHA. PR #698 MERGED após revisão independente APPROVED e CI 5/5; push 2/2. GTM V16 Live confirmado no painel de versões; rollback V15. JDP V7 Live, rollback V6. Publicações efetuadas pelo Wagner. [Checkpoint detalhado](/docs/sfjm/MNT_GTM_V16_JDP_V7_CYR_HANDOFF_2026-12-12.md), [QA Preview V6](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654942779), [recibo V16](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654986769). Registros históricos abaixo não constituem estado live; ordens sobre versões anteriores superadas somente nesta frente.
