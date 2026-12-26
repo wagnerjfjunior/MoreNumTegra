@@ -1,3 +1,17 @@
+## 25/12/2026 — P0 #733: visita importada no Google Ads; decisão sobre o envio comercial
+
+Estado observado em 25/12, 07:50 (BRT): `main` `66cdcdf9`. Motor JavaScript de atribuição sem mudança desde a PR #735; política publicada na #737; contrato M6-02 na #738 (só documentação). **Importação de visita provada com um lead de teste** em 23/12, 17h50; venda, JDP e lead comercial sem importação observada. JDP ligado à mesma planilha, com conversões próprias. Matriz de evidência, lacunas e reversão: [RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md](/docs/measurement/RETORNO_GOOGLE_ADS_GREENN_2026-12-23.md).
+
+Esta seção atualiza a de baixo: a origem foi conferida no webhook e na planilha com lead de teste autorizado (3081).
+
+Próxima ação: o Wagner decide se mantém o envio comercial de visita e venda (MoreTegra SP e JDP) ou deixa a data inicial em branco até haver critério de elegibilidade por lead. Hoje o envio está ligado e a fila, vazia. Até a decisão, não mudar filtro, campos ou contagem.
+
+Depois, com ordem própria: conferir as leituras do JDP e fechar o relatório do Ária, que termina em 26/12.
+
+Continuam abertas as pendências da seção abaixo, exceto o que este registro fecha.
+
+---
+
 ## 23/12/2026 — P0 #733: motor de atribuição do Form 46 em produção
 
 Estado observado: PR #735 (inclui a #734) mesclada por merge commit em 23/12/2026, 00:03 (BRT). `main` `362d8317`, árvore idêntica ao head aprovado `fa9fa857`. Vercel Production READY `dpl_AKi6CCAZ1JdeXDP7KHxEyv5GqDPN`, mesmo commit, com `www.moretegra.com.br`. QA nas páginas publicadas, com a Green simulada e sem lead real: aviso e aceite 28/28, retorno do cache 42/42, funil 657 aprovações, 0 falhas e 9 lacunas já existentes. Recibo na [PR #735](https://github.com/wagnerjfjunior/MoreNumTegra/pull/735).
