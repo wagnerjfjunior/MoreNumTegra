@@ -1058,6 +1058,12 @@
   const PROJECT_NAME_OVERRIDES = Object.freeze({
     "Nova Vivere | 72 m²": "Nova Vivere",
     "Nova Vivere | 105 m²": "Nova Vivere",
+    "Nova Vivere | 72 m² à vista": "Nova Vivere",
+    "Nova Vivere | 105 m² à vista": "Nova Vivere",
+    "Garden Design | 62 m²": "Garden Design",
+    "Garden Design | 62 m² à vista": "Garden Design",
+    "Garden Design | 76 m²": "Garden Design",
+    "Garden Design | 76 m² à vista": "Garden Design",
     "CAPIITOLO by Piero Lissoni | à vista": "CAPIITOLO by Piero Lissoni"
   });
 

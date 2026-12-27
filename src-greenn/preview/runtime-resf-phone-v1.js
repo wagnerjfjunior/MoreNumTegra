@@ -33,6 +33,12 @@
   const PROJECT_NAME_OVERRIDES = Object.freeze({
     "Nova Vivere | 72 m²": "Nova Vivere",
     "Nova Vivere | 105 m²": "Nova Vivere",
+    "Nova Vivere | 72 m² à vista": "Nova Vivere",
+    "Nova Vivere | 105 m² à vista": "Nova Vivere",
+    "Garden Design | 62 m²": "Garden Design",
+    "Garden Design | 62 m² à vista": "Garden Design",
+    "Garden Design | 76 m²": "Garden Design",
+    "Garden Design | 76 m² à vista": "Garden Design",
     "CAPIITOLO by Piero Lissoni | à vista": "CAPIITOLO by Piero Lissoni"
   });
   const NO_PROJECT_CONTEXT = "Página principal | Nenhum empreendimento selecionado";
@@ -928,8 +934,9 @@
       const value = FORM_INTENT_VALUES[key];
       const intent = form.elements["texto-livre"];
       if (!value || !(intent instanceof HTMLSelectElement)) return false;
-      if (![...intent.options].some((option) => option.value === value)) return false;
-      intent.value = value;
+      const match = [...intent.options].find((option) => option.value === value || option.value.startsWith(`${value} — `));
+      if (!match) return false;
+      intent.value = match.value;
       return true;
     };
 
