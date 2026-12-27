@@ -314,7 +314,7 @@ As telas, os campos e as fórmulas estão no **kit oficial** (`KIT_NOVO_SITE_ORI
    | `<Site> - Visita agendada` | Lead qualificado | Secundária | 90 dias |
    | `<Site> - Venda` | Lead convertido | Secundária | 90 dias |
 
-   Não aceitar a sugestão de "tentativa de envio". Depois, abrir cada conversão de visita e venda, **Conectar fonte de dados** > Google Sheets. O Google pede a autorização da conta: **quem aceita é o W**.
+   Não aceitar a sugestão de "tentativa de envio". Depois, abrir cada conversão de visita e venda, **Conectar fonte de dados** > Google Sheets. O Google pede a autorização da conta: **quem aceita é o W**, uma vez por conversão. Filtro: `Conversion_Name` igual ao nome da conversão. Campos: só data, `Order_ID` e GCLID. O Google preenche o GBRAID sozinho: trocar para "Nenhum".
 7. Preencher a data do site na aba Sites.
 8. Campanha criada **pausada**. Ativar depende de ordem do W.
 
@@ -383,7 +383,7 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 | Medição otimizada do GA4 desligada | ✅ | ✅ | ✅ |
 | Lead chega à planilha com origem | ✅ | ✅ | ✅ |
 | Três conversões no Google Ads | ✅ | ✅ | ✅ |
-| Visita e venda ligadas à planilha | ✅ | **Falta a autorização do W** | ✅ |
+| Visita e venda ligadas à planilha | ✅ | ✅ em 27/12 | ✅ |
 | Teste do motor de origem | ✅ | ✅ 44 casos | ✅ |
 | Manifesto de adoção do RESF | ✅ | **Falta** | **Falta** |
 
