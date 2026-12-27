@@ -1,0 +1,27 @@
+name: CRO map WhatsApp click QA
+on:
+  pull_request:
+    paths:
+      - 'qa/cro/fasttrack/map-click.mjs'
+      - 'qa/cro/fasttrack/lib.mjs'
+      - 'experiments/**'
+      - 'src-greenn/empreendimentos/**'
+      - 'src-greenn/preview/measurement-core.js'
+      - '.github/workflows/cro-map-click.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  map-click:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --check qa/cro/fasttrack/map-click.mjs
+      - name: Map WhatsApp is clickable and measured (hermetic, no lead)
+        run: node qa/cro/fasttrack/map-click.mjs
