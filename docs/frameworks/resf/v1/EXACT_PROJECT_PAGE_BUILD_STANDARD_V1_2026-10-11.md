@@ -157,6 +157,7 @@ Vale para os cards do hub. O valor à vista fica muito abaixo do praticado no me
 | No código | `cashOffer:true` e `promo:{unit}` | sem `cashOffer` e sem `promo` |
 
 - O valor à vista só entra com fonte vigente (tabela do mês) e unidade identificada. Sem isso, não há card à vista.
+- **Um card, uma condição.** Nunca mostrar o valor à vista dentro do card de fluxo de tabela, nem o contrário.
 - A mesma unidade pode ter os dois cards. As fotos são diferentes e cada card abre a mesma página, no seletor correspondente.
 - Exemplo aprovado: Nova Vivere, unidade 2803 (à vista R$ 1.285.000; tabela de R$ 1.620.000 por R$ 1.458.000).
 - Prevalece sobre o "Padrão aprovado (card à vista)" de 22/10 quanto ao rótulo e à faixa. As demais regras daquele adendo continuam.
