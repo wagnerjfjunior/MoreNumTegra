@@ -36,6 +36,8 @@ MoreNumTegra runtime
 
 Do not add a parallel direct remarketing tag merely to populate these audiences.
 
+> **Superseded on 2026-12-27.** Product Authority ordered the same remarketing setup on every site, including MoreNumTegra. The Google Ads remarketing tag is live in GTM version 25. It fires only after marketing consent. No campaign or spend was authorized.
+
 Existing consent and measurement authority remains controlling.
 
 ## 3. Audience registry

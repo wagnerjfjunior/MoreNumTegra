@@ -140,7 +140,7 @@ Copie o repositório MoreVibra: um molde gera todas as páginas a partir de um a
 
 Ao final, procure a sigla antiga no projeto inteiro. Não pode sobrar nenhuma.
 
-O kit oficial aponta o **MoreJardimDasPerdizes** (commit `7bfd24e`) como referência do motor de origem do lead. O MoreVibra já tem esse motor, mas **não tem os testes dele** (`tests/attribution.mjs` e `tests/attribution-e2e.py`). Leve os testes junto. O teste tem que falhar se `form_placement` ou `intent_type` não forem enviados.
+O kit oficial aponta o **MoreJardimDasPerdizes** (commit `7bfd24e`) como referência do motor de origem do lead. O MoreVibra tem o mesmo motor e, desde 27/12, o teste `tests/attribution.mjs`; o `tests/attribution-e2e.py` só existe no JDP. Leve os dois junto. O teste tem que falhar se `form_placement` ou `intent_type` não forem enviados.
 
 ### Passo 3. Subir fechado
 `indexar: false`, `formulario_ativo: false` e `gateway.ativo: false`. O site publica, mas fica fora do Google e não envia nada.
@@ -297,16 +297,26 @@ Rótulo, se quiser usar: **Públicos engajados > Outros usuários engajados**. N
 As telas, os campos e as fórmulas estão no **kit oficial** (`KIT_NOVO_SITE_ORIGEM_E_ADS_CANDIDATO_V1_2026-12-26.md`). Não copie de memória. A ordem é:
 
 1. **Ficha do site** (seção 2 do kit).
-2. **Greenn:** etiqueta de entrada própria do site e automação que avisa o Make com atraso de `00:01`. Sem o atraso, o lead chega sem origem.
+2. **Greenn, etiqueta:** uma por site, aplicada pelo formulário, com duas automações (Entrar e Sair) que avisam o Make com atraso de `00:01`. Sem o atraso, o lead chega sem origem.
+   **Greenn, CRM:** em Formulário > Configurações, pipeline **Imoveis**, etapa **Inicio**. Em outro pipeline não existem as colunas Visita Agendada e Ganho, e a venda nunca volta ao Google.
 3. **Make:** acrescentar o formulário e a etiqueta novos aos filtros. Sem isso, o lead entra na Greenn e **não chega à planilha**.
-4. **Planilha:** uma linha nova na aba Sites, no modelo da seção 7. As fórmulas atuais só distinguem dois sites; não servem para o terceiro.
+4. **Planilha:** uma linha nova na aba Sites, com etiqueta, nome e as duas conversões. A data fica **vazia** até o Google Ads estar ligado à planilha: sem data, o site está pausado e nada é enviado.
 5. **UTM no nível da campanha.** Modelo de rastreamento vazio e codificação automática ligada:
    ```
    utm_id=<site>-cmp-000001&utm_source=google&utm_medium=cpc&utm_campaign=<produto>-<objetivo>-<praca>-<aaaamm>&utm_content=rsa-{creative}&utm_term={keyword}
    ```
    Cada `utm_id` é usado uma vez só. O modelo para Meta e TikTok **ainda não foi definido**.
-6. **Google Ads:** o cadastro do site é a meta da campanha. `<Site> - Visita agendada` e `<Site> - Venda` entram como secundárias, sem valor.
-7. Campanha criada **pausada**. Ativar depende de ordem do W.
+6. **Google Ads, três conversões por site**, todas sem valor e com contagem "Uma":
+
+   | Conversão | Categoria | Ação | Janela |
+   |---|---|---|---|
+   | `<Site> (web) generate_lead`, vinda do GA4 | Enviar formulário de lead | Principal | 30 dias |
+   | `<Site> - Visita agendada` | Lead qualificado | Secundária | 90 dias |
+   | `<Site> - Venda` | Lead convertido | Secundária | 90 dias |
+
+   Não aceitar a sugestão de "tentativa de envio". Depois, abrir cada conversão de visita e venda, **Conectar fonte de dados** > Google Sheets. O Google pede a autorização da conta: **quem aceita é o W**.
+7. Preencher a data do site na aba Sites.
+8. Campanha criada **pausada**. Ativar depende de ordem do W.
 
 ---
 
@@ -341,7 +351,8 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 | Problema | Causa | Solução |
 |---|---|---|
 | WhatsApp sem `form_start` | O medidor só enxergava o formulário da página | O evento precisa cobrir também o formulário do modal. **Pendente no MoreTegra** |
-| Pixel contou depois da recusa | Botão Voltar traz a página da memória com o aceite antigo | Trecho `pageshow` no `consent.js` do MoreVibra. **Verificar no MoreTegra e no JDP** |
+| Pixel contou depois da recusa | Botão Voltar traz a página da memória com o aceite antigo | Trecho `pageshow` no `consent.js` do MoreVibra. O JDP já tem. **Verificar no MoreTegra** |
+| Lead entra, mas nunca vira visita ou venda no Google | Formulário ligado a um pipeline antigo da Greenn. Aconteceu no JDP até 27/12 | Parte 4.10, item 2. Lead antigo precisa ser movido à mão |
 | Teste automático mandou evento real para a Meta | O bloqueio do teste não pegava envios com `keepalive` | Navegador de teste com proxy inválido, sem rede nenhuma |
 | Clicou em "Receber condições" e o assunto continuou em "Agendar visita" | A página com seletor de unidade acrescenta a unidade ao assunto, e o botão procurava o texto exato | Corrigido no MoreTegra em 27/12: o botão aceita o assunto seguido de ` — ` e a unidade. Página nova com seletor usa esse formato |
 | Uma oferta aparece como projeto separado no GA4 | Card com nome novo (ex.: `Garden Design \| 62 m²`) fora da lista `PROJECT_NAME_OVERRIDES` | No MoreTegra, cada card novo entra na lista dos cinco arquivos: `src-greenn/moretegra.js`, `src-greenn/modules/moretegra.measurement.js` e, em `src-greenn/preview/`, `runtime.js`, `runtime-resf-phone-v1.js` e `measurement-core.js` |
@@ -359,25 +370,30 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 
 ---
 
-## 7. Situação de cada site em 27/12/2026
+## 7. Situação de cada site em 27/12/2026, noite
 
 | Item | MoreTegra | MoreVibra | MoreJardimDasPerdizes |
 |---|---|---|---|
 | GA4 e GTM | ✅ | ✅ | ✅ |
-| Pixel e gateway | ✅ | ✅ validado com lead real em 27/12 | Código pronto, desligado |
-| GA4 vinculado ao Google Ads | ✅ | ✅ | ✅ |
-| Públicos | ✅ 15 | ✅ 10 | Criados, zerados: investigar |
-| Tag do Google Ads (remarketing) | Falta decisão do W | ✅ no ar e validada em 27/12 | Pronta, em espera |
-| Públicos na Meta | Não conferido | ✅ 5 criados em 27/12 | Depois de ligar |
-| Medição otimizada do GA4 desligada | ✅ | **Não: desligar** | ✅ |
+| Pixel e gateway | ✅ | ✅ | ✅ ligado em 27/12 |
+| Tag do Google Ads (remarketing) | ✅ ligada em 27/12 | ✅ | ✅ ligada em 27/12 |
+| Públicos no GA4 | ✅ 15 | ✅ 10 | ✅ 10 |
+| Públicos visíveis no Google Ads | ✅ enchendo | ✅ chegaram, ainda em zero | ✅ enchendo; 5 novos em 27/12 |
+| Públicos na Meta | Não conferido | ✅ 5 | **Falta** (parte 4.9) |
+| Medição otimizada do GA4 desligada | ✅ | ✅ | ✅ |
+| Lead chega à planilha com origem | ✅ | ✅ | ✅ |
+| Três conversões no Google Ads | ✅ | ✅ | ✅ |
+| Visita e venda ligadas à planilha | ✅ | **Falta a autorização do W** | ✅ |
+| Teste do motor de origem | ✅ | ✅ 44 casos | ✅ |
 | Manifesto de adoção do RESF | ✅ | **Falta** | **Falta** |
-| Origem do lead: filtro no Make | ✅ | **Falta**: conferido no Make em 27/12 | ✅ |
 
-**Decisão pendente:** o contrato de públicos de 22/09/2026 proíbe a tag direta de remarketing no MoreTegra. Enquanto o W não revogar, vale a proibição.
+**Cyrela e AW Realty:** etiqueta, formulário, Make, linha na planilha e conversões de visita e venda prontos, com o envio pausado. Os sites ainda **não** seguem o RESF; o levantamento está no repositório oficial.
+
+**Decisão revogada:** o contrato de públicos de 22/09/2026 proibia a tag direta de remarketing no MoreTegra. O W revogou em 27/12/2026, ao pedir o mesmo padrão em todos os sites. A tag só dispara depois do aceite.
 
 **iPhone, MoreVibra, 27/12:** Safari e navegador do Instagram entregaram `PageView` e `Contact` pelo gateway; `ViewContent` visto no do Instagram. O lado do Pixel não aparece nesse teste.
 
-**Não provado:** envio do Pixel no iPhone, desduplicação do MoreVibra no painel da Meta e públicos chegando ao Google Ads.
+**Não provado:** envio do Pixel no iPhone, desduplicação do MoreVibra e do JDP no painel da Meta, e uma conversão real saindo da planilha no modelo de vários sites.
 
 ---
 
@@ -419,4 +435,5 @@ Se este roteiro divergir de um padrão específico, vale o padrão específico, 
 ## Histórico
 - 26/12/2026: primeira versão. Junta o padrão de página, o gateway, o GTM e o que foi configurado no MoreVibra.
 - 27/12/2026, correção: a versão anterior se apresentava como roteiro único e não citava o repositório oficial. Entraram a ordem de autoridade, os passos e contratos, o manifesto, a busca antes da página, a medição otimizada desligada e a parte 4.10.
+- 27/12/2026, noite: JDP com Meta e remarketing, MoreTegra com remarketing, planilha única para todos os sites, conversões do MoreVibra e a regra do pipeline da Greenn.
 - 27/12/2026: MoreVibra validado de ponta a ponta, públicos da Meta (4.9), conferência do lead na Greenn e cuidados ao gravar o teste.
