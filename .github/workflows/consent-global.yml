@@ -1,0 +1,23 @@
+name: Consent global coverage
+on:
+  pull_request:
+    paths:
+      - 'src-greenn/**'
+      - 'scripts/consent-global.*'
+      - 'scripts/test-consent-v3.mjs'
+      - 'vercel.json'
+      - 'sitemap.xml'
+      - '.github/workflows/consent-global.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node scripts/consent-global.mjs validate
+      - run: node scripts/test-consent-v3.mjs
