@@ -1,3 +1,9 @@
+## 13/12/2026 — MNT mensuração: GTM V19 / JDP V9, #702 e #704 em produção
+
+Estado, parâmetros e evidências (classe por fato; produção separada de candidato): [estado da mensuração](/docs/cro/MNT_TRACKING_STATE_2026-12-13.md). Proposta de atualização do registro de próxima ação (não aplicada): [proposta](/docs/cro/PROPOSED_NEXT_SAFE_ACTION_2026-12-13.md). `docs/NEXT_SAFE_ACTION.md` segue autoritativo. #704 INTEGRADO e em produção (`main` `7894a4e`, deploy READY, runtimes verificados); homologação comercial do ACK pendente (reconciliação passiva do próximo lead legítimo); JDP #28 integrado (JDP main `e7701d9`); #707 (cobertura CRO) e #708 (DSG Itaim, mapa) candidatos, com correções pós-revisão em andamento (heads vigentes nos próprios PRs). GA4 processou 4 `generate_lead` em leitura agregada (sem conciliação individual nem prova pós-#704). Google Ads: planejamento do ChatGPT/Adspirer, sem escrita. Nenhum merge, deploy, lead real ou alteração de GTM/GA4 por este registro.
+
+---
+
 ## 12/12/2026 — MNT GTM V16 / Consent V3, equalização administrativa JDP V7
 
 Estado observado, não inferido: runtime main 752a907586f4b9ae8ef3f22f6fbe2925039cf35c; Vercel Production READY dpl_96o3wXfgM1WMUmt7YkW4im3VqaVc, mesmo SHA. PR #698 MERGED após revisão independente APPROVED e CI 5/5; push 2/2. GTM V16 Live confirmado no painel de versões; rollback V15. JDP V7 Live, rollback V6. Publicações efetuadas pelo Wagner. [Checkpoint detalhado](/docs/sfjm/MNT_GTM_V16_JDP_V7_CYR_HANDOFF_2026-12-12.md), [QA Preview V6](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654942779), [recibo V16](https://github.com/wagnerjfjunior/MoreNumTegra/pull/698#issuecomment-7654986769). Registros históricos abaixo não constituem estado live; ordens sobre versões anteriores superadas somente nesta frente.
