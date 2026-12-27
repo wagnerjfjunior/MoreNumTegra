@@ -257,11 +257,13 @@ Página especial, como a do Minha Casa, Minha Vida, ganha um público com `route
 
 | Nome | Regra | Dias |
 |---|---|---|
-| `XX \| Meta \| Site visitors \| 180d` | Todos os visitantes do site | 180 |
+| `XX \| Meta \| Site visitors \| 180d` | Todos os visitantes do site. Já cobre o `PageView`, não crie outro para ele | 180 |
 | `XX \| Meta \| Project visitors \| 180d` | Evento `ViewContent` | 180 |
 | `XX \| Meta \| Project visitors \| 30d` | Evento `ViewContent` | 30 |
 | `XX \| Meta \| WhatsApp intent \| 90d` | Evento `Contact` | 90 |
 | `XX \| Meta \| Lead suppression \| 180d` | Evento `Lead`. Serve para **excluir** | 180 |
+
+Rótulo, se quiser usar: **Públicos engajados > Outros usuários engajados**. Não use "Leads qualificados" nem "Clientes".
 
 ---
 
@@ -321,11 +323,13 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 | GA4 vinculado ao Google Ads | ✅ | ✅ | ✅ |
 | Públicos | ✅ 15 | ✅ 10 | Criados, zerados: investigar |
 | Tag do Google Ads (remarketing) | Falta decisão do W | ✅ no ar e validada em 27/12 | Pronta, em espera |
-| Públicos na Meta | Não conferido | A criar (4.9) | Depois de ligar |
+| Públicos na Meta | Não conferido | ✅ 5 criados em 27/12 | Depois de ligar |
 
 **Decisão pendente:** o contrato de públicos de 22/09/2026 proíbe a tag direta de remarketing no MoreTegra. Enquanto o W não revogar, vale a proibição.
 
-**Não provado:** iPhone e navegador dentro do Instagram, desduplicação do MoreVibra no painel da Meta e públicos chegando ao Google Ads.
+**iPhone, MoreVibra, 27/12:** Safari e navegador do Instagram entregaram `PageView` e `Contact` pelo gateway; `ViewContent` visto no do Instagram. O lado do Pixel não aparece nesse teste.
+
+**Não provado:** envio do Pixel no iPhone, desduplicação do MoreVibra no painel da Meta e públicos chegando ao Google Ads.
 
 ---
 
