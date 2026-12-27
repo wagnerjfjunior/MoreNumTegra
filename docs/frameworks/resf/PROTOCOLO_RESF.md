@@ -1,6 +1,8 @@
-# RESF: protocolo para criar páginas e portais
+# RESF: roteiro prático para criar páginas e portais
 
-**Comece por aqui.** Este é o roteiro único. Os outros documentos do RESF são a referência de cada assunto e estão listados na parte 8.
+**Este é o passo a passo de execução. A fonte oficial do RESF é outro repositório:** [`Blogs-sites-portais-seo`](https://github.com/wagnerjfjunior/Blogs-sites-portais-seo/blob/main/docs/frameworks/resf/README.md) (privado), pasta `docs/frameworks/resf/`. Ali ficam os contratos, os 26 passos (0 a 25) e os guias. O RESF v1 ainda é `CANDIDATE`: em uso, sem promoção a definitivo.
+
+**Se houver divergência, vale esta ordem:** contratos C01 a C17 → guias do repositório oficial → este roteiro. A divergência é corrigida aqui. O que cada site adotou está no manifesto dele; aqui, em [`ADOPTION.yaml`](ADOPTION.yaml).
 
 Versão de 27/12/2026. Validado no MoreVibra; o que ainda falta provar está na parte 7.
 **W** = Wagner faz. **C** = Claude ou outra IA faz.
@@ -12,6 +14,18 @@ Versão de 27/12/2026. Validado no MoreVibra; o que ainda falta provar está na 
 | Ligar GA4, Google Ads, Pixel da Meta e gateway | Parte 4 |
 | Conferir se está medindo | Parte 5 |
 | Algo deu errado | Parte 6 |
+
+**De onde vem cada etapa**
+
+| Etapa | Passos oficiais | Contratos | Guia oficial a abrir junto |
+|---|---|---|---|
+| Decidir se o site ou a página deve existir; fatos | 0 e 1 | C01 | `CONSUMPTION_GUIDE.md` |
+| Buscas, dona de cada intenção e mapa de páginas | 2 a 4 | C02 a C04 | `GUIA_SEO_NOVO_SITE_CANDIDATO_V1_2026-12-26.md` |
+| Página, JSON-LD, texto, links, celular e conversão | 5 a 10 | C05 a C10 | `EXACT_PROJECT_PAGE_BUILD_STANDARD_V1_2026-10-11.md` e adendos de 26/12 |
+| Medição, formulário, CRM e consentimento | 11 a 13 | C11, C12 e C14 | `KIT_NOVO_SITE_ORIGEM_E_ADS_CANDIDATO_V1_2026-12-26.md` e `WA_GATE_WHATSAPP_OBRIGATORIO_V1_2026-12-21.md` |
+| Anúncio | 14 | C13 | O mesmo kit, seções 4 e 8 |
+| Construção, testes e publicação | 15 a 22 | C15 e C17 | `templates/EXACT_PROJECT_PAGE_READINESS.template.yaml` |
+| Acompanhamento e registro | 23 a 25 | C16 | `templates/POST_RELEASE_MEASUREMENT.template.yaml` |
 
 ---
 
@@ -29,6 +43,9 @@ Versão de 27/12/2026. Validado no MoreVibra; o que ainda falta provar está na 
 ---
 
 ## 2. Página nova em um portal que já existe
+
+### Antes de tudo. Esta busca já tem dona?
+Uma página para cada intenção de busca. Se outra página do site já responde àquela busca, melhore a que existe. O método está no guia de SEO do repositório oficial.
 
 ### Passo 1. Juntar os fatos
 Preencha antes de escrever código. Cada linha leva **fonte** e **data**.
@@ -96,6 +113,11 @@ No MoreTegra, os scripts de medição e formulário são **os mesmos da página 
 
 ## 3. Portal novo
 
+### Passo 0. Registrar a adoção do RESF
+1. Decidir se o site novo se justifica ou se cabe em um que já existe. **Projeto novo não quer dizer domínio novo.**
+2. Preencher o mapa de buscas e páginas antes de escrever código.
+3. Criar o manifesto no repositório do site, a partir de `templates/CONSUMER_ADOPTION_MANIFEST.template.yaml`: módulos adotados, módulos adiados e o commit exato do RESF usado. **W aprova os módulos.** Sem manifesto, o site conta como "disponível, não adotado".
+
 ### Passo 1. O que o W precisa ter em mãos
 - [ ] Domínio comprado e DNS na Cloudflare.
 - [ ] Repositório no GitHub e projeto na Vercel.
@@ -118,6 +140,8 @@ Copie o repositório MoreVibra: um molde gera todas as páginas a partir de um a
 
 Ao final, procure a sigla antiga no projeto inteiro. Não pode sobrar nenhuma.
 
+O kit oficial aponta o **MoreJardimDasPerdizes** (commit `7bfd24e`) como referência do motor de origem do lead. O MoreVibra já tem esse motor, mas **não tem os testes dele** (`tests/attribution.mjs` e `tests/attribution-e2e.py`). Leve os testes junto. O teste tem que falhar se `form_placement` ou `intent_type` não forem enviados.
+
 ### Passo 3. Subir fechado
 `indexar: false`, `formulario_ativo: false` e `gateway.ativo: false`. O site publica, mas fica fora do Google e não envia nada.
 
@@ -139,7 +163,10 @@ Na Vercel, adicione o domínio com e sem `www`. Na Cloudflare, use **exatamente*
 ```
 GA4 → GTM → Conjunto de dados da Meta → Gateway → Pixel no GTM → Site ligado → Testes
                      └→ GA4 vinculado ao Google Ads → Públicos → Tag do Google Ads → Conversão
+Greenn → Make → Planilha (origem do lead e etapas da venda)
 ```
+
+Existe uma proposta de padrão oficial de medição para várias marcas, a PR 25 do repositório oficial, ainda em rascunho. Enquanto não for aprovada, serve de conferência, não de regra.
 
 ### 4.1 GA4 (W)
 1. Criar a propriedade e o fluxo web do site. Anotar o código `G-…`.
@@ -154,7 +181,8 @@ GA4 → GTM → Conjunto de dados da Meta → Gateway → Pixel no GTM → Site 
 | Personalização de anúncios | Permitida |
 | Confirmação de coleta | "Eu confirmo", com a política de privacidade já no ar |
 
-3. Marcar `generate_lead` como evento principal e conferir o valor padrão. Preço de imóvel nunca é valor de conversão.
+3. **Fluxo de dados > Medição otimizada: desligada.** O site já envia os próprios eventos. Ligada, o Google cria outros por conta própria (`page_view` em mudança de endereço, `form_start`, `scroll`) e a contagem deixa de ser só a nossa. É o padrão do MoreTegra desde 11/09/2026.
+4. Marcar `generate_lead` como evento principal e conferir o valor padrão. Preço de imóvel nunca é valor de conversão.
 
 ### 4.2 GTM base (W importa, C gera o arquivo)
 1. Criar o contêiner web.
@@ -223,7 +251,7 @@ Quem já tinha aceitado o aviso antigo vê o banner de novo. A Meta só recebe d
 
 2. Criar os públicos da parte 4.8.
 3. Com a política nova no ar, trocar `PREENCHER` em `CONST - Google Ads ID` pelo número que vem depois de `AW-`, só os dígitos. **Não é o número da conta.** Ele fica em **Google Ads > Ferramentas > Central de dados > tag do Google Ads**. Publicar o GTM.
-4. **Antes da primeira campanha**, criar a conversão do site com nome próprio e meta própria. A conta é a mesma de todos os sites: uma conversão solta nas metas padrão pode mudar o lance das campanhas dos outros.
+4. **Antes da primeira campanha**, seguir a parte 4.10. Conversão com nome próprio e meta própria: a conta é a mesma de todos os sites, e uma conversão solta nas metas padrão pode mudar o lance das campanhas dos outros.
 
 A tag do Google Ads vale para a conta inteira. Por isso a lista automática "Todos os visitantes" mistura os sites. **Use os públicos do GA4, que são separados por site.**
 
@@ -265,6 +293,21 @@ Página especial, como a do Minha Casa, Minha Vida, ganha um público com `route
 
 Rótulo, se quiser usar: **Públicos engajados > Outros usuários engajados**. Não use "Leads qualificados" nem "Clientes".
 
+### 4.10 Origem do lead, CRM e anúncio
+As telas, os campos e as fórmulas estão no **kit oficial** (`KIT_NOVO_SITE_ORIGEM_E_ADS_CANDIDATO_V1_2026-12-26.md`). Não copie de memória. A ordem é:
+
+1. **Ficha do site** (seção 2 do kit).
+2. **Greenn:** etiqueta de entrada própria do site e automação que avisa o Make com atraso de `00:01`. Sem o atraso, o lead chega sem origem.
+3. **Make:** acrescentar o formulário e a etiqueta novos aos filtros. Sem isso, o lead entra na Greenn e **não chega à planilha**.
+4. **Planilha:** uma linha nova na aba Sites, no modelo da seção 7. As fórmulas atuais só distinguem dois sites; não servem para o terceiro.
+5. **UTM no nível da campanha.** Modelo de rastreamento vazio e codificação automática ligada:
+   ```
+   utm_id=<site>-cmp-000001&utm_source=google&utm_medium=cpc&utm_campaign=<produto>-<objetivo>-<praca>-<aaaamm>&utm_content=rsa-{creative}&utm_term={keyword}
+   ```
+   Cada `utm_id` é usado uma vez só. O modelo para Meta e TikTok **ainda não foi definido**.
+6. **Google Ads:** o cadastro do site é a meta da campanha. `<Site> - Visita agendada` e `<Site> - Venda` entram como secundárias, sem valor.
+7. Campanha criada **pausada**. Ativar depende de ordem do W.
+
 ---
 
 ## 5. Como saber se está medindo
@@ -305,7 +348,7 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 | Página de anúncio sem tag do Google Ads | Tag do Ads instalada só em outro site | Arquivo `GTM-…_remarketing.json` do gateway. **Nunca** instalar a tag de outro site, que leva junto o GA4 dele |
 | Público do Google Ads zerado | GA4 sem vínculo, Signals desligado ou site sem visita | Partes 4.1 e 4.7 |
 | Projeto novo sumiu do gateway | Publicação com `wrangler.jsonc` antigo | Etapa 8 da parte 4.4 |
-| GA4 com uma `page_view` a mais, sem o nosso `xx_event_id` | Gerada pela tag do Google. Vista uma vez no MoreVibra em 27/12, **causa não encontrada**; não se repetiu no teste seguinte | Conferir se volta. Não afeta lead nem Meta |
+| GA4 com uma `page_view` a mais, sem o nosso `xx_event_id` | Vista uma vez no MoreVibra em 27/12. A medição otimizada estava ligada e consegue gerar esse evento. É a hipótese principal, **não provada** | Desligar a medição otimizada (parte 4.1) e conferir se volta. Não afeta lead nem Meta |
 | Import do GTM alterou item existente | Importação sem Merge | Cancelar e importar com Merge e Rename |
 
 **Voltar atrás**
@@ -326,6 +369,9 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 | Públicos | ✅ 15 | ✅ 10 | Criados, zerados: investigar |
 | Tag do Google Ads (remarketing) | Falta decisão do W | ✅ no ar e validada em 27/12 | Pronta, em espera |
 | Públicos na Meta | Não conferido | ✅ 5 criados em 27/12 | Depois de ligar |
+| Medição otimizada do GA4 desligada | ✅ | **Não: desligar** | ✅ |
+| Manifesto de adoção do RESF | ✅ | **Falta** | **Falta** |
+| Origem do lead: filtro no Make | ✅ | **Falta**: conferido no Make em 27/12 | ✅ |
 
 **Decisão pendente:** o contrato de públicos de 22/09/2026 proíbe a tag direta de remarketing no MoreTegra. Enquanto o W não revogar, vale a proibição.
 
@@ -336,6 +382,22 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 ---
 
 ## 8. Onde está cada detalhe
+
+**Repositório oficial** (`Blogs-sites-portais-seo`, `docs/frameworks/resf/`)
+
+| Assunto | Documento |
+|---|---|
+| Início para pessoas e para IA | `README.md`, `CONSUMPTION_GUIDE.md` e `AI_INSTRUCTIONS.md` |
+| Contratos, módulos, padrões e limites | `v1/CONTRACT_REGISTRY.yaml`, `v1/MODULE_REGISTRY.yaml`, `v1/PATTERN_REGISTRY.yaml` e `v1/KNOWN_LIMITATIONS.md` |
+| SEO de site novo | `v1/GUIA_SEO_NOVO_SITE_CANDIDATO_V1_2026-12-26.md` |
+| Página de empreendimento, requisitos 01 a 06 | `v1/EXACT_PROJECT_PAGE_BUILD_STANDARD_V1_2026-10-11.md` |
+| O que mudou depois na página | `v1/EXACT_PROJECT_ADENDOS_OUT_NOV_CANDIDATO_V1_2026-12-26.md` |
+| UTM, Greenn, Make, planilha e Google Ads | `v1/KIT_NOVO_SITE_ORIGEM_E_ADS_CANDIDATO_V1_2026-12-26.md` |
+| Evidências e telas do Google Ads | `v1/LEAD_ORIGEM_E_RETORNO_ADS_CANDIDATO_V1_2026-12-23.md` |
+| Formulário antes do WhatsApp | `v1/WA_GATE_WHATSAPP_OBRIGATORIO_V1_2026-12-21.md` |
+| Fichas para preencher | `templates/` |
+
+**Neste repositório e no gateway** (`v1/` é a pasta ao lado deste arquivo)
 
 | Assunto | Documento |
 |---|---|
@@ -356,4 +418,5 @@ Se este roteiro divergir de um padrão específico, vale o padrão específico, 
 
 ## Histórico
 - 26/12/2026: primeira versão. Junta o padrão de página, o gateway, o GTM e o que foi configurado no MoreVibra.
+- 27/12/2026, correção: a versão anterior se apresentava como roteiro único e não citava o repositório oficial. Entraram a ordem de autoridade, os passos e contratos, o manifesto, a busca antes da página, a medição otimizada desligada e a parte 4.10.
 - 27/12/2026: MoreVibra validado de ponta a ponta, públicos da Meta (4.9), conferência do lead na Greenn e cuidados ao gravar o teste.
