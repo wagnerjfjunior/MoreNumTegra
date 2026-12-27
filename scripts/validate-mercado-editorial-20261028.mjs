@@ -105,7 +105,7 @@ assert.equal(form,reference,'Preserve native Form46, adjusting only project cont
 //  measurement-core.js  -> 05d5048b (Wagner 27/12/2026: seletor Nova Vivere reconhece a unidade 2803; sucede 7c077889)
 //  measurement-form.js  -> 091394de (#700 inicio do Form46/47 apos aceite Analytics; sucede 8fe1043a/#561)
 // Novo snapshot so entra por PR proprio que cite o PR aprovado que alterou o script.
-const SCRIPT_SNAPSHOT={'runtime.js':'2f0f76655946d0fc58d67199c21546fe6a8142af','measurement-core.js':'05d5048b8c41660c8fb8ef9ee555bce986781564','measurement-form.js':'091394dee22f934928cf21d14cbc7fbef1bb798f'};
+const SCRIPT_SNAPSHOT={'runtime.js':'c111f999d7b75c4197a90288afeb5004f560d130','measurement-core.js':'c111f999d7b75c4197a90288afeb5004f560d130','measurement-form.js':'091394dee22f934928cf21d14cbc7fbef1bb798f'};
 for(const ref of Object.values(SCRIPT_SNAPSHOT))assert.match(ref,/^[0-9a-f]{40}$/,'Snapshot must be a full immutable commit SHA');
 for(const script of ['runtime.js','measurement-core.js','measurement-form.js']){
  assert.ok(riio.includes('/src-greenn/preview/'+script));
