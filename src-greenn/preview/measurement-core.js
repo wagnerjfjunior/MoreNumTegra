@@ -59,7 +59,7 @@ function pilotSelection(t){
   let target,component,attr,extra={};
   if(t.closest("#valores")&&t.matches("[data-mnt-unit]")){
     target="commercial";component="area_selector";attr="aria-pressed";
-    const areas={"701":72.82,"708":105},unit=t.dataset.mntUnit;
+    const areas={"701":72.82,"708":105,"2803":105},unit=t.dataset.mntUnit;
     if(!Object.hasOwn(areas,unit))return true;
     extra={selected_area_m2:areas[unit],selected_unit:unit};
   }else if(t.closest("#residencias")&&t.matches("[data-plant-select]")){

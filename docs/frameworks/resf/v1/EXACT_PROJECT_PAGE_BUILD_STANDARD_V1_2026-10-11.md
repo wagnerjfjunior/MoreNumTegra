@@ -144,6 +144,24 @@ Em toda revisão RESF envolvendo descoberta, páginas de empreendimento, convers
 
 Asterisco único na composição do preço; evitar rótulos duplicados de “à vista”. Preservar o componente de destaque `cashOffer` e `cashSuffixSmall`, acessibilidade e os dados estruturados consistentes. Revisões da redação comercial exigem alinhamento explícito prévio com o proprietário; **não enriquecer a copy por iniciativa própria**. A manutenção de evidências internas, confirmação de preço/disponibilidade e gates de QA/release permanece obrigatória, sem poluir o conteúdo comercial exibido ao comprador.
 
+## Adendo de 2026-12-27 — Card à vista e card no fluxo de tabela (REGRA do Wagner)
+
+Vale para os cards do hub. O valor à vista fica muito abaixo do praticado no mercado, mas é **real**: quem quiser pagar aquele valor à vista pode comprar. É isso que garante a veracidade do card.
+
+| | À vista | Fluxo normal de tabela |
+|---|---|---|
+| Quadro do preço | **Quadro preto**, para destacar | Sem quadro preto: estética do card normal |
+| Faixa na foto | **OPORTUNIDADE**, com unidade e metragem | Sem faixa |
+| Preço | Rótulo "Condição à vista" e `R$ X à vista*` | Rótulo "Valor com desconto" e `R$ X` |
+| Texto | `*Unidade`, metragem, mês do valor, disponibilidade | Unidade, metragem, "de R$ X por R$ Y no fluxo normal de tabela", mês do valor |
+| No código | `cashOffer:true` e `promo:{unit}` | sem `cashOffer` e sem `promo` |
+
+- O valor à vista só entra com fonte vigente (tabela do mês) e unidade identificada. Sem isso, não há card à vista.
+- **Um card, uma condição.** Nunca mostrar o valor à vista dentro do card de fluxo de tabela, nem o contrário.
+- A mesma unidade pode ter os dois cards. As fotos são diferentes e cada card abre a mesma página, no seletor correspondente.
+- Exemplo aprovado: Nova Vivere, unidade 2803 (à vista R$ 1.285.000; tabela de R$ 1.620.000 por R$ 1.458.000).
+- Prevalece sobre o "Padrão aprovado (card à vista)" de 22/10 quanto ao rótulo e à faixa. As demais regras daquele adendo continuam.
+
 ## Adendo de 2026-11-09 — Regras de conversão (REGRA)
 As regras R1–R6 de `RESF_CONVERSION_GUARDRAILS_2026-11-09.md` valem para toda página de venda: nunca enviar o cliente a site concorrente; nenhuma mídia de concorrente; página de venda não se justifica; localização no padrão Mozae (mapa → WhatsApp); plantas sem imagem oficial em cards com "Solicitar Planta" → WhatsApp; rodapé com endereço igual ao JSON-LD. Validador: `scripts/validate-resf-conversion-guard.mjs`.
 
