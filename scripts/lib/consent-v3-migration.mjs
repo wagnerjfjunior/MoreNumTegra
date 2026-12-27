@@ -1,3 +1,4 @@
+import {applyDecemberValuesDelta,hasDecemberValuesDelta} from "./december-values-delta-20261227.mjs";
 import {applyFormPrivacyNoticeDelta,hasFormPrivacyNoticeDelta} from './form-privacy-notice-delta-20261220.mjs';
 import {applyWaGateDelta} from "./wa-gate-delta-20261220.mjs";
 import {isG01ApprovedPath,assertG01ApprovedSnapshot} from "./resf-g01-approved-snapshot.mjs";
@@ -71,8 +72,10 @@ export function verifiedPreV3(path){
   const approved=execFileSync("git",["show",(path==="src-greenn/empreendimentos/nova-vivere/index.html"?"12cf6cc0443f0cbd75255ffd27af75c7a63ce108":commercialG02.has(path)?"3a7ff258470b86ea681430801b5fe40f4106e9aa":schemaG02.has(path)?"368c4ce1943ab2b7344604ad254ebbec8395d6ac":"1a7e0d70b4e02f41dc0bb74fd9850f079f9673e3")+":"+path],{encoding:"utf8"});
   const repair=dynamic.has(path);
   const beforePrivacyNote=applyWaBadgeDelta(repair?repairConsentMeasurementHtml(approved,path):approved,path);
-  const expected=applyWaGateDelta(applyFormPrivacyNoticeDelta(beforePrivacyNote,path),path);
+  const beforeDecemberValues=applyWaGateDelta(applyFormPrivacyNoticeDelta(beforePrivacyNote,path),path);
+  const expected=applyDecemberValuesDelta(beforeDecemberValues,path);
   const check=value=>assert.equal(value,expected,path+": differs from exact G02 scoped candidate and authorized measurement delta");
+  if(hasDecemberValuesDelta(path))assert.throws(()=>check(beforeDecemberValues),/differs from exact G02/);
   if(repair)assert.throws(()=>check(approved),/differs from exact G02/);
   if(hasFormPrivacyNoticeDelta(path))assert.throws(()=>check(beforePrivacyNote),/differs from exact G02/);
   check(current);
@@ -134,7 +137,7 @@ export function verifiedPreV3(path){
   assert.throws(()=>check(current+"<!-- unauthorized drift -->"),/differs from exact authorized confirmation/);
  }
  const beforePrivacyNote=expected;
- expected=applyWaGateDelta(applyFormPrivacyNoticeDelta(expected,path),path);
+ expected=applyDecemberValuesDelta(applyWaGateDelta(applyFormPrivacyNoticeDelta(expected,path),path),path);
  if(hasFormPrivacyNoticeDelta(path))assert.notEqual(current,beforePrivacyNote,path+": old form note must remain removed");
  assert.equal(current,expected,path+": actual HTML differs from the only authorized V3 migration; other business/schema/media changes prohibited");
  return before;
