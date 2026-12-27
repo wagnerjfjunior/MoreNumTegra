@@ -21,6 +21,9 @@ Este arquivo é um ponteiro: não contém estado nem próxima ação. Se divergi
 - Não inventar preço, metragem, endereço, data ou métrica. Separar fato, hipótese e falta de acesso.
 - Preparação, auditoria e execução são atos distintos; autorização não se propaga.
 
+## Página nova, portal novo ou medição
+Leia antes `docs/frameworks/resf/PROTOCOLO_RESF.md` e siga a ordem dele. Mudou medição, consentimento, formulário ou molde: atualize esse arquivo na mesma PR.
+
 ## Primeira resposta
 Estado confirmado (máx. 8 itens, cada um com o arquivo); lacunas e o que não foi verificado; divergências materiais (ou "nenhuma"); a única próxima ação segura e o arquivo que a define; bloqueios e autorizações; gate de migração PASS ou FAIL, com justificativa.
 
