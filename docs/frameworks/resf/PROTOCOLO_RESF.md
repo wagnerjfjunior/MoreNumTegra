@@ -75,7 +75,7 @@ Texto de venda, sem se justificar: nada de "segundo o catálogo" ou "divulgado p
 | **MoreJardimDasPerdizes** | `data/<nome>.json` · entrada em `build.mjs` · `indexPages` em `config/site.config.json` · `docs/FACT_PACK.md` |
 | **MoreVibra** | Um item em `data/empreendimentos.json` · fotos com `scripts/media.py` · preço em `data/precos.json`. Página, bairro, busca e sitemap saem sozinhos |
 
-No MoreTegra, os scripts de medição e formulário são **os mesmos da página irmã mais recente** do mesmo canal (SP ou RJ). Copie os `<script>` dela e troque só as identidades `data-mnt-page-identity` e `data-mnt-product-identity`. Páginas do Rio usam outro formulário e outro telefone: `scripts/lib/commercial-channels.mjs`.
+No MoreTegra, os scripts de medição e formulário são **os mesmos da página irmã mais recente** do mesmo canal (SP ou RJ). Copie os `<script>` dela e troque, na tag `<html>`, **os quatro** dados da página: `data-moretegra-interest`, `data-mnt-page-identity`, `data-mnt-product-identity` e `data-mnt-route`. Se a rota ficar com o valor da página copiada, os eventos e o lead saem com o empreendimento errado. Páginas do Rio usam outro formulário e outro telefone: `scripts/lib/commercial-channels.mjs`.
 
 ### Passo 5. Testar
 - MoreTegra: validadores em `scripts/validate-*.mjs`, que rodam sozinhos na PR. Visual pelo Local Live Sync, **sem Preview da Vercel**.
@@ -204,7 +204,7 @@ Um único servidor (`swl-tracking-gateway`) atende todos os sites. Cada site é 
 5. **Submit > Publish**.
 
 ### 4.6 Ligar no site (C prepara, W autoriza)
-Um interruptor só (`gateway.ativo: true`) liga, ao mesmo tempo:
+Nos sites feitos a partir do MoreVibra, um interruptor só (`medicao.gateway.ativo: true`; no JDP, `gateway.enabled`) liga, ao mesmo tempo:
 - o envio à Meta;
 - o aviso de cookies citando Google **e Meta**;
 - a política de privacidade com Meta, remarketing, servidor próprio e conta Google.
@@ -288,8 +288,9 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 | Import do GTM alterou item existente | Importação sem Merge | Cancelar e importar com Merge e Rename |
 
 **Voltar atrás**
-- Meta no site: `gateway.ativo: false` e publicar. Aviso e política voltam juntos.
-- Todos os sites de uma vez: `LIVE_SEND_ENABLED = "false"` no gateway.
+- **MoreVibra e MoreJardimDasPerdizes:** desligar o interruptor (`medicao.gateway.ativo` ou `gateway.enabled`) e publicar. Aviso e política voltam juntos.
+- **MoreTegra:** não tem esse interruptor. Voltar o GTM à versão anterior ao Pixel e reverter a integração por PR, conforme `docs/measurement/GATEWAY_META_SITEWIDE_2026-12-16.md`, parte 6. O item abaixo para o envio do servidor, mas não o Pixel.
+- **Servidor de todos os sites de uma vez:** `LIVE_SEND_ENABLED = "false"` no gateway. O Pixel do navegador continua até o GTM ser revertido.
 - GTM: **Versions** > versão anterior > **Publish**.
 
 ---
