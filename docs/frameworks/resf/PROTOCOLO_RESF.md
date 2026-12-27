@@ -1,0 +1,333 @@
+# RESF: protocolo para criar páginas e portais
+
+**Comece por aqui.** Este é o roteiro único. Os outros documentos do RESF são a referência de cada assunto e estão listados na parte 8.
+
+Versão de 26/12/2026. Validado no MoreVibra; o que ainda falta provar está na parte 7.
+**W** = Wagner faz. **C** = Claude ou outra IA faz.
+
+| O que você quer | Vá para |
+|---|---|
+| Página de um empreendimento em um portal que já existe | Parte 2 |
+| Portal novo, com domínio próprio | Partes 3 e 4 |
+| Ligar GA4, Google Ads, Pixel da Meta e gateway | Parte 4 |
+| Conferir se está medindo | Parte 5 |
+| Algo deu errado | Parte 6 |
+
+---
+
+## 1. Regras que valem sempre
+
+1. **Nada inventado.** Preço, metragem, vaga, endereço, prazo e estágio só com fonte e data. Sem fonte, o dado fica fora da página.
+2. **Mudança por branch e PR.** Merge, publicação no GTM e gasto com anúncio só com ordem do W. A ordem dada a um site não vale para outro.
+3. **Consentimento primeiro.** Nada sai para Google ou Meta antes do aceite. E-mail e telefone só em hash e só com a autorização específica. Nome, nunca.
+4. **Cada site com a sua medição.** Contêiner GTM, propriedade GA4, conjunto de dados da Meta e segredos próprios. Nunca aproveitar os de outro site.
+5. **Segredo fora do Git e do chat.** Token, HMAC e ID do conjunto de dados só no painel da Cloudflare. O ID do Pixel também vai na constante do GTM. Estes repositórios são públicos.
+6. **Formulário antes do WhatsApp.** Todo botão de WhatsApp abre o formulário. A conversa só abre depois que a Greenn confirma o cadastro.
+7. **O cliente não sai do funil.** Sem link para portais, concorrentes ou site da incorporadora. Regras completas: `v1/RESF_CONVERSION_GUARDRAILS_2026-11-09.md`.
+8. **Mudou o consentimento, W aprova o diff.** Vale para qualquer alteração em `consent*.js`.
+
+---
+
+## 2. Página nova em um portal que já existe
+
+### Passo 1. Juntar os fatos
+Preencha antes de escrever código. Cada linha leva **fonte** e **data**.
+
+| Fato | Observação |
+|---|---|
+| Nome oficial, incorporadora e estágio | Breve lançamento, lançamento, em obras ou pronto |
+| Bairro, endereço e CEP | Dizer se é do empreendimento ou do estande |
+| Metragens, dormitórios, suítes e vagas | Por tipologia |
+| Preço "a partir de" e unidade | Só com tabela vigente. Sem ela, "Consultar valor" |
+| Lazer e diferenciais | Só o que estiver documentado |
+| Fotos e plantas | De origem autorizada, com a área exata em cada planta |
+| Endereço da página | `/empreendimentos/<nome-com-hifens>/` |
+
+Dois documentos com valores diferentes: não escolha. Registre a divergência e pergunte ao W.
+
+### Passo 2. Montar a página
+Ordem dos blocos:
+
+1. Topo com navegação.
+2. Capa: **um** H1 com o nome, frase de venda, botão para o formulário e imagem já no HTML inicial.
+3. Faixa única com **4 fatos**, nesta ordem: área e dormitórios, vagas, diferencial e bairro, estágio. No celular, 2 por 2. Se faltar a vaga documentada, peça exceção ao W; não troque por outro dado.
+4. Valor e condições.
+5. Diferenciais e lazer.
+6. Galeria.
+7. Plantas, cada uma com imagem e botão de pedido.
+8. Localização: mapa sem clique para fora. Endereço exato só no rodapé.
+9. Perguntas frequentes.
+10. Formulário e rodapé padrão.
+
+Texto de venda, sem se justificar: nada de "segundo o catálogo" ou "divulgado por".
+
+### Passo 3. Google e IA
+- Título, descrição e canonical próprios.
+- JSON-LD só com o que aparece na página. As perguntas visíveis precisam ser **idênticas** às do `FAQPage`.
+- Preço no JSON-LD só se o mesmo preço estiver visível.
+- Página no `sitemap.xml` e no `llms.txt`.
+
+### Passo 4. Ligar a página ao site
+
+| Portal | Onde mexer |
+|---|---|
+| **MoreTegra** | `src-greenn/empreendimentos/<nome>/index.html` · rota em `vercel.json` · `sitemap.xml` · `llms.txt` · card e lista de interesse em `src-greenn/preview/index.html` e `src-greenn/moretegra.js` · página do bairro em `src-greenn/regioes/` |
+| **MoreJardimDasPerdizes** | `data/<nome>.json` · entrada em `build.mjs` · `indexPages` em `config/site.config.json` · `docs/FACT_PACK.md` |
+| **MoreVibra** | Um item em `data/empreendimentos.json` · fotos com `scripts/media.py` · preço em `data/precos.json`. Página, bairro, busca e sitemap saem sozinhos |
+
+No MoreTegra, os scripts de medição e formulário são **os mesmos da página irmã mais recente** do mesmo canal (SP ou RJ). Copie os `<script>` dela e troque só as identidades `data-mnt-page-identity` e `data-mnt-product-identity`. Páginas do Rio usam outro formulário e outro telefone: `scripts/lib/commercial-channels.mjs`.
+
+### Passo 5. Testar
+- MoreTegra: validadores em `scripts/validate-*.mjs`, que rodam sozinhos na PR. Visual pelo Local Live Sync, **sem Preview da Vercel**.
+- JDP: `node build.mjs` e os testes em `tests/`.
+- Vibra: `npm run build && npm run validate`, `python3 tests/fluxo.py` e `python3 tests/meta.py`.
+- Abrir no celular e no computador: capa, 4 fatos, galeria, plantas, formulário e WhatsApp.
+- Metas no celular: LCP até 2,5 s, CLS até 0,1, INP até 200 ms.
+
+### Passo 6. Publicar
+1. W lê a página e autoriza o merge.
+2. No MoreTegra, **sempre merge commit, nunca squash**: os validadores comparam commits fixos.
+3. Conferir no ar: página abre, título certo, está no sitemap, formulário presente.
+4. Pedir a indexação no Search Console.
+
+**A medição já vem pronta.** Página nova não pede mudança em GTM, gateway, Meta nem nos públicos gerais. Só crie público próprio do empreendimento se ele for ganhar anúncio.
+
+---
+
+## 3. Portal novo
+
+### Passo 1. O que o W precisa ter em mãos
+- [ ] Domínio comprado e DNS na Cloudflare.
+- [ ] Repositório no GitHub e projeto na Vercel.
+- [ ] Nome público, CRECI e WhatsApp do atendimento.
+- [ ] Formulário criado na Greenn: número do formulário, campos e opções.
+- [ ] Responsável pela política de privacidade.
+- [ ] Autorização da incorporadora, se o contrato dela exigir, para anunciar e tratar dados de terceiros.
+
+### Passo 2. Partir do MoreVibra
+Copie o repositório MoreVibra: um molde gera todas as páginas a partir de um arquivo de dados. Escolha uma **sigla** curta para o site (`mnt`, `jdp`, `mv`) e troque em todo lugar:
+
+| Troca | Exemplo no Vibra |
+|---|---|
+| Prefixo dos eventos | `mv_page_view`, `mv_intent`, `mv_lead_success` |
+| Objetos e chaves do navegador | `MVConsent`, `mv.consent.v3` |
+| Identidade das páginas | `data-mv-page-identity`, `<empreendimento>_project` |
+| Domínio aceito pelos scripts | `www.morevibraresidencial.com.br` |
+| Dados do site | `site.config.json` |
+| Termos proibidos | `scripts/validate.mjs`: IDs da incorporadora e dos outros portais |
+
+Ao final, procure a sigla antiga no projeto inteiro. Não pode sobrar nenhuma.
+
+### Passo 3. Subir fechado
+`indexar: false`, `formulario_ativo: false` e `gateway.ativo: false`. O site publica, mas fica fora do Google e não envia nada.
+
+### Passo 4. Domínio
+Na Vercel, adicione o domínio com e sem `www`. Na Cloudflare, use **exatamente** os registros que a Vercel mostrar, com proxy desligado (DNS only). Um endereço principal, o outro redireciona.
+
+### Passo 5. Abrir
+1. Resolver as divergências de dados.
+2. Ligar `formulario_ativo` e enviar um cadastro de teste **autorizado pelo W**. Conferir na Greenn.
+3. Fazer a parte 4.
+4. Ligar `indexar`, cadastrar no Search Console e enviar o sitemap.
+
+---
+
+## 4. Medição, passo a passo
+
+**A ordem importa.** Não pule etapas.
+
+```
+GA4 → GTM → Conjunto de dados da Meta → Gateway → Pixel no GTM → Site ligado → Testes
+                     └→ GA4 vinculado ao Google Ads → Públicos → Tag do Google Ads → Conversão
+```
+
+### 4.1 GA4 (W)
+1. Criar a propriedade e o fluxo web do site. Anotar o código `G-…`.
+2. **Administrador > Coleta e modificação de dados > Coleta de dados**:
+
+| Bloco | Deixar |
+|---|---|
+| Indicadores do Google (Google Signals) | **Ligado**. Sem ele, o público de remarketing pode não encher |
+| Dados fornecidos pelo usuário | Ligado, se o site envia o hash com autorização |
+| **Detecção automática** desses dados | **Desligada**. Ela procura e-mail, telefone e nome no texto da página |
+| Dispositivo e local granular | Ligado |
+| Personalização de anúncios | Permitida |
+| Confirmação de coleta | "Eu confirmo", com a política de privacidade já no ar |
+
+3. Marcar `generate_lead` como evento principal e conferir o valor padrão. Preço de imóvel nunca é valor de conversão.
+
+### 4.2 GTM base (W importa, C gera o arquivo)
+1. Criar o contêiner web.
+2. **Admin > Import Container**, com o arquivo base do site.
+3. Conferir no Preview e publicar.
+
+Resultado: GA4, mapa de calor (Clarity) e consentimento, com tudo negado até o aceite.
+
+### 4.3 Conjunto de dados da Meta (W)
+1. No Gerenciador de Eventos, portfólio **SWL**: **Conectar dados > Web**. Nome: `SWL - <Site> - Production`.
+2. Deixar assim:
+
+| Opção | Deixar |
+|---|---|
+| Eventos automáticos | Desligado |
+| Configuração básica | Desligada |
+| Correspondência avançada automática | Desligada |
+| Detalhes da página por IA e "enviar outros parâmetros" | Desligados |
+| Cookies próprios | Ligados |
+
+3. **Não clique em Conectar na API de Conversões com a Meta.** Quem envia é o nosso gateway. No portfólio, a opção correta é **"Nunca conectar todos os conjuntos de dados de uma vez"**.
+4. Gerar o token em **Configurações > API de Conversões**, na opção **"Configurar sem a Dataset Quality API"**. Copie e cole direto na Cloudflare. Ele aparece uma vez só.
+
+### 4.4 Gateway na Cloudflare (C prepara, W digita os segredos)
+Um único servidor (`swl-tracking-gateway`) atende todos os sites. Cada site é um projeto separado.
+
+1. **C** gera a configuração do projeto, com sigla, domínio e chave pública, no repositório do gateway.
+2. **W**, em **Workers & Pages > swl-tracking-gateway > Settings > Variables and Secrets**, cria três itens do tipo **Secret**:
+   - `DATASET_ID_<SIGLA>`: ID do conjunto de dados.
+   - `TOKEN_<SIGLA>`: token da etapa anterior.
+   - `HMAC_<SIGLA>`: chave aleatória. No Mac, este comando gera e já copia:
+     ```
+     openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | pbcopy
+     ```
+3. Na variável `PROJECTS_CONFIG`, **acrescentar** o projeto. **Nunca apagar os que já estão lá.**
+4. Em **Domains**, adicionar `t.<domínio do site>`.
+5. Abrir `https://t.<domínio>/readyz`. Precisa mostrar `"ready":true,"live":true`.
+6. Conferir que os outros sites continuam entregando eventos.
+7. Na zona do domínio, criar a regra de limite de pedidos do gateway, igual à do MoreTegra. Os valores estão no `docs/DEPLOY.md` do gateway e na própria regra.
+8. Copiar a mesma configuração para o `wrangler.jsonc` local. Sem isso, a próxima publicação por linha de comando apaga o projeto novo.
+
+### 4.5 Pixel e remarketing no GTM
+1. **C** gera o arquivo: acrescenta o site em `gtm/gera.mjs`, no gateway, e roda `node gtm/gera.mjs`.
+2. **W** importa com **Merge** e **Rename conflicting tags**. Devem aparecer **16 itens "Added", 0 "Modified" e 0 "Deleted"**. Se algo vier modificado ou excluído, cancele.
+3. Abrir a variável `CONST - Meta Pixel ID`, trocar `PREENCHER` pelo ID do conjunto de dados e **clicar em Save**.
+4. Deixar `CONST - Google Ads ID` com `PREENCHER`. Assim o remarketing não dispara antes da hora.
+5. **Submit > Publish**.
+
+### 4.6 Ligar no site (C prepara, W autoriza)
+Um interruptor só (`gateway.ativo: true`) liga, ao mesmo tempo:
+- o envio à Meta;
+- o aviso de cookies citando Google **e Meta**;
+- a política de privacidade com Meta, remarketing, servidor próprio e conta Google.
+
+Quem já tinha aceitado o aviso antigo vê o banner de novo. A Meta só recebe depois da nova confirmação.
+
+### 4.7 Google Ads (W)
+1. No GA4: **Administrador > Vínculos de produtos > Google Ads > Vincular**, conta da SWL.
+
+| Opção | Deixar |
+|---|---|
+| Publicidade personalizada | Ligada |
+| Codificação automática | "Ativar (recomendado)". Sem ela, clique pago pode aparecer como orgânico |
+| Acesso do Google Ads ao Analytics | Ligado |
+| **Criar conversões** | **Desligado** por enquanto |
+
+2. Criar os públicos da parte 4.8.
+3. Com a política nova no ar, trocar `PREENCHER` em `CONST - Google Ads ID` pelo número que vem depois de `AW-`, só os dígitos. **Não é o número da conta.** Ele fica em **Google Ads > Ferramentas > Central de dados > tag do Google Ads**. Publicar o GTM.
+4. **Antes da primeira campanha**, criar a conversão do site com nome próprio e meta própria. A conta é a mesma de todos os sites: uma conversão solta nas metas padrão pode mudar o lance das campanhas dos outros.
+
+A tag do Google Ads vale para a conta inteira. Por isso a lista automática "Todos os visitantes" mistura os sites. **Use os públicos do GA4, que são separados por site.**
+
+### 4.8 Públicos no GA4 (W)
+**Administrador > Exibição de dados > Públicos-alvo > Novo público-alvo > Criar um público-alvo personalizado.** Troque `XX` e `xx` pela sigla do site.
+
+| Nome | Regra | Dias |
+|---|---|---|
+| `XX \| Home visitors \| 180d` | `page_view` · `route` igual a `/` | 180 |
+| `XX \| Home visitors \| 540d` | A mesma | 540 |
+| `XX \| Project visitors \| 180d` | `page_view` · `page_identity` contém `_project` | 180 |
+| `XX \| Project visitors \| 540d` | A mesma | 540 |
+| `XX \| Commercial intent \| 90d` | `xx_intent` | 90 |
+| `XX \| WhatsApp intent \| 90d` | `xx_intent` · `contact_channel` igual a `whatsapp` | 90 |
+| `XX \| Form start no lead \| 30d` | `xx_form_start`, **excluindo permanentemente** `generate_lead` | 30 |
+| `XX \| Lead success suppression \| 540d` | `generate_lead`. Serve para **não** anunciar a quem já é lead | 540 |
+| `XX \| Google paid visitors \| 90d` | Dimensão "Origem / mídia da sessão" igual a `google / cpc` | 90 |
+
+Página especial, como a do Minha Casa, Minha Vida, ganha um público com `route` igual ao endereço dela.
+
+- O GA4 começa sempre com **30 dias**. Ajuste a duração em cada um.
+- "Salvar" cinza quer dizer condição vazia. Apague a linha sobrando no ⊗.
+- `google / cpc` não aparece na lista antes do primeiro anúncio. Digite à mão.
+- "0 destino selecionado" é normal. O Google Ads recebe pelo vínculo. Não conecte o Mailchimp.
+- A regra `_project` vale para os sites feitos a partir do MoreVibra. No MoreTegra, nem toda página usa esse final; lá os públicos usam o endereço `/empreendimentos/`.
+- No MoreTegra, os públicos da home usam o endereço completo da página. Nos sites novos use `route`, que não quebra com os códigos de anúncio no link.
+- Remarketing precisa de tamanho mínimo. A referência registrada é 100 pessoas ativas em 30 dias por lista; confira a regra do Google na hora de anunciar.
+
+---
+
+## 5. Como saber se está medindo
+
+Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Rede.
+
+| Ação | Tem que acontecer |
+|---|---|
+| Abrir e não aceitar | Nenhum envio a Google ou Meta |
+| Recusar e navegar | Nenhum envio |
+| Aceitar em uma página de empreendimento | GA4: `page_view`. Meta: `PageView` e `ViewContent` |
+| Clicar no WhatsApp | GA4: `xx_intent`. Meta: `Contact` |
+| Digitar no formulário | GA4: `xx_form_start` |
+| Enviar o cadastro de teste | Página `/obrigado/`, GA4 `generate_lead` e Meta `Lead`, **uma vez** |
+| Recarregar `/obrigado/` | Nenhum `Lead` novo |
+
+- **Deduplicação:** o `eid` do evento da Meta é igual ao `event_id` gravado no gateway. Na Meta, a aba de desduplicação confirma no dia seguinte.
+- **Gateway:** os eventos aparecem como `delivered` na tabela `events`.
+- **Aviso normal:** "For dynamic ads only: content_ids missing". Só vale para anúncio com catálogo.
+- **PageView sem ID ao usar o botão Voltar:** é o próprio Pixel contando a volta. Não afeta Lead nem Contact.
+
+---
+
+## 6. Problemas que já tivemos
+
+| Problema | Causa | Solução |
+|---|---|---|
+| WhatsApp sem `form_start` | O medidor só enxergava o formulário da página | O evento precisa cobrir também o formulário do modal. **Pendente no MoreTegra** |
+| Pixel contou depois da recusa | Botão Voltar traz a página da memória com o aceite antigo | Trecho `pageshow` no `consent.js` do MoreVibra. **Verificar no MoreTegra e no JDP** |
+| Teste automático mandou evento real para a Meta | O bloqueio do teste não pegava envios com `keepalive` | Navegador de teste com proxy inválido, sem rede nenhuma |
+| Página de anúncio sem tag do Google Ads | Tag do Ads instalada só em outro site | Arquivo `GTM-…_remarketing.json` do gateway. **Nunca** instalar a tag de outro site, que leva junto o GA4 dele |
+| Público do Google Ads zerado | GA4 sem vínculo, Signals desligado ou site sem visita | Partes 4.1 e 4.7 |
+| Projeto novo sumiu do gateway | Publicação com `wrangler.jsonc` antigo | Etapa 8 da parte 4.4 |
+| Import do GTM alterou item existente | Importação sem Merge | Cancelar e importar com Merge e Rename |
+
+**Voltar atrás**
+- Meta no site: `gateway.ativo: false` e publicar. Aviso e política voltam juntos.
+- Todos os sites de uma vez: `LIVE_SEND_ENABLED = "false"` no gateway.
+- GTM: **Versions** > versão anterior > **Publish**.
+
+---
+
+## 7. Situação de cada site em 26/12/2026
+
+| Item | MoreTegra | MoreVibra | MoreJardimDasPerdizes |
+|---|---|---|---|
+| GA4 e GTM | ✅ | ✅ | ✅ |
+| Pixel e gateway | ✅ | ✅ publicado hoje, falta validar na Meta | Código pronto, desligado |
+| GA4 vinculado ao Google Ads | ✅ | ✅ | ✅ |
+| Públicos | ✅ 15 | ✅ 10 | Criados, zerados: investigar |
+| Tag do Google Ads (remarketing) | Falta decisão do W | Pronta, em espera | Pronta, em espera |
+
+**Decisão pendente:** o contrato de públicos de 22/09/2026 proíbe a tag direta de remarketing no MoreTegra. Enquanto o W não revogar, vale a proibição.
+
+**Não provado:** iPhone e navegador dentro do Instagram, desduplicação do MoreVibra no painel da Meta e públicos chegando ao Google Ads.
+
+---
+
+## 8. Onde está cada detalhe
+
+| Assunto | Documento |
+|---|---|
+| Padrão completo da página | `v1/EXACT_PROJECT_PAGE_BUILD_STANDARD_V1_2026-10-11.md` |
+| Regras de conversão e canais SP/RJ | `v1/RESF_CONVERSION_GUARDRAILS_2026-11-09.md` |
+| Formulário e telefone internacional | `v1/RESF_FORM_VISUAL_INTERNATIONAL_PHONE_2026-11-26.md` |
+| Fotos e desempenho | `docs/performance/RESPONSIVE_MEDIA_DELIVERY_STANDARD_V1.md` |
+| Teste local sem Preview | `docs/governance/MNT_LOCAL_LIVE_SYNC_VALIDATION_STANDARD_V1.md` |
+| Formulário antes do WhatsApp | `docs/measurement/WA_GATE_WHATSAPP_OBRIGATORIO_2026-12-21.md` |
+| Origem do lead (UTM e cliques) | `docs/measurement/FORM46_ATTRIBUTION_ENGINE_P0_2026-12-22.md` |
+| Meta e gateway no MoreTegra | `docs/measurement/GATEWAY_META_SITEWIDE_2026-12-16.md` |
+| Públicos do MoreTegra | `docs/attribution/MNT_GA4_AUDIENCE_MANUAL_RUNBOOK_V1_2026-09-22.md` |
+| Servidor de medição | Repositório privado SWL-Tracking-Gateway, `docs/` |
+
+Se este roteiro divergir de um padrão específico, vale o padrão específico, e a divergência é corrigida aqui.
+
+**Manter vivo:** toda mudança em medição, consentimento, formulário ou molde de página atualiza este arquivo na mesma PR.
+
+## Histórico
+- 26/12/2026: primeira versão. Junta o padrão de página, o gateway, o GTM e o que foi configurado no MoreVibra.
