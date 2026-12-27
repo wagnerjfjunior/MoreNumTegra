@@ -300,6 +300,8 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 | WhatsApp sem `form_start` | O medidor só enxergava o formulário da página | O evento precisa cobrir também o formulário do modal. **Pendente no MoreTegra** |
 | Pixel contou depois da recusa | Botão Voltar traz a página da memória com o aceite antigo | Trecho `pageshow` no `consent.js` do MoreVibra. **Verificar no MoreTegra e no JDP** |
 | Teste automático mandou evento real para a Meta | O bloqueio do teste não pegava envios com `keepalive` | Navegador de teste com proxy inválido, sem rede nenhuma |
+| Clicou em "Receber condições" e o assunto continuou em "Agendar visita" | A página com seletor de unidade acrescenta a unidade ao assunto, e o botão procurava o texto exato | Corrigido no MoreTegra em 27/12: o botão aceita o assunto seguido de ` — ` e a unidade. Página nova com seletor usa esse formato |
+| Uma oferta aparece como projeto separado no GA4 | Card com nome novo (ex.: `Garden Design \| 62 m²`) fora da lista `PROJECT_NAME_OVERRIDES` | No MoreTegra, cada card novo entra na lista dos cinco arquivos: `src-greenn/moretegra.js`, `src-greenn/modules/moretegra.measurement.js` e, em `src-greenn/preview/`, `runtime.js`, `runtime-resf-phone-v1.js` e `measurement-core.js` |
 | Página de anúncio sem tag do Google Ads | Tag do Ads instalada só em outro site | Arquivo `GTM-…_remarketing.json` do gateway. **Nunca** instalar a tag de outro site, que leva junto o GA4 dele |
 | Público do Google Ads zerado | GA4 sem vínculo, Signals desligado ou site sem visita | Partes 4.1 e 4.7 |
 | Projeto novo sumiu do gateway | Publicação com `wrangler.jsonc` antigo | Etapa 8 da parte 4.4 |
