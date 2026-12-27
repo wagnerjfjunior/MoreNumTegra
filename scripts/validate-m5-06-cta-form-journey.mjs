@@ -35,7 +35,7 @@ for(const [key,value] of Object.entries({
 assert(runtime.includes('const formIntentTarget = element.closest("[data-form-intent]");'),"runtime observes only explicit data-form-intent controls");
 assert(runtime.includes('if (formIntentTarget) applyFormIntent(formIntentTarget.dataset.formIntent);'),"runtime applies controlled intent key");
 assert(runtime.includes('if (!value || !(intent instanceof HTMLSelectElement)) return false;'),"runtime fails closed for invalid mapping/select");
-assert(runtime.includes('if (![...intent.options].some((option) => option.value === value)) return false;'),"runtime refuses unmapped form values");
+assert(runtime.includes('const match = [...intent.options].find((option) => option.value === value || option.value.startsWith(`${value} — `));')&&runtime.includes('if (!match) return false;'),"runtime refuses unmapped form values");
 
 for(const [name,text] of [["Home",home],["Elo Duo",elo],["Ária",aria],["Ledge",ledge],["Soma",soma],["Zahle",zahle],["YPY",ypy],["Bem Moema",bem],["Mozae",mozae],["Bueno",bueno],["Château",chateau],["Reserva",reserva],["Nova Vivere",nova],["Garden Design",garden],["CAPIITOLO source",capSource]]){
   assert(text.includes('value="Negociar meu cenário"'),`${name} exposes controlled Negociar meu cenário option`);
