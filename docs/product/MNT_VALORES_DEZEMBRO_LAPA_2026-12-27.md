@@ -18,7 +18,7 @@ Ordem do Wagner, 27/12/2026. Fonte: `Tegra/Dezembro/Dezembro.md` (`main` `d7081d
 
 ## A confirmar pelo Wagner
 1. 2803: o arquivo traz dois "Valor normal" (1.458.000 e 1.620.000). Lido como 1.620.000 normal e 1.458.000 com desconto (exatamente 10%, o VPL do arquivo).
-2. 114: o arquivo diz 76 m²; a tabela Tegra de agosto dá 78,51 m² para o final 14.
+2. 114: RESOLVIDO. Wagner confirmou 76 m² em 27/12/2026 (a tabela Tegra de agosto dá 78,51 m² para o final 14).
 
 ## Pendente, não alterado
 - `measurement-core.js` só conhece as unidades 701 e 708. Até incluir a 2803, o clique no botão 105 m² não gera evento de seleção. O seletor do Garden também não gera.
