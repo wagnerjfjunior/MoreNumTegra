@@ -83,9 +83,10 @@ try{
     await open(page,project+'?unidade=701');
     assert.equal((await events(page)).length,0,'no section events on initialization');
     await action(page,'S01-01 logo','header a[href="/"]:has(img.logo)',{section_target:'portfolio',component_type:'logo',placement:'header_nav'},{preventNav:true});
-    await action(page,'S01-03 commercial 708','#valores button[data-mnt-unit="708"]',{section_target:'commercial',component_type:'area_selector',selected_unit:'708',selected_area_m2:105});
-    await action(page,'S01-04 repeat commercial 708','#valores button[data-mnt-unit="708"]',null);
-    await action(page,'S01-05 commercial 701','#valores button[data-mnt-unit="701"]',{selected_unit:'701',selected_area_m2:72.82});
+    await action(page,'S01-03 commercial 2803','#valores button[data-mnt-unit="2803"][data-mnt-condition="tabela"]',{section_target:'commercial',component_type:'area_selector',selected_unit:'2803',selected_area_m2:105});
+    await action(page,'S01-04 repeat commercial 2803','#valores button[data-mnt-unit="2803"][data-mnt-condition="tabela"]',null);
+    await action(page,'S01-04b commercial 2803 cash','#valores button[data-mnt-unit="2803"][data-mnt-condition="avista"]',{section_target:'commercial',component_type:'area_selector',selected_unit:'2803',selected_area_m2:105});
+    await action(page,'S01-05 commercial 701','#valores button[data-mnt-unit="701"][data-mnt-condition="tabela"]',{selected_unit:'701',selected_area_m2:72.82});
     await action(page,'S01-06 gallery','#galeria [data-scene-nav] button[aria-selected="false"]',{section_target:'gallery',component_type:'gallery',selected_unit:'not_applicable',selected_area_m2:null});
     await action(page,'S01-06b repeat gallery','#galeria [data-scene-nav] button[aria-selected="true"]',null);
     await action(page,'S01-07 plant 105','#residencias button[data-plant-select="105"]',{section_target:'floorplans',component_type:'floorplan',selected_area_m2:105,selected_unit:'not_applicable'});
@@ -108,13 +109,13 @@ try{
   });
   await scenario([false,false],async page=>{
     await open(page,project+'?unidade=701',false);
-    await action(page,'S01-13 denied selection','#valores button[data-mnt-unit="708"]',null);
+    await action(page,'S01-13 denied selection','#valores button[data-mnt-unit="2803"][data-mnt-condition="tabela"]',null);
     assert.equal((await events(page,'mnt_page_view')).length,0);
     assert.equal((await events(page,'mnt_intent')).length,0);
   });
   await scenario([true,true],async page=>{
     await open(page,project+'?unidade=701');
-    await action(page,'S01-14 full consent selection','#valores button[data-mnt-unit="708"]',{selected_unit:'708',selected_area_m2:105});
+    await action(page,'S01-14 full consent selection','#valores button[data-mnt-unit="2803"][data-mnt-condition="tabela"]',{selected_unit:'2803',selected_area_m2:105});
   });
 }finally{await browser.close()}
 console.log('PASS '+passed+' CRO-S01 checks; real repository HTML in Chromium, external transports blocked/stubbed. No live analytics or CRM submission. Existing Form46/47 CI remains separate.');
