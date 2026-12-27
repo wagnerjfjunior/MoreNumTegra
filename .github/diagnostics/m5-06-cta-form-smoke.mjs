@@ -64,7 +64,7 @@ for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
       await context.close();
       continue;
     }
-    for(const id of test.sequence||[]) await page.locator(`[data-mnt-unit="${id}"]`).tap();
+    for(const id of test.sequence||[]) await page.locator(`[data-mnt-unit="${id}"]`).first().tap();
     const ctaText=(await page.locator(test.cta).first().innerText()).replace(/\s+/g," ").trim();
     await page.locator(test.cta).first().tap();
     await page.waitForTimeout(80);
