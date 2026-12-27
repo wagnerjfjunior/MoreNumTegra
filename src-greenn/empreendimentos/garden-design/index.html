@@ -568,7 +568,7 @@ byId("mnt-unit-label").textContent=cash?"Valor à vista":"Valor com desconto";by
 byId("mnt-unit-other").firstChild.textContent=cash?"No fluxo normal de tabela: ":"À vista: ";document.querySelector("#mnt-unit-other strong").textContent=cash?d.tabela:d.avista;byId("mnt-unit-note").textContent="Unidade "+unit+" · "+d.area+" · 2 dormitórios · 1 vaga · valores de dezembro de 2026. Confirme metragem, disponibilidade e condições.";
 document.querySelector("#mnt-hero-offer span").textContent=d.area+(cash?" · à vista":" · com desconto");document.querySelector("#mnt-hero-offer strong").textContent=d[condition];if(chosen)lead.textContent=d.lead;
 if(img.getAttribute("src")!==p.src){source.setAttribute("srcset",p.set);img.src=p.src;img.alt=p.alt}
-const option=byId("mt-lead-intent")?.querySelector('option[value^="Condições e disponibilidade"]');if(option)option.value="Condições e disponibilidade — Garden Design, unidade "+unit+(cash?", à vista":", com desconto");}
+const option=byId("mt-lead-intent")?.querySelector('option[value^="Condições e disponibilidade"]');if(option)option.value="Condições e disponibilidade — Garden Design, unidade "+unit+(cash?", à vista":"");}
 buttons.forEach(b=>b.addEventListener("click",()=>{select(b.dataset.mntUnit,b.dataset.mntCondition,true);const url=new URL(location.href);url.searchParams.set("unidade",b.dataset.mntUnit);url.searchParams.set("condicao",b.dataset.mntCondition);history.replaceState(history.state,"",url.pathname+url.search+url.hash)}));
 const query=new URLSearchParams(location.search);select(query.get("unidade"),query.get("condicao"),query.has("unidade"));})();</script>
 </body></html>
