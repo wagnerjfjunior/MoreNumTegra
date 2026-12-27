@@ -2,7 +2,7 @@
 
 **Comece por aqui.** Este é o roteiro único. Os outros documentos do RESF são a referência de cada assunto e estão listados na parte 8.
 
-Versão de 26/12/2026. Validado no MoreVibra; o que ainda falta provar está na parte 7.
+Versão de 27/12/2026. Validado no MoreVibra; o que ainda falta provar está na parte 7.
 **W** = Wagner faz. **C** = Claude ou outra IA faz.
 
 | O que você quer | Vá para |
@@ -252,6 +252,17 @@ Página especial, como a do Minha Casa, Minha Vida, ganha um público com `route
 - No MoreTegra, os públicos da home usam o endereço completo da página. Nos sites novos use `route`, que não quebra com os códigos de anúncio no link.
 - Remarketing precisa de tamanho mínimo. A referência registrada é 100 pessoas ativas em 30 dias por lista; confira a regra do Google na hora de anunciar.
 
+### 4.9 Públicos na Meta (W)
+**Gerenciador de Anúncios > Públicos > Criar público > Público personalizado > Site.** Fonte: o conjunto de dados **deste** site. O máximo da Meta é 180 dias.
+
+| Nome | Regra | Dias |
+|---|---|---|
+| `XX \| Meta \| Site visitors \| 180d` | Todos os visitantes do site | 180 |
+| `XX \| Meta \| Project visitors \| 180d` | Evento `ViewContent` | 180 |
+| `XX \| Meta \| Project visitors \| 30d` | Evento `ViewContent` | 30 |
+| `XX \| Meta \| WhatsApp intent \| 90d` | Evento `Contact` | 90 |
+| `XX \| Meta \| Lead suppression \| 180d` | Evento `Lead`. Serve para **excluir** | 180 |
+
 ---
 
 ## 5. Como saber se está medindo
@@ -267,6 +278,11 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 | Digitar no formulário | GA4: `xx_form_start` |
 | Enviar o cadastro de teste | Página `/obrigado/`, GA4 `generate_lead` e Meta `Lead`, **uma vez** |
 | Recarregar `/obrigado/` | Nenhum `Lead` novo |
+| Abrir cada página, com o Google Ads ligado | `viewthroughconversion/<número do Ads>` uma vez por página |
+
+- **Grave desde antes de abrir o site.** Gravação começada no meio perde a origem, a home e a busca.
+- **Feche as outras abas do site.** Se o aceite for refeito com outras abas abertas, cada uma passa a valer e manda o próprio `PageView`. Não é duplicação.
+- **Lead na Greenn:** confira `project_name`, `form_placement`, `conversion_page`, `original_referrer` e `ga_session_id`. O `event_id` da Greenn nasce no envio e é **diferente** do ID do `Lead` na Meta, que nasce na página de obrigado. É assim de propósito.
 
 - **Deduplicação:** o `eid` do evento da Meta é igual ao `event_id` gravado no gateway. Na Meta, a aba de desduplicação confirma no dia seguinte.
 - **Gateway:** os eventos aparecem como `delivered` na tabela `events`.
@@ -285,6 +301,7 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 | Página de anúncio sem tag do Google Ads | Tag do Ads instalada só em outro site | Arquivo `GTM-…_remarketing.json` do gateway. **Nunca** instalar a tag de outro site, que leva junto o GA4 dele |
 | Público do Google Ads zerado | GA4 sem vínculo, Signals desligado ou site sem visita | Partes 4.1 e 4.7 |
 | Projeto novo sumiu do gateway | Publicação com `wrangler.jsonc` antigo | Etapa 8 da parte 4.4 |
+| GA4 com uma `page_view` a mais, sem o nosso `xx_event_id` | Gerada pela tag do Google. Vista uma vez no MoreVibra em 27/12, **causa não encontrada**; não se repetiu no teste seguinte | Conferir se volta. Não afeta lead nem Meta |
 | Import do GTM alterou item existente | Importação sem Merge | Cancelar e importar com Merge e Rename |
 
 **Voltar atrás**
@@ -295,15 +312,16 @@ Teste com o site no ar, em janela anônima, com a extensão TagHound ou a aba Re
 
 ---
 
-## 7. Situação de cada site em 26/12/2026
+## 7. Situação de cada site em 27/12/2026
 
 | Item | MoreTegra | MoreVibra | MoreJardimDasPerdizes |
 |---|---|---|---|
 | GA4 e GTM | ✅ | ✅ | ✅ |
-| Pixel e gateway | ✅ | ✅ publicado hoje, falta validar na Meta | Código pronto, desligado |
+| Pixel e gateway | ✅ | ✅ validado com lead real em 27/12 | Código pronto, desligado |
 | GA4 vinculado ao Google Ads | ✅ | ✅ | ✅ |
 | Públicos | ✅ 15 | ✅ 10 | Criados, zerados: investigar |
-| Tag do Google Ads (remarketing) | Falta decisão do W | Pronta, em espera | Pronta, em espera |
+| Tag do Google Ads (remarketing) | Falta decisão do W | ✅ no ar e validada em 27/12 | Pronta, em espera |
+| Públicos na Meta | Não conferido | A criar (4.9) | Depois de ligar |
 
 **Decisão pendente:** o contrato de públicos de 22/09/2026 proíbe a tag direta de remarketing no MoreTegra. Enquanto o W não revogar, vale a proibição.
 
@@ -332,3 +350,4 @@ Se este roteiro divergir de um padrão específico, vale o padrão específico, 
 
 ## Histórico
 - 26/12/2026: primeira versão. Junta o padrão de página, o gateway, o GTM e o que foi configurado no MoreVibra.
+- 27/12/2026: MoreVibra validado de ponta a ponta, públicos da Meta (4.9), conferência do lead na Greenn e cuidados ao gravar o teste.
