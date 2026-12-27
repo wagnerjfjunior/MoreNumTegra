@@ -42,6 +42,7 @@ Preencha antes de escrever código. Cada linha leva **fonte** e **data**.
 | Lazer e diferenciais | Só o que estiver documentado |
 | Fotos e plantas | De origem autorizada, com a área exata em cada planta |
 | Endereço da página | `/empreendimentos/<nome-com-hifens>/` |
+| Busca principal da página | Uma só, sem outra página dona. Na página de empreendimento é o nome dele. Ver Passo 3 |
 
 Dois documentos com valores diferentes: não escolha. Registre a divergência e pergunte ao W.
 
@@ -62,6 +63,23 @@ Ordem dos blocos:
 Texto de venda, sem se justificar: nada de "segundo o catálogo" ou "divulgado por".
 
 ### Passo 3. Google e IA
+**Uma busca, uma página dona.** Antes de escrever o título:
+
+1. Defina a **busca principal** da página. Empreendimento usa o próprio nome; região, guia e catálogo usam a busca que o cliente digita.
+2. Anote as **secundárias**: variações que a mesma página responde (bairro, "à venda", programa).
+3. Confira no mapa do portal se alguma já tem dona. Se tiver, reforce a página que existe em vez de criar outra. Trocar só preposição, plural ou "SP" por "São Paulo" não faz uma busca nova.
+4. A busca principal aparece no título e no H1. Exceção só registrada no mapa, com o motivo.
+5. Registre volume, fonte e data. Sem medição, escreva que não há.
+6. Página de região precisa de texto próprio: comparar bairros, trajetos e plantas. Só a lista de cards repete a home.
+
+| Portal | Mapa | Trava automática |
+|---|---|---|
+| **MoreVibra** | `data/palavras-chave.json`; textos das zonas em `data/regioes.json` | `npm run validate` recusa busca sem dona, busca com duas donas e título ou H1 sem a busca |
+| **MoreTegra** | Regra em `MNT_EXACT_PROJECT_PAGE_READINESS_V1.md` (Search / SEO); mapa único ainda não existe | Falta |
+| **MoreJardimDasPerdizes** | Não conferido | Não conferido |
+
+Página que já está no Google: mudar título, H1 ou endereço só com motivo medido no Search Console e ordem do W.
+
 - Título, descrição e canonical próprios.
 - JSON-LD só com o que aparece na página. As perguntas visíveis precisam ser **idênticas** às do `FAQPage`.
 - Preço no JSON-LD só se o mesmo preço estiver visível.
@@ -88,7 +106,7 @@ No MoreTegra, os scripts de medição e formulário são **os mesmos da página 
 1. W lê a página e autoriza o merge.
 2. No MoreTegra, **sempre merge commit, nunca squash**: os validadores comparam commits fixos.
 3. Conferir no ar: página abre, título certo, está no sitemap, formulário presente.
-4. Pedir a indexação no Search Console.
+4. Pedir a indexação no Search Console. Conferir pela **Inspeção de URL**: o relatório de páginas atrasa. "Página com redirecionamento" para `http://` e para o endereço sem `www` é normal e não se valida.
 
 **A medição já vem pronta.** Página nova não pede mudança em GTM, gateway, Meta nem nos públicos gerais. Só crie público próprio do empreendimento se ele for ganhar anúncio.
 
@@ -357,3 +375,4 @@ Se este roteiro divergir de um padrão específico, vale o padrão específico, 
 ## Histórico
 - 26/12/2026: primeira versão. Junta o padrão de página, o gateway, o GTM e o que foi configurado no MoreVibra.
 - 27/12/2026: MoreVibra validado de ponta a ponta, públicos da Meta (4.9), conferência do lead na Greenn e cuidados ao gravar o teste.
+- 27/12/2026: regra "uma busca, uma página dona" no Passo 3, com o mapa e a trava do MoreVibra, e como ler a indexação no Search Console.
