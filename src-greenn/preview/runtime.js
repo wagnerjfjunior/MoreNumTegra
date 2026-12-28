@@ -305,7 +305,7 @@
 
       // Rio (Form 47): a política prevê a origem para escolhas feitas a partir desta data. Aceite anterior foi dado com o
       // texto que a restringia a São Paulo e não vale aqui.
-      const covered = formId === "46" || (window.MNTConsent?.get?.()?.savedAt || 0) >= RJ_ORIGIN_FROM;
+      const covered = formId === "46" || (storedConsent()?.savedAt || window.MNTConsent?.get?.()?.savedAt || 0) >= RJ_ORIGIN_FROM;
       const analytics = covered && consentAllows("analytics"), marketing = covered && consentAllows("marketing");
       const acquisition = acquisitionForCrm(); // antes da saída: sem consentimento, também apaga o que restou
       if (!analytics && !marketing) return null;

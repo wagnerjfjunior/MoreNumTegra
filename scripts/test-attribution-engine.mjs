@@ -374,6 +374,13 @@ const CASES = {
     none(await só(false, false), ORIGEM, "Rio com recusa");
     none(await só(true, false), CLICK, "Rio só com análise");
   },
+  "Form 47: escolha renovada em outra aba depois da data vale na página já aberta": async t => {
+    t.clock.now = Date.parse("2026-12-29T00:00:00-03:00") - 60000;
+    accepted(t); const l = t.visit("/rio-de-janeiro/" + A.replace(/^\//, ""), {referrer: GOOGLE}), other = t.visit("/blog/tegra/artigo/", {bare: true});
+    const antes = await l.submit({formId: "47"}); assert(!antes.event_id);
+    t.clock.now += 120000; other.consent(true, true); l.foreign();
+    const p = await l.submit({formId: "47"}); assert(p.event_id, "identificador do envio");
+  },
   "Form 47: aceite anterior a 29/12/2026 não leva origem até nova escolha": async t => {
     t.clock.now = Date.parse("2026-12-29T00:00:00-03:00") - 1;
     accepted(t); const p = await t.visit("/" + A, {referrer: GOOGLE}).go("/rio-de-janeiro/").submit({formId: "47"});
@@ -411,8 +418,8 @@ for (const file of FILES) {
 // Cada defeito plantado precisa ser acusado; mutação que passa significa teste cego.
 if (process.argv.includes("--mutations") && !process.exitCode) {
   const MUTANTS = {
-    "Rio sem trava de data": ['formId === "46" || (window.MNTConsent?.get?.()?.savedAt || 0) >= RJ_ORIGIN_FROM', "true"],
-    "Rio nunca leva origem": ['formId === "46" || (window.MNTConsent?.get?.()?.savedAt || 0) >= RJ_ORIGIN_FROM', 'formId === "46"'],
+    "Rio sem trava de data": ['formId === "46" || (storedConsent()?.savedAt || window.MNTConsent?.get?.()?.savedAt || 0) >= RJ_ORIGIN_FROM', "true"],
+    "Rio nunca leva origem": ['formId === "46" || (storedConsent()?.savedAt || window.MNTConsent?.get?.()?.savedAt || 0) >= RJ_ORIGIN_FROM', 'formId === "46"'],
     "direto substitui": ["if (!touch.direct) state.last_non_direct", "state.last_non_direct"],
     "primeiro toque móvel": ["if (!state.first) {", "{"],
     "sem trava de revogação": ["state.blocked[kind] = true;", ";"],
