@@ -464,3 +464,4 @@ Se este roteiro divergir de um padrão específico, vale o padrão específico, 
 - 28/12/2026: `conversion_page` obrigatório em todo formulário, inclusive Form 47 e sem aceite; política ajustada.
 - 28/12/2026: origem da visita também no Rio (Form 47), com a política atualizada e o banner igual; vale a partir de 29/12.
 - 28/12/2026: parte 4.11, velocidade real do visitante com o arquivo único do RESF. Falta a tag no GTM.
+- 28/12/2026: 39 páginas (home, blog e simulador) ganharam identidade no `<html>`; Tatuapé e Sacomã deixaram de usar a de Alto do Ipiranga. `validate-page-identity.mjs` bloqueia página do sitemap sem nome ou com nome repetido.

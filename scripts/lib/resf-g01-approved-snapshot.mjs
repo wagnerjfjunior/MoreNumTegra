@@ -1,4 +1,5 @@
 // Exact owner-approved G01 integrated release (#659, #660, #661).
+import {applyPageIdentityDelta} from './page-identity.mjs';
 import {applyWaGateDelta} from "./wa-gate-delta-20261220.mjs";
 // No moving main reference and no wildcard. A later edit requires an explicit
 // per-route contract update; historical validators remain for all other routes.
@@ -38,6 +39,7 @@ export function assertG01ApprovedSnapshot(path,current){
  }
  const beforePrivacyNote=expected;
  expected=applyWaGateDelta(applyFormPrivacyNoticeDelta(expected,path),path);
+ expected=applyPageIdentityDelta(expected,path);
  const equal=value=>assert.equal(value,expected,path+': differs from exact approved G01 runtime snapshot and authorized measurement delta');
  if(repair)assert.throws(()=>equal(approved),/differs from exact approved G01/);
  equal(current);
