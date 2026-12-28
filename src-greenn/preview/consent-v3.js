@@ -5,7 +5,7 @@ if(w.MNTConsent)return;
 var KEY="mnt.consent.v3",HOST="www.moretegra.com.br",DAYS=365,TTL=DAYS*86400000;
 var GTM="GTM-PGCR4R47",CLARITY="yyop6wf72m",GA="G-57M2XR0CY2",live=w.location.hostname===HOST;
 var REV_KEY=KEY+".revoked";
-var state=null,gwStarted=false,gtmStarted=false,clarityStarted=false,ui=null,manage=null,opened=false;
+var state=null,gwStarted=false,wvStarted=false,gtmStarted=false,clarityStarted=false,ui=null,manage=null,opened=false;
 var zero={analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"};
 w.dataLayer=w.dataLayer||[];
 function gtag(){w.dataLayer.push(arguments);}
@@ -91,6 +91,13 @@ function loadGW(){
  j.setAttribute("data-mnt-gw-v1","");
  d.head.appendChild(j);
 }
+function loadWV(){
+ if(!live||wvStarted)return;
+ wvStarted=true;
+ var j=d.createElement("script");j.async=true;j.src="/src-greenn/preview/resf-web-vitals.js?v=1";
+ j.setAttribute("data-resf-site","mnt");
+ d.head.appendChild(j);
+}
 function same(a,b){return !!a===!!b&&(!a||a.analytics===b.analytics&&a.marketing===b.marketing&&!!a.upd===!!b.upd);}
 function announce(p){
  // Legacy custom GTM triggers receive full accept only; granular preferences never
@@ -107,6 +114,7 @@ function apply(p,notify){
  gtag("consent","update",flags(p));
  if(p&&(p.analytics||p.marketing))loadGTM();
  if(p&&p.marketing)loadGW();
+ if(p&&p.analytics)loadWV();
  if(p&&p.analytics&&!p.marketing)loadClarityPartial();
  clarityConsent(p);
  if(notify||(p&&!previous&&gtmStarted))announce(p);
