@@ -1,3 +1,4 @@
+import {applyPageIdentityDelta} from "./page-identity.mjs";
 import {applyDecemberValuesDelta,hasDecemberValuesDelta} from "./december-values-delta-20261227.mjs";
 import {applyFormPrivacyNoticeDelta,hasFormPrivacyNoticeDelta} from './form-privacy-notice-delta-20261220.mjs';
 import {applyWaGateDelta} from "./wa-gate-delta-20261220.mjs";
@@ -139,6 +140,7 @@ export function verifiedPreV3(path){
  const beforePrivacyNote=expected;
  expected=applyDecemberValuesDelta(applyWaGateDelta(applyFormPrivacyNoticeDelta(expected,path),path),path);
  if(hasFormPrivacyNoticeDelta(path))assert.notEqual(current,beforePrivacyNote,path+": old form note must remain removed");
+ expected=applyPageIdentityDelta(expected,path);
  assert.equal(current,expected,path+": actual HTML differs from the only authorized V3 migration; other business/schema/media changes prohibited");
  return before;
 }

@@ -7,6 +7,8 @@ on:
       - 'vercel.json'
       - 'scripts/validate-global-measurement.mjs'
       - 'scripts/validate-web-vitals.mjs'
+      - 'scripts/validate-page-identity.mjs'
+      - 'scripts/lib/page-identity.mjs'
       - '.github/workflows/global-measurement.yml'
   push:
     branches: [main]
@@ -16,6 +18,8 @@ on:
       - 'vercel.json'
       - 'scripts/validate-global-measurement.mjs'
       - 'scripts/validate-web-vitals.mjs'
+      - 'scripts/validate-page-identity.mjs'
+      - 'scripts/lib/page-identity.mjs'
       - '.github/workflows/global-measurement.yml'
 jobs:
   validate:
@@ -27,4 +31,5 @@ jobs:
           node-version: '22'
       - run: node scripts/validate-global-measurement.mjs
       - run: node scripts/validate-web-vitals.mjs
+      - run: node scripts/validate-page-identity.mjs
       - run: node --check src-greenn/blog/measurement-editorial.js && node --check src-greenn/preview/measurement-core.js && node --check src-greenn/investimentos/calculadora-rentabilidade.js
