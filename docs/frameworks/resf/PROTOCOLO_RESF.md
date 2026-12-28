@@ -462,4 +462,5 @@ Se este roteiro divergir de um padrão específico, vale o padrão específico, 
 - 27/12/2026: MoreVibra validado de ponta a ponta, públicos da Meta (4.9), conferência do lead na Greenn e cuidados ao gravar o teste.
 - 27/12/2026: regra "uma busca, uma página dona" no Passo 3, com o mapa e a trava do MoreVibra, e como ler a indexação no Search Console.
 - 28/12/2026: `conversion_page` obrigatório em todo formulário, inclusive Form 47 e sem aceite; política ajustada.
+- 28/12/2026: 39 páginas (home, blog e simulador) ganharam identidade no `<html>`; Tatuapé e Sacomã deixaram de usar a de Alto do Ipiranga. `validate-page-identity.mjs` bloqueia página do sitemap sem nome ou com nome repetido.
 - 28/12/2026: parte 4.11, velocidade real do visitante com o arquivo único do RESF. Falta a tag no GTM.
