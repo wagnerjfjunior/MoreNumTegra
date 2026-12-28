@@ -296,21 +296,25 @@
 
   // Greenn 46: acquisition from the session touch, conversion from the current page. Nothing here goes to dataLayer.
   function appendGreenn46(payload, form, modal) {
-    if (form.dataset.formId !== "46" || formIdOf(form) !== "46") return null;
+    const formId = formIdOf(form);
+    if (!formId || form.dataset.formId !== formId) return null;
     let id = null;
     const put = (key, value) => { if (value) payload.append(key, value); };
     try {
+      // RESF: a página do envio faz parte do pedido e vai sempre, em qualquer formulário (só o caminho, sem parâmetros).
+      put("conversion_page", attributionPath(window.location.pathname));
       const project = measurementProjectContext(form).project_name;
       if (project && !/[<>@\\\r\n]/.test(project)) put("project_name", project);
       const unit = form.dataset.unitId || (project && chosenUnit);
       if (unit && /^[A-Za-z0-9_-]{1,32}$/.test(unit)) put("unit_id", unit);
-      put("form_placement", modal ? "whatsapp_modal" : "form_46");
+      put("form_placement", modal ? "whatsapp_modal" : "form_" + formId);
       const reason = form.querySelector('[data-wag="reason"]:checked')?.value;
       const intent = Object.keys(FORM_INTENT_VALUES).find(k =>
         FORM_INTENT_VALUES[k] === form.elements["texto-livre"]?.value);
       put("intent_type", modal && /^(valores|plantas|disponibilidade|visita|localizacao|duvida)$/.test(reason)
         ? reason : intent || (modal ? "whatsapp_contact" : "contact"));
 
+      if (formId !== "46") return null; // origem da visita: a política só autoriza nos formulários de São Paulo
       const analytics = consentAllows("analytics"), marketing = consentAllows("marketing");
       const acquisition = acquisitionForCrm(); // antes da saída: sem consentimento, também apaga o que restou
       if (!analytics && !marketing) return null;
@@ -329,7 +333,6 @@
         }
       } catch (_) { /* Cookies blocked: retain URL attribution. */ }
       if (analytics) {
-        put("conversion_page", attributionPath(window.location.pathname));
         for (const key of ATTRIBUTION_FIELDS.analytics) put(key, acquisition[key]);
         const client = /^GA\d+\.\d+\.(\d+\.\d+)$/.exec(cookies.get("_ga") || "");
         if (client) put("ga_client_id", client[1]);

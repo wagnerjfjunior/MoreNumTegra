@@ -61,7 +61,8 @@ for (const file of ["runtime.js","runtime-resf-phone-v1.js"]) {
   assert.equal(full.values.utm_source,"google");
   assert.equal(full.values.gclid,"test");
   assert.equal(test(false,false).reads,0);
-  assert.deepEqual(test(true,true,{formId:"47"}).values,{});
+  assert.equal(test(false,false).values.conversion_page,"/empreendimentos/teste/");
+  assert.deepEqual(Object.keys(test(true,true,{formId:"47"}).values).sort(),["conversion_page","form_placement","intent_type","project_name"]);
   const stats=test(true,false,{cookie:"_ga_57M2XR0CY2=GS1.1.456.3.1"}).values;
   assert.equal(stats.ga_session_id,"456");
   assert(!stats.fbp && !stats.gclid);

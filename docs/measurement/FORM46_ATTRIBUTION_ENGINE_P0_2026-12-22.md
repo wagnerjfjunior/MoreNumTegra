@@ -44,7 +44,7 @@ Destino de todas: POST do Form 46. Evidência desta PR: testes herméticos.
 | `title`, `texto-livre` | 2 | formulário | conversão | não depende |
 | `project_name`, `unit_id`, `intent_type`, `form_placement` | 4 | contexto da página ou modal | conversão | não depende |
 | `event_id`, `mnt-event-id` | 2 | UUID criado no envio | conversão | análise |
-| `conversion_page` | 1 | caminho da página de envio | conversão | análise |
+| `conversion_page` | 1 | caminho da página de envio | conversão | não depende (desde 28/12/2026) |
 | `ga_client_id`, `ga_session_id`, `ga_session_number` | 3 | cookies do GA4 no envio | conversão | análise |
 | `fbp`, `fbc`, `ttp` | 3 | cookies no envio | conversão | publicidade |
 | `original_referrer`, `landing_page` | 2 | toque (só domínio e caminho limpo) | aquisição | análise |
