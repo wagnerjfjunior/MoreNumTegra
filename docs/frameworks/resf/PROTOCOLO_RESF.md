@@ -312,6 +312,8 @@ Página especial, como a do Minha Casa, Minha Vida, ganha um público com `route
 Rótulo, se quiser usar: **Públicos engajados > Outros usuários engajados**. Não use "Leads qualificados" nem "Clientes".
 
 ### 4.10 Origem do lead, CRM e anúncio
+**Página do pedido (28/12/2026, ordem do W):** todo formulário, de qualquer site, atual ou futuro, envia `conversion_page` com o caminho da página, sem parâmetros e sem depender de aceite. Vai para a coluna Página de conversão da planilha. Não usamos `page_id` da Greenn. Campanha, referência e identificadores continuam só com aceite; no Rio (Form 47) a origem da visita ainda não é enviada, como diz a política.
+
 As telas, os campos e as fórmulas estão no **kit oficial** (`KIT_NOVO_SITE_ORIGEM_E_ADS_CANDIDATO_V1_2026-12-26.md`). Não copie de memória. A ordem é:
 
 1. **Ficha do site** (seção 2 do kit).
@@ -456,3 +458,4 @@ Se este roteiro divergir de um padrão específico, vale o padrão específico, 
 - 27/12/2026, noite: JDP com Meta e remarketing, MoreTegra com remarketing, planilha única para todos os sites, conversões do MoreVibra e a regra do pipeline da Greenn.
 - 27/12/2026: MoreVibra validado de ponta a ponta, públicos da Meta (4.9), conferência do lead na Greenn e cuidados ao gravar o teste.
 - 27/12/2026: regra "uma busca, uma página dona" no Passo 3, com o mapa e a trava do MoreVibra, e como ler a indexação no Search Console.
+- 28/12/2026: `conversion_page` obrigatório em todo formulário, inclusive Form 47 e sem aceite; política ajustada.

@@ -288,10 +288,10 @@ const CASES = {
   },
   "aceite anterior ao aviso de origem não libera a Green até nova escolha": async t => {
     const at = t.clock.now - 1000, old = {version: 3, analytics: true, marketing: true, upd: true, updNotice: 2, savedAt: at, expiresAt: at + 365 * 86400000};
-    const optional = [...ORIGEM, "event_id", "mnt-event-id", "conversion_page", "ga_client_id", "ga_session_id", "ga_session_number", "fbp", "fbc", "ttp"];
+    const optional = [...ORIGEM, "event_id", "mnt-event-id", "ga_client_id", "ga_session_id", "ga_session_number", "fbp", "fbc", "ttp"];
     t.local.set("mnt.consent.v3", JSON.stringify(old));
     const l = t.visit("/" + A, {referrer: GOOGLE}); assert.equal(l.ctx.MNTConsent.allowed("analytics"), true, "análise segue valendo");
-    let p = await l.submit(); none(p, optional, "aviso antigo"); assert.equal(p.nome, PERSON.nome); assert.equal(t.raw(), "");
+    let p = await l.submit(); none(p, optional, "aviso antigo"); assert.equal(p.conversion_page, "/", "a página do envio não depende de aceite"); assert.equal(p.nome, PERSON.nome); assert.equal(t.raw(), "");
     assert(!t.session.get(MARKER).includes("correlation_id"));
     const thanks = l.go("/obrigado/"); assert.equal(thanks.ctx.dataLayer.filter(e => e.event === "mnt_lead_success").length, 1, "conversão do GA4 preservada");
     // Mesma escolha, agora sob o aviso novo: vale na hora e acompanha a navegação.
@@ -300,7 +300,7 @@ const CASES = {
     p = await m.go(ARIA).submit(); isA(p); assert(p.event_id && p.fbp && p.ga_client_id);
   },
   "sem registro confirmado do aviso, nada opcional é enviado (B4 da #735)": async t => {
-    const optional = [...ORIGEM, "event_id", "mnt-event-id", "conversion_page", "ga_client_id", "fbp"], blocked = () => { throw Error("bloqueado"); };
+    const optional = [...ORIGEM, "event_id", "mnt-event-id", "ga_client_id", "fbp"], blocked = () => { throw Error("bloqueado"); };
     const at = t.clock.now - 1000, valid = {version: 3, analytics: true, marketing: true, originNotice: 1, savedAt: at, expiresAt: at + 365 * 86400000};
     const legacy = {...valid}; delete legacy.originNotice;
     const run = async (api, record, unreadable) => {
@@ -313,6 +313,12 @@ const CASES = {
       const p = await run(api, record, unreadable); none(p, optional, JSON.stringify([Object.keys(api), !!record?.originNotice, unreadable])); assert.equal(p.nome, PERSON.nome);
     }
     isA(await run({}, valid, false)); isA(await run({get: () => valid}, null, true)); // registro atual gravado, ou em memória com leitura falha
+  },
+  "página do envio vai sem escolha e com recusa, sem parâmetros": async t => {
+    const l = t.visit(ARIA + A, {referrer: GOOGLE}); let p = await l.submit();
+    assert.equal(p.conversion_page, ARIA); none(p, ORIGEM, "sem escolha");
+    const m = t.visit(ARIA + A, {referrer: GOOGLE}); m.consent(false, false); p = await m.submit();
+    assert.equal(p.conversion_page, ARIA); none(p, ORIGEM, "recusa"); assert(!p.event_id && !p.ga_client_id && !p.fbp);
   },
   "UTM com referência do próprio site não é toque": async t => {
     accepted(t); t.visit("/" + A, {referrer: GOOGLE}); isA(await t.visit(ARIA + B, {referrer: ORIGIN + "/"}).submit());
@@ -360,9 +366,10 @@ const CASES = {
   "modal WhatsApp usa a mesma origem": async t => {
     accepted(t); const p = await t.visit("/" + A, {referrer: GOOGLE}).go(ARIA).submit({modal: true}); isA(p); assert.equal(p.form_placement, "whatsapp_modal");
   },
-  "Form 47 sem mudança: só os campos já existentes": async t => {
+  "Form 47: página e contexto do pedido, sem origem da visita": async t => {
     accepted(t); const p = await t.visit("/" + A, {referrer: GOOGLE}).go("/rio-de-janeiro/").submit({formId: "47"});
-    assert.deepEqual(Object.keys(p).sort(), [...BASE,"title","texto-livre"].sort());
+    assert.equal(p.conversion_page, "/rio-de-janeiro/"); assert.equal(p.form_placement, "form_47"); assert(p.intent_type);
+    none(p, [...ORIGEM, "event_id", "mnt-event-id", "ga_client_id", "ga_session_id", "ga_session_number", "fbp", "fbc", "ttp"], "Rio");
   },
   "host fora de produção não cria estado": async t => {
     const l = t.visit("https://previa.vercel.app/" + A, {referrer: GOOGLE}); l.consent(true, true); assert.equal(t.raw(), "");

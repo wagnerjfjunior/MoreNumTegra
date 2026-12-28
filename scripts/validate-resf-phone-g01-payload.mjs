@@ -73,7 +73,7 @@ async function testRuntime(source,check){
       }
     }else{
       check(!p.utm_source && !p.gclid && !p.event_id && !p.ga_client_id,"no unauthorized tracking");
-      if(spec.id==="47")check(!p.project_name && !p.form_placement,"RJ unchanged");
+      if(spec.id==="47")check(p.form_placement==="form_47" && !p.utm_source && !p.landing_page,"RJ: contexto do pedido, sem origem da visita");
     }
   }
   results.push(spec.name);
