@@ -101,12 +101,13 @@ const reference=read('src-greenn/empreendimentos/jerivas-caminhos-da-lapa/index.
 assert.equal(form,reference,'Preserve native Form46, adjusting only project context');
 // MNT 2026-12-20 (SFJM, reconciliacao de gates historicos): scripts compartilhados presos ao ultimo commit aprovado de cada um,
 // por SHA COMPLETO e IMUTAVEL (nunca HEAD/branch). Comparacao byte a byte permanece. Prova de aprovacao + igualdade com a main:
+//  runtime.js           -> f4a9e25b (Wagner 28/12/2026: #749 origem do lead no Rio somada a #751; sucede 15974590)
 //  runtime.js           -> 15974590 (Wagner 28/12/2026: contato que já existia na Green também confirma; sucede 7b46af42)
 //  runtime.js           -> 7b46af42 (Wagner 28/12/2026: conversion_page em todo formulário; sucede c111f999)
 //  measurement-core.js  -> 05d5048b (Wagner 27/12/2026: seletor Nova Vivere reconhece a unidade 2803; sucede 7c077889)
 //  measurement-form.js  -> 091394de (#700 inicio do Form46/47 apos aceite Analytics; sucede 8fe1043a/#561)
 // Novo snapshot so entra por PR proprio que cite o PR aprovado que alterou o script.
-const SCRIPT_SNAPSHOT={'runtime.js':'15974590c4f5c5d7d4eb4bc6da23bc352095e739','measurement-core.js':'c111f999d7b75c4197a90288afeb5004f560d130','measurement-form.js':'091394dee22f934928cf21d14cbc7fbef1bb798f'};
+const SCRIPT_SNAPSHOT={'runtime.js':'f4a9e25bb8e77d6658c4918b0c6eaabf4a943c98','measurement-core.js':'c111f999d7b75c4197a90288afeb5004f560d130','measurement-form.js':'091394dee22f934928cf21d14cbc7fbef1bb798f'};
 for(const ref of Object.values(SCRIPT_SNAPSHOT))assert.match(ref,/^[0-9a-f]{40}$/,'Snapshot must be a full immutable commit SHA');
 for(const script of ['runtime.js','measurement-core.js','measurement-form.js']){
  assert.ok(riio.includes('/src-greenn/preview/'+script));
