@@ -369,10 +369,10 @@
 
   // ACK da Green. Contrato observado em HAR real (13/12/2026) nos Forms 46, 47 e 48, todos iguais:
   // HTTP 200 + {"lead":{"id":<inteiro>,"register_form":<form_id enviado>,"status":"active",
-  // "origin":"Cadastro formulario","name","email","phone"(+E.164)}}. So esse conjunto confirma o recebimento.
+  // "origin","name","email","phone"(+E.164)}}. So esse conjunto confirma o recebimento.
+  // origin diz como o CONTATO nasceu, nao este envio: quem ja estava na base volta com "Painel antigo" e outros (28/12/2026).
   // O formato de FALHA da Green segue desconhecido: qualquer coisa diferente disso e "nao confirmado".
   // Nunca guarda nem emite lead.id, nome, e-mail ou telefone.
-  const ACK_ORIGIN = "Cadastro formulario";
   const ACK_REASONS = Object.freeze(["ack_http_status", "ack_unreadable", "ack_no_lead", "ack_bad_id", "ack_form_mismatch", "ack_status_origin", "ack_identity_mismatch"]);
   function ackText(value) {
     return String(value).normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
@@ -385,7 +385,7 @@
     if (!lead || typeof lead !== "object" || Array.isArray(lead)) return {ok: false, reason: "ack_no_lead"};
     if (typeof lead.id !== "number" || !Number.isSafeInteger(lead.id) || lead.id <= 0) return {ok: false, reason: "ack_bad_id"};
     if (lead.register_form !== sent.form_id) return {ok: false, reason: "ack_form_mismatch"};
-    if (lead.status !== "active" || lead.origin !== ACK_ORIGIN) return {ok: false, reason: "ack_status_origin"};
+    if (lead.status !== "active" || typeof lead.origin !== "string" || !lead.origin.trim()) return {ok: false, reason: "ack_status_origin"};
     if (typeof lead.name !== "string" || typeof lead.email !== "string" || typeof lead.phone !== "string") return {ok: false, reason: "ack_identity_mismatch"};
     const phone = /^\+[\d\s().-]+$/.test(lead.phone) ? lead.phone.replace(/\D/g, "") : "";
     const same = ackText(lead.name) === ackText(sent.nome) && ackText(lead.email) === ackText(sent.email) &&

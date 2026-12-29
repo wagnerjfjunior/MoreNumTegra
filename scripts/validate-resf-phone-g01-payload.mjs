@@ -32,6 +32,8 @@ async function testRuntime(source,check){
  {name:"RJ troca país preserva dígitos",region:"RJ",id:"47",iso:"PT",phone:"+351912345678",change:true,want:"+351912345678"},
  {name:"SP preview não envia",region:"SP",id:"46",iso:"BR",phone:"11987654321",preview:true,blocked:true},
  {name:"RJ duplo submit",region:"RJ",id:"47",iso:"US",phone:"2025550123",double:true,want:"+12025550123"},
+ {name:"SP contato que ja existia na Green",region:"SP",id:"46",iso:"BR",phone:"11987654321",ackOrigin:"Painel antigo",want:"+5511987654321"},
+ {name:"SP ACK sem origem",region:"SP",id:"46",iso:"BR",phone:"11987654321",ackOrigin:"",want:"+5511987654321",noAck:true},
  {name:"SP 200 sem ACK valido",region:"SP",id:"46",iso:"BR",phone:"11987654321",ackBad:true,want:"+5511987654321",noAck:true},
  {name:"SP erro de rede",region:"SP",id:"46",iso:"BR",phone:"11987654321",network:true,want:"+5511987654321"}
  ]){
@@ -51,7 +53,7 @@ async function testRuntime(source,check){
     window.location.pathname="/";
     document.cookie="_ga=GA1.2.123.456";
   }
-  const fetch=async(url,opts)=>{if(spec.revoke)revoked=true;sent.push({url,payload:opts.body.map});if(spec.network)throw Error("network mock");const m=opts.body.map;return {ok:true,status:spec.ackStatus??200,json:async()=>spec.ackBad?{}:{lead:{id:3030,register_form:Number(m.form_id),status:"active",origin:"Cadastro formulario",name:m.nome,email:m.email,phone:m.telefone}}}};
+  const fetch=async(url,opts)=>{if(spec.revoke)revoked=true;sent.push({url,payload:opts.body.map});if(spec.network)throw Error("network mock");const m=opts.body.map;return {ok:true,status:spec.ackStatus??200,json:async()=>spec.ackBad?{}:{lead:{id:3030,register_form:Number(m.form_id),status:"active",origin:spec.ackOrigin??"Cadastro formulario",name:m.nome,email:m.email,phone:m.telefone}}}};
   const isolated=source.replace("    initConsent();\n    initCapiitoloExperience();\n    initForm();","    initForm();");
   check(isolated!==source,"harness startup");
   new Function("document","window","HTMLFormElement","HTMLSelectElement","Element","FormData","AbortController","URLSearchParams","fetch",isolated)(document,window,Form,Field,Field,Data,Abort,spec.tracking?URLSearchParams:Params,fetch);

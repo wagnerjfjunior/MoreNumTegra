@@ -37,7 +37,7 @@
       "lead.id": "inteiro seguro > 0 (tipo number; rejeita string, boolean, objeto, array, 0, negativo, float)",
       "lead.register_form": "== form_id enviado",
       "lead.status": "active",
-      "lead.origin": "Cadastro formulario",
+      "lead.origin": "texto nao vazio; diz como o contato nasceu (ex.: Cadastro formulario, Painel antigo), nao este envio",
       "lead.name/email/phone": "eco do enviado (nome NFC/trim/lowercase, e-mail lowercase, telefone so digitos, resposta com +)"
     },
     "failure_format": "DESCONHECIDO (nunca observado). Regra conservadora: tudo que nao for o ACK acima e 'nao confirmado'.",
