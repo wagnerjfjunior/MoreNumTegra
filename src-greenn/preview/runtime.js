@@ -281,6 +281,8 @@
   }
   // MNT_ATTRIBUTION_END
 
+  const RJ_ORIGIN_FROM = 1798513200000; // 2026-12-29 00:00 em São Paulo; igual à data em /politicadeprivacidade/
+
   // Greenn 46: acquisition from the session touch, conversion from the current page. Nothing here goes to dataLayer.
   function appendGreenn46(payload, form, modal) {
     const formId = formIdOf(form);
@@ -301,8 +303,10 @@
       put("intent_type", modal && /^(valores|plantas|disponibilidade|visita|localizacao|duvida)$/.test(reason)
         ? reason : intent || (modal ? "whatsapp_contact" : "contact"));
 
-      if (formId !== "46") return null; // origem da visita: a política só autoriza nos formulários de São Paulo
-      const analytics = consentAllows("analytics"), marketing = consentAllows("marketing");
+      // Rio (Form 47): a política prevê a origem para escolhas feitas a partir desta data. Aceite anterior foi dado com o
+      // texto que a restringia a São Paulo e não vale aqui.
+      const covered = formId === "46" || (storedConsent()?.savedAt || window.MNTConsent?.get?.()?.savedAt || 0) >= RJ_ORIGIN_FROM;
+      const analytics = covered && consentAllows("analytics"), marketing = covered && consentAllows("marketing");
       const acquisition = acquisitionForCrm(); // antes da saída: sem consentimento, também apaga o que restou
       if (!analytics && !marketing) return null;
       if (analytics) {

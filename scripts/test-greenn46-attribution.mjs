@@ -12,12 +12,12 @@ for (const file of ["runtime.js","runtime-resf-phone-v1.js"]) {
   const end = source.indexOf("  // ACK",start);
   assert(start>0 && end>start);
   assert(source.indexOf("appendGreenn46(payload, form, hooks.isModal)") < source.indexOf("await fetch(FORM_ENDPOINT"));
-  function test(analytics,marketing,{formId="46",modal=false,search=query,cookie=cookies}={}) {
+  function test(analytics,marketing,{formId="46",modal=false,search=query,cookie=cookies,savedAt=Date.now()}={}) {
     let reads=0;
     const form={dataset:{formId},querySelector:()=>modal?{value:"visita"}:null,
       elements:{"texto-livre":{value:"not exported"}}};
     const values={}, storage=new Map();
-    const window={MNTConsent:{allowed:k=>({analytics,marketing})[k],get:()=>({version:3,analytics:analytics,marketing:marketing,originNotice:1,savedAt:Date.now(),expiresAt:Date.now()+86400000})},crypto:{randomUUID:()=>uuid},
+    const window={MNTConsent:{allowed:k=>({analytics,marketing})[k],get:()=>({version:3,analytics:analytics,marketing:marketing,originNotice:1,savedAt,expiresAt:savedAt+86400000})},crypto:{randomUUID:()=>uuid},
       location:{origin:"https://www.moretegra.com.br",pathname:"/empreendimentos/teste/",get search(){reads++;return search;}},
       sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}};
     let click;
@@ -31,7 +31,7 @@ for (const file of ["runtime.js","runtime-resf-phone-v1.js"]) {
     ctx.setPendingLead(form,false,id);
     // P0 #733: a origem consentida fica em chave própria da sessão; o marcador de lead continua sem ela.
     const attribution=storage.get("mnt.attribution.session.v1");
-    assert.equal(Boolean(attribution),formId==="46"&&(analytics||marketing));
+    assert.equal(Boolean(attribution),analytics||marketing);
     // A chave de origem tem verificação própria: sem PII, query, caminho externo, dado do formulário ou categoria recusada.
     assert(!/@|\?|ignore|untrusted|email|private|not exported|_ga|_fbp/.test(attribution||""));
     if(!analytics)assert(!/utm_|landing_page|original_referrer|google/.test(attribution||""));
@@ -62,7 +62,9 @@ for (const file of ["runtime.js","runtime-resf-phone-v1.js"]) {
   assert.equal(full.values.gclid,"test");
   assert.equal(test(false,false).reads,0);
   assert.equal(test(false,false).values.conversion_page,"/empreendimentos/teste/");
-  assert.deepEqual(Object.keys(test(true,true,{formId:"47"}).values).sort(),["conversion_page","form_placement","intent_type","project_name"]);
+  // Rio: mesma origem de São Paulo só para escolhas a partir de 29/12/2026 (política); antes, apenas a página e o contexto.
+  assert.deepEqual(Object.keys(test(true,true,{formId:"47",savedAt:Date.parse("2026-12-28T23:59:59-03:00")}).values).sort(),["conversion_page","form_placement","intent_type","project_name"]);
+  assert.deepEqual(Object.keys(test(true,true,{formId:"47",savedAt:Date.parse("2026-12-29T00:00:00-03:00")}).values).sort(),Object.keys(test(true,true).values).sort());
   const stats=test(true,false,{cookie:"_ga_57M2XR0CY2=GS1.1.456.3.1"}).values;
   assert.equal(stats.ga_session_id,"456");
   assert(!stats.fbp && !stats.gclid);

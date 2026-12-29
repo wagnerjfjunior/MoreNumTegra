@@ -366,7 +366,23 @@ const CASES = {
   "modal WhatsApp usa a mesma origem": async t => {
     accepted(t); const p = await t.visit("/" + A, {referrer: GOOGLE}).go(ARIA).submit({modal: true}); isA(p); assert.equal(p.form_placement, "whatsapp_modal");
   },
-  "Form 47: página e contexto do pedido, sem origem da visita": async t => {
+  "Form 47: escolha a partir de 29/12/2026 leva a mesma origem de São Paulo": async t => {
+    t.clock.now = Date.parse("2026-12-29T00:00:00-03:00");
+    accepted(t); const p = await t.visit("/" + A, {referrer: GOOGLE}).go("/rio-de-janeiro/").submit({formId: "47"});
+    isA(p); assert.equal(p.form_placement, "form_47"); assert.equal(p.event_id, p["mnt-event-id"]);
+    const só = async (a, m) => { t.session.clear(); accepted(t, a, m); return t.visit("/" + A, {referrer: GOOGLE}).go("/rio-de-janeiro/").submit({formId: "47"}); };
+    none(await só(false, false), ORIGEM, "Rio com recusa");
+    none(await só(true, false), CLICK, "Rio só com análise");
+  },
+  "Form 47: escolha renovada em outra aba depois da data vale na página já aberta": async t => {
+    t.clock.now = Date.parse("2026-12-29T00:00:00-03:00") - 60000;
+    accepted(t); const l = t.visit("/rio-de-janeiro/" + A.replace(/^\//, ""), {referrer: GOOGLE}), other = t.visit("/blog/tegra/artigo/", {bare: true});
+    const antes = await l.submit({formId: "47"}); assert(!antes.event_id);
+    t.clock.now += 120000; other.consent(true, true); l.foreign();
+    const p = await l.submit({formId: "47"}); assert(p.event_id, "identificador do envio");
+  },
+  "Form 47: aceite anterior a 29/12/2026 não leva origem até nova escolha": async t => {
+    t.clock.now = Date.parse("2026-12-29T00:00:00-03:00") - 1;
     accepted(t); const p = await t.visit("/" + A, {referrer: GOOGLE}).go("/rio-de-janeiro/").submit({formId: "47"});
     assert.equal(p.conversion_page, "/rio-de-janeiro/"); assert.equal(p.form_placement, "form_47"); assert(p.intent_type);
     none(p, [...ORIGEM, "event_id", "mnt-event-id", "ga_client_id", "ga_session_id", "ga_session_number", "fbp", "fbc", "ttp"], "Rio");
@@ -402,6 +418,8 @@ for (const file of FILES) {
 // Cada defeito plantado precisa ser acusado; mutação que passa significa teste cego.
 if (process.argv.includes("--mutations") && !process.exitCode) {
   const MUTANTS = {
+    "Rio sem trava de data": ['formId === "46" || (storedConsent()?.savedAt || window.MNTConsent?.get?.()?.savedAt || 0) >= RJ_ORIGIN_FROM', "true"],
+    "Rio nunca leva origem": ['formId === "46" || (storedConsent()?.savedAt || window.MNTConsent?.get?.()?.savedAt || 0) >= RJ_ORIGIN_FROM', 'formId === "46"'],
     "direto substitui": ["if (!touch.direct) state.last_non_direct", "state.last_non_direct"],
     "primeiro toque móvel": ["if (!state.first) {", "{"],
     "sem trava de revogação": ["state.blocked[kind] = true;", ";"],
