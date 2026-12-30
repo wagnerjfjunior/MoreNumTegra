@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Canonical 42 URL contract (excluding investment hub): visible first hero and distinct second illustration.
-// Read-only source audit. Dynamic DSG/CAPIITOLO content is loaded from experiments.
+// Read-only source audit. Every page is read from the HTML that is served.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const sitemap=fs.readFileSync('sitemap.xml','utf8');
@@ -76,10 +76,6 @@ assert.equal(new Set(allPaths).size,allPaths.length,'Duplicate sitemap URLs');
 const rewrite=JSON.parse(fs.readFileSync('vercel.json','utf8')).rewrites;
 assert.equal(paths.length,43,'Expected 42 canonical home/region/project URLs, including Jerivás and Studios Berrini');
 assert.equal(new Set(paths).size,paths.length,'Duplicate sitemap URLs');
-const exp=new Map([
- ['/empreendimentos/dsg-itaim/','experiments/dsg-itaim-editorial-v3/index.html'],
- ['/empreendimentos/capiitolo-piero-lissoni/','experiments/capiitolo-editorial-v3/index.html']
-]);
 const extract=s=>[...s.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].flatMap(m=>{
  const obj=JSON.parse(m[1]);return obj['@graph']||[obj];
 });
@@ -151,8 +147,7 @@ for(const path of paths){
  assert(target,path+': no exact Vercel rewrite');
  const file=target.destination.replace(/^\//,'');
  const html=fs.readFileSync(file,'utf8');
- const visualFile=exp.get(path);
- const images=mainImages(visualFile?fs.readFileSync(visualFile,'utf8'):html);
+ const images=mainImages(html);
  assert(images.length>=2,path+': insufficient two images in source/rendered HTML');
  const [hero,secondary]=images;
  assert(hero.url!==secondary.url,path+': secondary duplicates hero');
@@ -181,7 +176,7 @@ for(const path of paths){
  assert.equal(graph.filter(n=>n['@id']===second['@id']).length,1,path+': secondary id duplicated');
  if(path==='/')home++;else if(path.startsWith('/regioes/'))regions++;else if(path.startsWith('/empreendimentos/'))projects++;
  else throw Error('Unknown sitemap path '+path);
- console.log('TWO_IMAGES_PASS',path,visualFile?'DYNAMIC_EDITORIAL':'SOURCE_STATIC');
+ console.log('TWO_IMAGES_PASS',path,'SOURCE_STATIC');
 }
 assert.deepEqual({home,regions,projects},{home:1,regions:14,projects:28});
 console.log('PASS: 41 RESF routes with distinct primary/secondary ImageObjects; Studios Berrini separately validated for distinct gallery images, canonical and WebPage JSON-LD');
