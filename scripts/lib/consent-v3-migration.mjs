@@ -4,7 +4,6 @@ import {applyGardenGalleryDelta,hasGardenGalleryDelta} from "./garden-gallery-de
 import {applyHelborMediaDelta,hasHelborMediaDelta} from "./helbor-media-delta-20261229.mjs";
 import {applyVilaAnastacioDelta,hasVilaAnastacioDelta} from "./vila-anastacio-delta-20261230.mjs";
 import {applyCalculatorRemovalDelta,hasCalculatorRemovalDelta} from "./calculator-removal-delta-20261230.mjs";
-import {applyHomeMobileDelta,hasHomeMobileDelta} from "./home-mobile-delta-20261230.mjs";
 import {applyFormPrivacyNoticeDelta,hasFormPrivacyNoticeDelta} from './form-privacy-notice-delta-20261220.mjs';
 import {applyWaGateDelta} from "./wa-gate-delta-20261220.mjs";
 import {isG01ApprovedPath,assertG01ApprovedSnapshot} from "./resf-g01-approved-snapshot.mjs";
@@ -161,10 +160,6 @@ export function verifiedPreV3(path){
  if(hasCalculatorRemovalDelta(path)){
   assert.notEqual(current,expected,path+": removed calculator must stay removed");
   expected=applyCalculatorRemovalDelta(expected,path);
- }
- if(hasHomeMobileDelta(path)){
-  assert.notEqual(current,expected,path+": mobile home delta must be present");
-  expected=applyHomeMobileDelta(expected,path);
  }
  assert.equal(current,expected,path+": actual HTML differs from the only authorized V3 migration; other business/schema/media changes prohibited");
  return before;

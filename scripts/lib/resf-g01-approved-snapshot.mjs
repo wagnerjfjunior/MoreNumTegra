@@ -4,6 +4,7 @@ import {applyWaGateDelta} from "./wa-gate-delta-20261220.mjs";
 // No moving main reference and no wildcard. A later edit requires an explicit
 // per-route contract update; historical validators remain for all other routes.
 import assert from 'node:assert/strict';
+import {applyHomeMobileDelta,hasHomeMobileDelta} from './home-mobile-delta-20261230.mjs';
 import {repairConsentMeasurementHtml} from './consent-measurement-repair.mjs';
 import {execFileSync} from 'node:child_process';
 import {applyFormPrivacyNoticeDelta,hasFormPrivacyNoticeDelta} from './form-privacy-notice-delta-20261220.mjs';
@@ -40,9 +41,12 @@ export function assertG01ApprovedSnapshot(path,current){
  const beforePrivacyNote=expected;
  expected=applyWaGateDelta(applyFormPrivacyNoticeDelta(expected,path),path);
  expected=applyPageIdentityDelta(expected,path);
+ const beforeHomeMobile=expected;
+ expected=applyHomeMobileDelta(expected,path);
  const equal=value=>assert.equal(value,expected,path+': differs from exact approved G01 runtime snapshot and authorized measurement delta');
  if(repair)assert.throws(()=>equal(approved),/differs from exact approved G01/);
  equal(current);
+ if(hasHomeMobileDelta(path))assert.throws(()=>equal(beforeHomeMobile),/differs from exact approved G01/);
  if(hasFormPrivacyNoticeDelta(path))assert.throws(()=>equal(beforePrivacyNote),/differs from exact approved G01/);
  // Negative checks must reject both content drift and consent removal.
  assert.throws(()=>equal(current+'\n<!-- unauthorized drift -->'),/differs from exact approved G01/);
