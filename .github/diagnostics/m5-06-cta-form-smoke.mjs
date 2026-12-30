@@ -4,7 +4,9 @@ import { chromium, firefox, webkit } from "playwright";
 const ORIGIN="http://127.0.0.1:4173";
 const cases=[
   {name:"home-negotiate",path:"/",cta:'a[data-form-intent="negotiate_scenario"]',expected:"Negociar meu cenário"},
-  {name:"home-conditions",path:"/",cta:'.mt-hero a[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
+  // 30/12/2026: no celular o topo da home virou carrossel; o caminho para o formulário é a barra fixa. No computador segue o botão do topo.
+  {name:"home-conditions",path:"/",viewport:{width:1366,height:900},cta:'.mt-hero a[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
+  {name:"home-floating-conditions",path:"/",cta:'.mt-floating-lead[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
   {name:"elo-conditions",path:"/empreendimentos/caminhos-da-lapa-elo-duo/",cta:'a[data-project-intent="conditions"][data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
   {name:"aria-visit",path:"/empreendimentos/aria-higienopolis/",cta:'a[data-project-intent="schedule-visit"][data-form-intent="schedule_visit"]',expected:"Agendar visita"},
   {name:"aria-payment",path:"/empreendimentos/aria-higienopolis/",cta:'a[data-project-intent="payment-simulation"][data-form-intent="payment_simulation"]',expected:"Simular forma de pagamento"},
@@ -44,7 +46,7 @@ const cases=[
 for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
   const browser=await type.launch({headless:true});
   for(const test of cases){
-    const context=await browser.newContext({viewport:{width:393,height:852},hasTouch:true,locale:"pt-BR"});
+    const context=await browser.newContext({viewport:test.viewport||{width:393,height:852},hasTouch:true,locale:"pt-BR"});
     const page=await context.newPage();
     const response=await page.goto(ORIGIN+test.path,{waitUntil:"domcontentloaded",timeout:30000});
     if(!response?.ok()) throw new Error(`${browserName}/${test.name}: HTTP ${response?.status()}`);
@@ -80,6 +82,10 @@ for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
   const homePage=await homeContext.newPage();
   await homePage.goto(ORIGIN+"/",{waitUntil:"domcontentloaded",timeout:30000});
   const somaCard=homePage.locator('.mt-project-card').filter({has:homePage.locator('h3',{hasText:"Soma Perdizes"})}).first();
+  await somaCard.waitFor({state:"attached",timeout:20000});
+  // No celular a lista abre com seis imóveis; os demais aparecem em "Mostrar mais".
+  if(await homePage.locator(".mt-project-card:visible").count()!==6) throw new Error(`${browserName}/home-list: expected 6 cards before "Mostrar mais"`);
+  await homePage.locator(".mt-mais").tap();
   await somaCard.waitFor({state:"visible",timeout:20000});
   const searchLead=(await somaCard.locator(".mt-project-search-lead").innerText()).replace(/\s+/g," ").trim();
   if(searchLead!=="Studios e apartamentos Tegra em Perdizes.") throw new Error(`${browserName}/home-soma: unexpected search lead: ${searchLead}`);
