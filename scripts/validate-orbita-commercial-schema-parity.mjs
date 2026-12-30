@@ -34,11 +34,13 @@ for(const type of types){
  const before=oldGraph.find(n=>n["@type"]===type),after=find(type);
  assert(before&&after,"missing "+type);
  assert.equal(after["@id"],before["@id"],"Canonical entity ID changed: "+type);
- if(type==="FAQPage"){assert.equal(after.mainEntity.length,12);assert.deepEqual(after.mainEntity.slice(0,6),before.mainEntity,"Previous six FAQ questions must be preserved");}
+ if(type==="FAQPage"){assert.equal(after.mainEntity.length,11);assert.deepEqual(after.mainEntity.slice(0,6),before.mainEntity,"Previous six FAQ questions must be preserved");}
 }
 const faqSection=(source.match(/<section class="section residences" id="faq">([\s\S]*?)<\/section>/)||[])[1]||"";
 const displayed=[...faqSection.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(x=>[x[1],x[2]]);
-assert.equal(displayed.length,12);
+assert.equal(displayed.length,11);
+// 30/12/2026, ordem do Wagner: campanha Livelo encerrada. Nao volta sem nova vigencia confirmada (orbita-livelo-pausa-delta-20261230.mjs).
+assert.ok(!/livelo/i.test(source.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,"")),"Ended Livelo campaign must not return without a confirmed new term");
 assert.deepEqual(displayed,find("FAQPage").mainEntity.map(q=>[q.name,q.acceptedAnswer.text]),"Visible FAQ and JSON-LD parity");
 // [supera L33/L34: <section class="facts"> sem atributos e rotulo "Vagas por tipologia · confirmar"] cc78efe0 (modelo §3): banda unica de quatro facts, ticker eliminado.
 assert.equal((source.match(/<section class="facts"[^>]*>/g)||[]).length,1,"Exactly one facts band");

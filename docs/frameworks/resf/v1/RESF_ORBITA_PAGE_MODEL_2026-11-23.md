@@ -219,3 +219,7 @@ No CI seguinte, a imagem passou a coincidir em URL, mas o guard exigiu também *
 ### 12.1 Ajuste de paridade de descrições JSON-LD
 
 A validação postal revelou que, além do FAQ original, o contrato histórico congela as descrições das entidades `WebPage` e `ApartmentComplex`. Ambas foram restauradas ao texto original factual (apartamentos 1–3 dormitórios, salas comerciais, plantas oficiais, lazer e condições no Tatuapé). A informação **Entregue / Últimas unidades** continua no hero e no FAQ HTML + JSON-LD. Não houve alteração de metadados Open Graph, de preço ou de scripts de validação. Conferir novo CI do head final antes do merge.
+
+## Livelo pausado (30/12/2026)
+
+**Ordem do proprietário:** campanha Livelo finalizada; esconder, podendo voltar se for renovada. Saem o card, a pergunta do FAQ, o item no JSON-LD e a menção na abertura da seção. O card de FGTS ocupa a largura inteira no desktop. O FAQ passa a 11 perguntas. Os blocos originais ficam em `scripts/lib/orbita-livelo-pausa-delta-20261230.mjs`. Para reativar: confirmar vigência e regulamento, atualizar a arte (a atual diz "até 30/11/2026") e reverter esta mudança.
