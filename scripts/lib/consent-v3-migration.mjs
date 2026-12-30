@@ -1,5 +1,6 @@
 import {applyPageIdentityDelta} from "./page-identity.mjs";
 import {applyDecemberValuesDelta,hasDecemberValuesDelta} from "./december-values-delta-20261227.mjs";
+import {applyGardenGalleryDelta,hasGardenGalleryDelta} from "./garden-gallery-delta-20261229.mjs";
 import {applyFormPrivacyNoticeDelta,hasFormPrivacyNoticeDelta} from './form-privacy-notice-delta-20261220.mjs';
 import {applyWaGateDelta} from "./wa-gate-delta-20261220.mjs";
 import {isG01ApprovedPath,assertG01ApprovedSnapshot} from "./resf-g01-approved-snapshot.mjs";
@@ -74,9 +75,11 @@ export function verifiedPreV3(path){
   const repair=dynamic.has(path);
   const beforePrivacyNote=applyWaBadgeDelta(repair?repairConsentMeasurementHtml(approved,path):approved,path);
   const beforeDecemberValues=applyWaGateDelta(applyFormPrivacyNoticeDelta(beforePrivacyNote,path),path);
-  const expected=applyDecemberValuesDelta(beforeDecemberValues,path);
+  const beforeGardenGallery=applyDecemberValuesDelta(beforeDecemberValues,path);
+  const expected=applyGardenGalleryDelta(beforeGardenGallery,path);
   const check=value=>assert.equal(value,expected,path+": differs from exact G02 scoped candidate and authorized measurement delta");
   if(hasDecemberValuesDelta(path))assert.throws(()=>check(beforeDecemberValues),/differs from exact G02/);
+  if(hasGardenGalleryDelta(path))assert.throws(()=>check(beforeGardenGallery),/differs from exact G02/);
   if(repair)assert.throws(()=>check(approved),/differs from exact G02/);
   if(hasFormPrivacyNoticeDelta(path))assert.throws(()=>check(beforePrivacyNote),/differs from exact G02/);
   check(current);
