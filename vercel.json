@@ -56,10 +56,6 @@
       "destination": "/src-greenn/investimentos/studios-e-salas-comerciais/index.html"
     },
     {
-      "source": "/investimentos/calculadora-rentabilidade-imovel/",
-      "destination": "/src-greenn/investimentos/calculadora-rentabilidade-imovel/index.html"
-    },
-    {
       "source": "/blog/",
       "destination": "/src-greenn/blog/index.html"
     },
@@ -683,6 +679,11 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/investimentos/calculadora-rentabilidade-imovel/",
+      "destination": "/investimentos/studios-e-salas-comerciais/",
+      "permanent": true
+    },
     {
       "source": "/src-greenn/complexo-lapa-pirituba/index.html",
       "destination": "/complexo-lapa-pirituba/",

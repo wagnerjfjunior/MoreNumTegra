@@ -4,7 +4,7 @@ const read=p=>fs.readFileSync(p,'utf8');
 const base='https://www.moretegra.com.br';
 const graph=h=>[...h.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].flatMap(m=>{const x=JSON.parse(m[1]);return x['@graph']||[x]});
 const types=['WebSite','Organization','Person','RealEstateAgent'];
-const model=graph(read('src-greenn/investimentos/calculadora-rentabilidade-imovel/index.html'));
+const model=graph(read('src-greenn/blog/mercado/como-calcular-roi-yield-imobiliario/index.html'));
 const canonical=types.map(t=>model.find(n=>n['@type']===t));
 assert(canonical.every(Boolean),'Canonical institutional entities missing');
 const sitemap=read('sitemap.xml');
