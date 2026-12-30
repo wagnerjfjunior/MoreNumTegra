@@ -11,7 +11,11 @@ const v=JSON.parse(read('vercel.json')),vb=JSON.parse(baseline('vercel.json'));
 assert.equal(data.length,11);
 // MNT 2026-11-24 (SFJM): a lista de redirects segue FECHADA. Além do baseline, só entram as adições explicitamente aprovadas abaixo
 // (limpeza do caminho interno do Complexo Lapa-Pirituba; não é migração de artigo). Qualquer outra adição continua reprovando.
-const APPROVED_REDIRECT_ADDITIONS=[{source:'/src-greenn/complexo-lapa-pirituba/index.html',destination:'/complexo-lapa-pirituba/',permanent:true}];
+const APPROVED_REDIRECT_ADDITIONS=[{source:'/src-greenn/complexo-lapa-pirituba/index.html',destination:'/complexo-lapa-pirituba/',permanent:true},
+ // 30/12/2026: calculadora retirada por ordem do Wagner; o endereço antigo leva ao catálogo de compactos.
+ {source:'/investimentos/calculadora-rentabilidade-imovel/',destination:'/investimentos/studios-e-salas-comerciais/',permanent:true}];
+const RETIRED_CALCULATOR='/investimentos/calculadora-rentabilidade-imovel/';
+for(const a of data)assert.ok(!readFileSync('src-greenn'+a.url+'index.html','utf8').includes(RETIRED_CALCULATOR),'Link to retired calculator '+a.url);
 const rk=r=>JSON.stringify(Object.fromEntries(Object.entries(r).sort()));
 assert.deepEqual(v.redirects.map(rk).sort(),[...vb.redirects,...APPROVED_REDIRECT_ADDITIONS].map(rk).sort(),'Do not add migrations before individual publication approval');
 for(const r of vb.rewrites)assert.ok(v.rewrites.some(x=>JSON.stringify(x)===JSON.stringify(r)),'Existing rewrite changed');
@@ -60,6 +64,8 @@ for(const a of data){
  for(const [,href] of html.matchAll(/\bhref="([^\"]+)"/g)){
   if(!href.startsWith('/'))continue;allLinks.add(href);
   const [path,hash]=href.split('#');const dest=rew.get(path)||path;
+  // read() devolve o texto anterior ao Consent V3; a página atual já não tem este link (calculator-removal-delta-20261230.mjs).
+  if(path===RETIRED_CALCULATOR)continue;
   assert.ok(existsSync(dest.slice(1))||existsSync(dest.slice(1)+'index.html')||path==='/','Broken internal link '+href);
   if(hash){const target=path==='/'?'src-greenn/index.html':(existsSync(dest.slice(1))?dest.slice(1):dest.slice(1)+'index.html');assert.ok(read(target).includes('id="'+hash+'"'),'Missing anchor '+href);}
  }

@@ -32,4 +32,4 @@ jobs:
       - run: node scripts/validate-global-measurement.mjs
       - run: node scripts/validate-web-vitals.mjs
       - run: node scripts/validate-page-identity.mjs
-      - run: node --check src-greenn/blog/measurement-editorial.js && node --check src-greenn/preview/measurement-core.js && node --check src-greenn/investimentos/calculadora-rentabilidade.js
+      - run: node --check src-greenn/blog/measurement-editorial.js && node --check src-greenn/preview/measurement-core.js
