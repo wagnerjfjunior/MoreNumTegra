@@ -6,7 +6,7 @@ const cases=[
   {name:"home-negotiate",path:"/",cta:'a[data-form-intent="negotiate_scenario"]',expected:"Negociar meu cenário"},
   // 30/12/2026: no celular o topo da home virou carrossel; o caminho para o formulário é a barra fixa. No computador segue o botão do topo.
   {name:"home-conditions",path:"/",viewport:{width:1366,height:900},cta:'.mt-hero a[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
-  {name:"home-floating-conditions",path:"/",cta:'.mt-floating-lead[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
+  {name:"home-floating-conditions",path:"/",scrollFirst:true,cta:'.mt-floating-lead[data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
   {name:"elo-conditions",path:"/empreendimentos/caminhos-da-lapa-elo-duo/",cta:'a[data-project-intent="conditions"][data-form-intent="conditions"]',expected:"Condições e disponibilidade"},
   {name:"aria-visit",path:"/empreendimentos/aria-higienopolis/",cta:'a[data-project-intent="schedule-visit"][data-form-intent="schedule_visit"]',expected:"Agendar visita"},
   {name:"aria-payment",path:"/empreendimentos/aria-higienopolis/",cta:'a[data-project-intent="payment-simulation"][data-form-intent="payment_simulation"]',expected:"Simular forma de pagamento"},
@@ -67,6 +67,12 @@ for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
       continue;
     }
     for(const id of test.sequence||[]) await page.locator(`[data-mnt-unit="${id}"]`).first().tap();
+    if(test.scrollFirst){
+      // Na home do celular a barra fixa fica oculta na primeira tela e aparece ao rolar.
+      if(await page.locator(test.cta).first().isVisible()) throw new Error(`${browserName}/${test.name}: floating dock must stay hidden on the first screen`);
+      await page.evaluate(()=>window.scrollTo(0,window.innerHeight));
+      await page.locator(test.cta).first().waitFor({state:"visible",timeout:20000});
+    }
     const ctaText=(await page.locator(test.cta).first().innerText()).replace(/\s+/g," ").trim();
     await page.locator(test.cta).first().tap();
     await page.waitForTimeout(80);

@@ -1672,8 +1672,27 @@
   document.addEventListener("click", armLeadPending, true);
 })();
 
-// Home no celular: carrossel de destaques e "Mostrar mais" na lista de imóveis (30/12/2026).
+// Home no celular: carrossel de destaques, botões fixos depois da primeira tela e "Mostrar mais" (30/12/2026).
 (() => {
-const c=document.querySelector(".mt-destaques");if(c){const l=c.querySelector("ul"),s=[...l.children],p=c.querySelector("[data-pos]");let k=0;const go=i=>{k=(i+s.length)%s.length;l.scrollTo({left:s[k].offsetLeft-s[0].offsetLeft,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};c.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>go(k+ +b.dataset.d)));l.addEventListener("scroll",()=>{const x=l.scrollLeft;k=l.scrollLeft+l.clientWidth>=l.scrollWidth-4?s.length-1:s.reduce((a,e,i)=>Math.abs(e.offsetLeft-s[0].offsetLeft-x)<Math.abs(s[a].offsetLeft-s[0].offsetLeft-x)?i:a,0);p.textContent=k+1+" de "+s.length},{passive:true})}
+const mq=matchMedia("(max-width:759px)"),calmo=matchMedia("(prefers-reduced-motion:reduce)");
+const c=document.querySelector(".mt-destaques");
+if(c){
+ const l=c.querySelector("ul"),s=[...l.children],p=c.querySelector("[data-pos]"),b=c.querySelector("[data-pausa]");
+ let k=0,parado=calmo.matches,visivel=false;
+ const go=i=>{k=(i+s.length)%s.length;l.scrollTo({left:k*l.clientWidth,behavior:calmo.matches?"auto":"smooth"})};
+ const parar=v=>{parado=v;b.textContent=v?"▶":"❚❚";b.setAttribute("aria-label",v?"Rodar destaques":"Pausar destaques")};
+ parar(parado);
+ c.querySelectorAll("[data-d]").forEach(x=>x.addEventListener("click",()=>{parar(true);go(k+ +x.dataset.d)}));
+ b.addEventListener("click",()=>parar(!parado));
+ // Quem passa com o dedo ou navega pelo teclado assume o controle: o carrossel para de rodar.
+ l.addEventListener("touchmove",()=>parar(true),{passive:true,once:true});
+ l.addEventListener("focusin",e=>{if(e.target.matches(":focus-visible"))parar(true)});
+ l.addEventListener("scroll",()=>{if(l.clientWidth){k=Math.round(l.scrollLeft/l.clientWidth);p.textContent=k+1+" de "+s.length}},{passive:true});
+ new IntersectionObserver(e=>{visivel=e[0].isIntersecting},{threshold:.5}).observe(c);
+ setInterval(()=>{if(!parado&&visivel&&!document.hidden&&mq.matches)go(k+1)},6000);
+}
+// Botões fixos: no celular, só depois da primeira tela.
+const barra=()=>{const d=document.getElementById("mt-floating-dock");if(d&&c)d.classList.toggle("mt-espera",mq.matches&&scrollY<innerHeight*.8)};
+addEventListener("scroll",barra,{passive:true});addEventListener("resize",barra);document.addEventListener("DOMContentLoaded",barra);setTimeout(barra,0);
 const g=document.querySelector("[data-project-grid]"),m=document.querySelector(".mt-mais");if(g&&m){const u=()=>{const n=g.children.length-6;m.hidden=g.classList.contains("mt-aberta")||n<=0;m.textContent="Mostrar mais "+n+(n===1?" opção":" opções")};new MutationObserver(u).observe(g,{childList:true});m.addEventListener("click",()=>{const f=g.children[6];g.classList.add("mt-aberta");u();const a=f&&f.querySelector("a");a&&a.focus({preventScroll:true})});u()}
 })();
