@@ -465,3 +465,4 @@ Se este roteiro divergir de um padrão específico, vale o padrão específico, 
 - 28/12/2026: origem da visita também no Rio (Form 47), com a política atualizada e o banner igual; vale a partir de 29/12.
 - 28/12/2026: parte 4.11, velocidade real do visitante com o arquivo único do RESF. Falta a tag no GTM.
 - 28/12/2026: 39 páginas (home, blog e simulador) ganharam identidade no `<html>`; Tatuapé e Sacomã deixaram de usar a de Alto do Ipiranga. `validate-page-identity.mjs` bloqueia página do sitemap sem nome ou com nome repetido.
+- 30/12/2026: CAPIITOLO e DSG Itaim passam a entregar o conteúdo completo no HTML; antes o servidor mandava uma casca e o navegador montava a página. Regra para toda página nova: texto, H1, preço e perguntas já vêm no HTML servido. Trava: `scripts/lib/static-pages-snapshot-20261230.mjs`. Os arquivos em `experiments/` dessas duas páginas viram histórico.

@@ -40,9 +40,9 @@ try{
     assert.ok(html.includes('content="index,follow'),"source indexability "+f.name);
     pass("source-html-region-and-seo",{page:f.name});
     if(f.name==="DSG Itaim"){
-      assert.match(html,/A partir de R\$ 355\.000,00/,"shell price must match official Office reference");
+      assert.match(html,/data-commercial-value=""[^>]*>R\$ 355\.000</,"served price must match official Office reference");
       assert.match(html,/unidade 208 · Office · Nov\/26 · pagamento à vista/,"shell commercial unit and conditions mismatch");
-      assert.ok(!/412\.500|Ago\/26/.test(html),"old Office reference in DSG shell");
+      assert.ok(!/412\.500|Ago\/26/.test(html),"old Office reference in DSG page");
       pass("dsg-office-source-price-nov26",{amount:355000,typology:"Office",unit:"208"});
     }
   }

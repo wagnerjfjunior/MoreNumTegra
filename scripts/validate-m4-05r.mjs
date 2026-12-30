@@ -296,16 +296,9 @@ for (const stale of ['3647490', '3.647.490', 'Unidade 24', '17.369']) {
   if (capiitolo.includes(stale)) fail('capiitolo', `stale hardcoded commercial value remains: ${stale}`);
 }
 
-const capiitoloRenderGuards = [
-  'const schemaText=document.getElementById("mnt-capiitolo-schema")?.textContent||""',
-  "doc.head.querySelectorAll('#mnt-capiitolo-schema').forEach(node=>node.remove())",
-  "doc.head.querySelectorAll('#mnt-capiitolo-product-schema').forEach(node=>node.remove())",
-  'schemaNode.id="mnt-capiitolo-schema"',
-  'schemaNode.textContent=schemaText'
-];
-for (const needle of capiitoloRenderGuards) {
-  if (!capiitolo.includes(needle)) fail('capiitolo', `rendered core schema preservation guard missing: ${needle}`);
-}
+// Since 30/12/2026 the page is served complete: the core schema is in the HTML, once, and nothing is assembled in the browser.
+if (capiitolo.split('id="mnt-capiitolo-schema"').length !== 2) fail('capiitolo', 'core schema must appear exactly once');
+if (/DOMParser|replaceChildren\(head|fetch\(source/.test(capiitolo)) fail('capiitolo', 'page content must not be assembled in the browser');
 
 const portalLinks = await readFile('src-greenn/portal-links.js', 'utf8');
 if (portalLinks.includes('loadFloatingUi') || portalLinks.includes('floating-ui.js')) fail('home', 'floating consent overlay runtime must not be auto-loaded');

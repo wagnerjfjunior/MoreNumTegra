@@ -6,6 +6,7 @@ import {applyVilaAnastacioDelta,hasVilaAnastacioDelta} from "./vila-anastacio-de
 import {applyCalculatorRemovalDelta,hasCalculatorRemovalDelta} from "./calculator-removal-delta-20261230.mjs";
 import {applyFormPrivacyNoticeDelta,hasFormPrivacyNoticeDelta} from './form-privacy-notice-delta-20261220.mjs';
 import {applyWaGateDelta} from "./wa-gate-delta-20261220.mjs";
+import {isStaticPagePath,assertStaticPageSnapshot} from "./static-pages-snapshot-20261230.mjs";
 import {isG01ApprovedPath,assertG01ApprovedSnapshot} from "./resf-g01-approved-snapshot.mjs";
 import assert from "node:assert/strict";
 import {repairConsentMeasurementHtml} from "./consent-measurement-repair.mjs";
@@ -53,6 +54,7 @@ export function verifiedPreV3(path){
  const before=execFileSync("git",["show",BASE+":"+path],{encoding:"utf8"});
  const current=readFileSync(path,"utf8");
  // Later approved G01 release: exact immutable equality, not a consent bypass.
+ if(isStaticPagePath(path)){assertStaticPageSnapshot(path,current);return before;}
  if(isG01ApprovedPath(path)){assertG01ApprovedSnapshot(path,current);return before;}
  // G03 form-only candidate: immutable exact snapshot, with explicit negative regression tests.
  if(new Set(["src-greenn/empreendimentos/soma-perdizes/index.html","src-greenn/empreendimentos/bueno-brandao-257/index.html","src-greenn/empreendimentos/jerivas-caminhos-da-lapa/index.html","src-greenn/empreendimentos/ledge-brooklin/index.html","src-greenn/empreendimentos/studios-berrini/index.html","src-greenn/empreendimentos/zahle-jardins/index.html","src-greenn/empreendimentos/chateau-jardin/index.html","src-greenn/empreendimentos/chez-vous-moema/index.html","src-greenn/empreendimentos/key-moema/index.html","src-greenn/empreendimentos/ayla-moema-studio-office/index.html"]).has(path)){

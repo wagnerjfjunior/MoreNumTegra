@@ -3,8 +3,6 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import {PUBLISHED} from "./lib/page-identity.mjs";
 const {rewrites}=JSON.parse(fs.readFileSync("vercel.json","utf8"));
-// Estas duas são montadas no navegador a partir do documento editorial, que traz a identidade.
-const DYNAMIC={"/empreendimentos/capiitolo-piero-lissoni/":"experiments/capiitolo-editorial-v3/index.html","/empreendimentos/dsg-itaim/":"experiments/dsg-itaim-editorial-v3/index.html"};
 const attr=(tag,name)=>tag.match(new RegExp(`\\bdata-mnt-${name}="([^"]*)"`))?.[1];
 export function check(pages){
  const seen=new Map();
@@ -17,7 +15,7 @@ export function check(pages){
  }
  return seen.size;
 }
-const pages=[...PUBLISHED].map(route=>[route,fs.readFileSync(DYNAMIC[route]||rewrites.find(r=>r.source===route).destination.slice(1),"utf8")]);
+const pages=[...PUBLISHED].map(route=>[route,fs.readFileSync(rewrites.find(r=>r.source===route).destination.slice(1),"utf8")]);
 const total=check(pages);
 const [first,second]=pages,strip=h=>h.replace(/ data-mnt-page-identity="[^"]*"/,"");
 assert.throws(()=>check([[first[0],strip(first[1])]]),/sem data-mnt-page-identity/);

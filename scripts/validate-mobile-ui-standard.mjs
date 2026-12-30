@@ -12,7 +12,7 @@ const homeCss = read("src-greenn/moretegra.css");
 const homeJs = read("src-greenn/moretegra.js");
 const homeHtml = read("src-greenn/preview/index.html");
 const runtime = read("src-greenn/preview/runtime.js");
-const capiitolo = read("experiments/capiitolo-editorial-v3/index.html");
+const capiitolo = read("src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html");
 const aria = read("src-greenn/empreendimentos/aria-higienopolis/index.html");
 const elo = read("src-greenn/empreendimentos/caminhos-da-lapa-elo-duo/index.html");
 

@@ -21,7 +21,7 @@ const reserva=read("src-greenn/empreendimentos/reserva-caminhos-da-lapa/index.ht
 const nova=read("src-greenn/empreendimentos/nova-vivere/index.html");
 const garden=read("src-greenn/empreendimentos/garden-design/index.html");
 const cap=read("src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html");
-const capSource=read("experiments/capiitolo-editorial-v3/index.html");
+const capSource=cap;
 
 for(const [key,value] of Object.entries({
   conditions:"Condições e disponibilidade",
@@ -101,9 +101,9 @@ assert(homeJs.includes('const detailUrl = detailUrlFor(project);'),"Home cards r
 
 
 assert(cap.includes("<title>CAPIITOLO Tegra Chácara Klabin | Piero Lissoni</title>"),"CAPIITOLO official title is preserved");
-assert(cap.includes("<h1>CAPIITOLO Tegra<br>Chácara Klabin</h1>"),"CAPIITOLO official fallback H1 is preserved");
+assert(cap.includes('<h1 id="title" class="display">CAPIITOLO Tegra<br>Chácara Klabin</h1>'),"CAPIITOLO official H1 is preserved");
 assert(cap.includes('rel="canonical" href="https://www.moretegra.com.br/empreendimentos/capiitolo-piero-lissoni/"'),"CAPIITOLO canonical route is unchanged");
-assert(cap.includes("<strong>Capitolo Tegra</strong>") && cap.includes("<strong>Capitolo by Piero Lissoni</strong>"),"CAPIITOLO fallback naturally covers Capitolo search variants");
+assert(cap.includes("CAPIITOLO e Capitolo Tegra são o mesmo empreendimento?") && cap.includes("“Capitolo Tegra” ou “Capitolo by Piero Lissoni"),"CAPIITOLO served page naturally covers Capitolo search variants");
 assert(capSource.includes("Capitolo Tegra") && capSource.includes("Capitolo by Piero Lissoni"),"rendered CAPIITOLO content covers Capitolo search variants");
 assert(capSource.includes('data-form-intent="conditions">Receber condições ↓</a>'),"CAPIITOLO hero is single-purpose conditions CTA");
 assert(!capSource.includes("Receber condições e agendar visita"),"CAPIITOLO mixed-intent hero CTA is removed");
