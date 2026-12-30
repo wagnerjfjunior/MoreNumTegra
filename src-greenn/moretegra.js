@@ -1685,7 +1685,7 @@ if(c){
  c.querySelectorAll("[data-d]").forEach(x=>x.addEventListener("click",()=>{parar(true);go(k+ +x.dataset.d)}));
  b.addEventListener("click",()=>parar(!parado));
  // Quem passa com o dedo ou navega pelo teclado assume o controle: o carrossel para de rodar.
- l.addEventListener("touchmove",()=>parar(true),{passive:true,once:true});
+ l.addEventListener("touchmove",()=>{if(!parado)parar(true)},{passive:true});
  l.addEventListener("focusin",e=>{if(e.target.matches(":focus-visible"))parar(true)});
  l.addEventListener("scroll",()=>{if(l.clientWidth){k=Math.round(l.scrollLeft/l.clientWidth);p.textContent=k+1+" de "+s.length}},{passive:true});
  new IntersectionObserver(e=>{visivel=e[0].isIntersecting},{threshold:.5}).observe(c);
