@@ -21,6 +21,8 @@ for (const value of urls) {
   const u = new URL(value);
   if (u.origin !== origin || u.username || u.password || u.search || u.hash ||
       !(u.pathname === '/' || /^\/(empreendimentos|regioes|estagios)\/[^/]+\/$/.test(u.pathname) || /^\/blog\/[a-z0-9-]+\/[a-z0-9-]+\/$/.test(u.pathname) ||
+        // Índices e páginas de apoio do sitemap (2026-12-30)
+        /^\/(regioes|blog|blog\/[a-z0-9-]+|investimentos\/[a-z0-9-]+|complexo-lapa-pirituba)\/$/.test(u.pathname) ||
         // Núcleo Rio (2026-11-13): /rio-de-janeiro/, /rio-de-janeiro/regioes/ e bairros /rio-de-janeiro/regioes/<zona>/<bairro>/
         /^\/rio-de-janeiro\/(regioes\/([a-z0-9-]+\/[a-z0-9-]+\/)?)?$/.test(u.pathname)))
     throw new Error('URL outside canonical public page scope: ' + value);
