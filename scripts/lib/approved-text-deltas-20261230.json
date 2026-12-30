@@ -1,0 +1,40 @@
+{
+ "src-greenn/regioes/lapa/index.html": [
+  [
+   "Sim. O Nova Vivere é apresentado como lançamento, com apartamentos de 72 e 105 m², 2 ou 3 suítes e 1 ou 2 vagas.",
+   "O Nova Vivere já está em construção, com apartamentos de 72 e 105 m², 2 ou 3 suítes e 1 ou 2 vagas. Dá para comprar antes da entrega.",
+   2
+  ],
+  [
+   "<span class=\"status\">Lançamento</span>",
+   "<span class=\"status\">Em construção</span>",
+   1
+  ],
+  [
+   "<p class=\"card-desc\">Lançamento que amplia as opções de apartamentos na Lapa",
+   "<p class=\"card-desc\">Projeto em construção que amplia as opções de apartamentos na Lapa",
+   1
+  ]
+ ],
+ "src-greenn/blog/bairros-sao-paulo/lapa-vila-anastacio-como-escolher/index.html": [
+  [
+   "<span class=\"mnt-project-stage\">Lançamento</span><h3>Nova Vivere</h3><p>Explore o lançamento na Lapa",
+   "<span class=\"mnt-project-stage\">Em construção</span><h3>Nova Vivere</h3><p>Explore o projeto em construção na Lapa",
+   1
+  ]
+ ],
+ "src-greenn/blog/mercado/valorizacao-imobiliaria-lapa-sao-paulo/index.html": [
+  [
+   "<span class=\"mnt-project-stage\">Lançamento</span><h3>Nova Vivere</h3><p>Explore o lançamento na Lapa",
+   "<span class=\"mnt-project-stage\">Em construção</span><h3>Nova Vivere</h3><p>Explore o projeto em construção na Lapa",
+   1
+  ]
+ ],
+ "src-greenn/preview/index.html": [
+  [
+   "moretegra.js?v=20261230-carrossel",
+   "moretegra.js?v=20261230-nova-vivere",
+   1
+  ]
+ ]
+}

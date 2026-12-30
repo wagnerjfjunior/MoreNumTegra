@@ -4,6 +4,7 @@ import {applyWaGateDelta} from "./wa-gate-delta-20261220.mjs";
 // No moving main reference and no wildcard. A later edit requires an explicit
 // per-route contract update; historical validators remain for all other routes.
 import assert from 'node:assert/strict';
+import {applyApprovedTextDeltas,hasApprovedTextDeltas} from "./approved-text-deltas-20261230.mjs";
 import {applyOdeUnidade22,hasOdeUnidade22} from './ode-unidade-22-delta-20261230.mjs';
 import {applyOrbitaLiveloPausa,hasOrbitaLiveloPausa} from './orbita-livelo-pausa-delta-20261230.mjs';
 import {applyHomeMobileDelta,hasHomeMobileDelta} from './home-mobile-delta-20261230.mjs';
@@ -49,9 +50,12 @@ export function assertG01ApprovedSnapshot(path,current){
  expected=applyOrbitaLiveloPausa(expected,path);
  const beforeOde=expected;
  expected=applyOdeUnidade22(expected,path);
+ const beforeTexts=expected;
+ expected=applyApprovedTextDeltas(expected,path);
  const equal=value=>assert.equal(value,expected,path+': differs from exact approved G01 runtime snapshot and authorized measurement delta');
  if(repair)assert.throws(()=>equal(approved),/differs from exact approved G01/);
  equal(current);
+ if(hasApprovedTextDeltas(path))assert.throws(()=>equal(beforeTexts),/differs from exact approved G01/);
  if(hasOdeUnidade22(path))assert.throws(()=>equal(beforeOde),/differs from exact approved G01/);
  if(hasOrbitaLiveloPausa(path))assert.throws(()=>equal(beforeLivelo),/differs from exact approved G01/);
  if(hasHomeMobileDelta(path))assert.throws(()=>equal(beforeHomeMobile),/differs from exact approved G01/);
