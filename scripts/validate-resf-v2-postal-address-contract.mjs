@@ -773,6 +773,7 @@ for(const [slug,street,cep] of expected){
    }
    if(slug==='ode-perdizes'){
      // SFJM 2026-11-23: user-approved removal of unverified price/unit/scarcity claims.
+     // 30/12/2026: Wagner confirmed unit 22 as the last one, from R$ 2.200.000 to R$ 2.090.000. Exact texts below.
      // Normalize only these exact ODE fields against the frozen baseline; all other JSON-LD changes still fail.
      const current=flat(normalized),prior=flat(before);
      const pageNow=current.find(n=>n['@type']==='WebPage'),pageOld=prior.find(n=>n['@type']==='WebPage');
@@ -780,9 +781,9 @@ for(const [slug,street,cep] of expected){
      const faqNow=current.find(n=>n['@type']==='FAQPage'),faqOld=prior.find(n=>n['@type']==='FAQPage');
      assert(pageNow&&pageOld&&complexNow&&complexOld&&faqNow&&faqOld,'ODE: required schema nodes missing');
      const oldName='ODE Perdizes Tegra | Última unidade de 156 m² em Perdizes';
-     const newName='ODE Perdizes Tegra | Pronto para morar em Perdizes';
+     const newName="ODE Perdizes Tegra | Última unidade de 156 m² em Perdizes";
      const oldDescription='ODE Perdizes Tegra pronto para morar: 156 m², 4 dormitórios, 2 ou 3 suítes, 2 vagas, plantas oficiais e condição da última unidade 22.';
-     const newDescription='Conheça o ODE Perdizes da Tegra: 156 m², 4 dormitórios, 2 ou 3 suítes, 2 vagas, plantas e detalhes do projeto. Consulte as condições comerciais.';
+     const newDescription="Última unidade do ODE Perdizes Tegra: 156 m², 4 dormitórios e 2 vagas, pronto para morar. Unidade 22, de R$ 2.200.000 por R$ 2.090.000.";
      assert.equal(pageOld.name,oldName,'ODE: unexpected baseline WebPage.name');
      assert.equal(pageNow.name,newName,'ODE: WebPage.name differs from approved value');
      pageOld.name=newName;
@@ -794,11 +795,13 @@ for(const [slug,street,cep] of expected){
      const approvedAnswers=[
        ['Qual é o estágio do ODE Perdizes?',
         'O ODE Perdizes está pronto para morar e a condição comercial governada registra a Unidade 22 como última unidade disponível, sujeita à confirmação.',
-        'O ODE Perdizes é um empreendimento entregue e pronto para morar em Perdizes, São Paulo.'],
+        'O ODE Perdizes é um empreendimento entregue e pronto para morar em Perdizes, São Paulo. A unidade 22 é a última disponível, sujeita à confirmação.'],
        ['Como consultar preço e disponibilidade?',
         'Use o formulário ou o WhatsApp para confirmar a Unidade 22, disponibilidade e condições vigentes com a Tegra Vendas.',
-        'Use o formulário ou o WhatsApp para consultar as condições comerciais e verificar a disponibilidade com a equipe Tegra Vendas.']
+        'Use o formulário ou o WhatsApp para confirmar a unidade 22, a disponibilidade e as condições vigentes com a equipe Tegra Vendas.']
      ];
+     const approvedNew=[["Quanto custa o apartamento no ODE Perdizes?", "A unidade 22, de 156 m², no 2º andar, está de R$ 2.200.000 por R$ 2.090.000. A referência é de dezembro de 2026, sujeita à disponibilidade e à confirmação no atendimento."], ["Ainda há apartamento à venda no ODE Perdizes?", "Sim. Resta uma unidade: a 22, de 156 m², com 4 dormitórios e 2 vagas, pronta para morar. Confirme a disponibilidade antes da visita."]];
+     faqOld.mainEntity.unshift(...approvedNew.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}})));
      for(const [name,oldAnswer,newAnswer] of approvedAnswers){
        const old=faqOld.mainEntity.find(q=>q.name===name),now=faqNow.mainEntity.find(q=>q.name===name);
        assert(old&&now,'ODE: FAQ question missing: '+name);
