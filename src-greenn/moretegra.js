@@ -1671,3 +1671,9 @@
 
   document.addEventListener("click", armLeadPending, true);
 })();
+
+// Home no celular: carrossel de destaques e "Mostrar mais" na lista de imóveis (30/12/2026).
+(() => {
+const c=document.querySelector(".mt-destaques");if(c){const l=c.querySelector("ul"),s=[...l.children],p=c.querySelector("[data-pos]");let k=0;const go=i=>{k=(i+s.length)%s.length;l.scrollTo({left:s[k].offsetLeft-s[0].offsetLeft,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};c.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>go(k+ +b.dataset.d)));l.addEventListener("scroll",()=>{const x=l.scrollLeft;k=l.scrollLeft+l.clientWidth>=l.scrollWidth-4?s.length-1:s.reduce((a,e,i)=>Math.abs(e.offsetLeft-s[0].offsetLeft-x)<Math.abs(s[a].offsetLeft-s[0].offsetLeft-x)?i:a,0);p.textContent=k+1+" de "+s.length},{passive:true})}
+const g=document.querySelector("[data-project-grid]"),m=document.querySelector(".mt-mais");if(g&&m){const u=()=>{const n=g.children.length-6;m.hidden=g.classList.contains("mt-aberta")||n<=0;m.textContent="Mostrar mais "+n+(n===1?" opção":" opções")};new MutationObserver(u).observe(g,{childList:true});m.addEventListener("click",()=>{const f=g.children[6];g.classList.add("mt-aberta");u();const a=f&&f.querySelector("a");a&&a.focus({preventScroll:true})});u()}
+})();
