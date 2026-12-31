@@ -37,7 +37,7 @@ const noOverflow=async(page,name,width)=>{
 };
 try{
   // Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
-  browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
+  browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
   for(const width of [360,390,430,900,1440]){
     const page=await browser.newPage({viewport:{width,height:850},hasTouch:width<=430,isMobile:width<=430});
     await page.route("**/*",r=>r.request().url().startsWith(origin+"/")?r.continue():r.abort());

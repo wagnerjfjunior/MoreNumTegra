@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { chromium } from "playwright";
 const pages=["kronos-by-tegra","gran-thai-leisure-residence","claris-casa-e-clube","claris-rosas","gaea-home-resort","singular-private-residence"];
 // Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
-const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com,kronosbytegra.com.br,peninsulacollection.com.br,www.carvalhohosken.com.br"},headless:true,args:["--no-sandbox"]});
+const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com,kronosbytegra.com.br,peninsulacollection.com.br,www.carvalhohosken.com.br"},headless:true,args:["--no-sandbox"]});
 fs.mkdirSync("/tmp/resf-rio-screenshots",{recursive:true});
 let failures=[];
 for(const [mode,viewport] of Object.entries({mobile:{width:390,height:844},desktop:{width:1440,height:900}})){

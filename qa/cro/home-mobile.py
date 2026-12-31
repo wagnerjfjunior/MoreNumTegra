@@ -16,7 +16,7 @@ def serve(route):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),
-                                 proxy={'server': 'http://127.0.0.1:9', 'bypass': '127.0.0.1,localhost'})  # rede morta: teste nunca vira visita
+                                 proxy={'server': 'http://127.0.0.1:9', 'bypass': '<-loopback>,127.0.0.1,localhost'})  # rede morta: teste nunca vira visita
     for width in (360, 390, 1280):
         page = browser.new_page(viewport={'width':width,'height':844}, has_touch=True)
         page.set_default_timeout(3500)

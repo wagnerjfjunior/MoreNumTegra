@@ -6,7 +6,7 @@ const HOST='www.moretegra.com.br',origin='https://'+HOST;
 const slugs=['aria-higienopolis','caminhos-da-lapa-elo-duo','dsg-itaim','capiitolo-piero-lissoni'];
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};
 // Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
-const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
+const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
 const scenarios=[['unselected',null],['accept',[true,true]],['analytics',[true,false]],['marketing',[false,true]],['reject',[false,false]]];
 let total=0;
 try{

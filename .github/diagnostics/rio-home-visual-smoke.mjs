@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {chromium} from "playwright";
 // Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
-const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com,kronosbytegra.com.br,peninsulacollection.com.br,www.carvalhohosken.com.br"},headless:true,args:["--no-sandbox"]});
+const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com,kronosbytegra.com.br,peninsulacollection.com.br,www.carvalhohosken.com.br"},headless:true,args:["--no-sandbox"]});
 fs.mkdirSync("/tmp/rio-home-screenshots",{recursive:true});
 const failures=[];
 for(const [label,viewport] of Object.entries({mobile:{width:390,height:844},desktop:{width:1440,height:900}})){

@@ -67,7 +67,7 @@ function pass(browser,test,event){rows.push({browser,test,result:"PASS",event});
 
 for(const [browserName,engine] of Object.entries({chromium,firefox,webkit})){
   // Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
-  const browser=await engine.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
+  const browser=await engine.launch({proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
 
   {
     const context=await browser.newContext({viewport:{width:393,height:852},hasTouch:true,locale:"pt-BR"});
@@ -121,7 +121,7 @@ for(const [browserName,engine] of Object.entries({chromium,firefox,webkit})){
 
 // Candidate-only provider mock: proves v2 marker -> thank-you source event, with no real Green lead.
 {
-  const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
+  const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
   const context=await browser.newContext({viewport:{width:393,height:852},hasTouch:true,locale:"pt-BR"});
   const page=await open(context,"/");
   const card=page.locator("[data-interest]").first();
@@ -160,7 +160,7 @@ for(const [browserName,engine] of Object.entries({chromium,firefox,webkit})){
 
 // Legacy v1 remains accepted during rollout but cannot invent project context.
 {
-  const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
+  const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
   const context=await browser.newContext();
   await context.addInitScript(()=>{if(location.hostname==="www.moretegra.com.br"&&location.pathname.startsWith("/obrigado"))sessionStorage.setItem("mnt.lead.pending.v1",String(Date.now()))});
   const page=await open(context,"/obrigado/");

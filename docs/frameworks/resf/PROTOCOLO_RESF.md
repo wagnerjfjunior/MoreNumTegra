@@ -117,7 +117,7 @@ No MoreTegra, os scripts de medição e formulário são **os mesmos da página 
 - MoreTegra: validadores em `scripts/validate-*.mjs`, que rodam sozinhos na PR. Visual pelo Local Live Sync, **sem Preview da Vercel**.
 - JDP: `node build.mjs` e os testes em `tests/`.
 - Vibra: `npm run build && npm run validate`, `python3 tests/fluxo.py` e `python3 tests/meta.py`.
-- **Teste nunca vira visita.** Navegador de teste abre com proxy morto (`proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,..."}`). Só entram no `bypass` o servidor local e hosts de imagem; Google, Meta, Greenn e `t.` nunca. Interceptar com `route` não basta: envio com `keepalive` escapa. É proibido aceitar cookies no site publicado sem esse bloqueio.
+- **Teste nunca vira visita.** Navegador de teste abre com proxy morto (`proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,..."}`). Só entram no `bypass` o servidor local e hosts de imagem; Google, Meta, Greenn e `t.` nunca. Interceptar com `route` não basta: envio com `keepalive` escapa. É proibido aceitar cookies no site publicado sem esse bloqueio.
 - Abrir no celular e no computador: capa, 4 fatos, galeria, plantas, formulário e WhatsApp.
 - Metas no celular: LCP até 2,5 s, CLS até 0,1, INP até 200 ms.
 

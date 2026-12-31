@@ -6,7 +6,7 @@ const ORIGINAL="Compac%20-%20Caminhos%20da%20lapa%20-%20Elo%20Duo%20-%201350x109
 
 async function scenario(name,viewport,deviceScaleFactor,expected){
   // Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
-  const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true,args:["--no-sandbox"]});
+  const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true,args:["--no-sandbox"]});
   const context=await browser.newContext({viewport,deviceScaleFactor});
   const page=await context.newPage();
   const requests=[];

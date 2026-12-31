@@ -20,7 +20,8 @@ async function testRuntime(source,check){
  {name:"SP Greenn attribution",tracking:true,region:"SP",id:"46",iso:"BR",phone:"11987654321",want:"+5511987654321"},
  {name:"SP Greenn rejected ACK",tracking:true,region:"SP",id:"46",iso:"BR",phone:"11987654321",want:"+5511987654321",ackBad:true,noAck:true},
  {name:"SP consent revoked during POST",tracking:true,revoke:true,region:"SP",id:"46",iso:"BR",phone:"11987654321",want:"+5511987654321"},
- {name:"RJ unchanged even with consent",tracking:true,region:"RJ",id:"47",iso:"BR",phone:"11987654321",want:"+5511987654321"},
+ // Origem no Rio só vale para aceite a partir de 29/12/2026 (RJ_ORIGIN_FROM); o depois está em test-attribution-engine.mjs.
+ {name:"RJ com aceite anterior a 29/12 segue sem origem",savedAt:1798513200000-1,tracking:true,region:"RJ",id:"47",iso:"BR",phone:"11987654321",want:"+5511987654321"},
  {name:"SP nacional BR",region:"SP",id:"46",iso:"BR",phone:"11987654321",want:"+5511987654321"},
  {name:"SP fallback internacional",region:"SP",id:"46",iso:"OTHER",phone:"00351912345678",want:"+351912345678"},
  {name:"RJ Itália",region:"RJ",id:"47",iso:"IT",phone:"0212345678",want:"+390212345678"},
@@ -46,7 +47,7 @@ async function testRuntime(source,check){
   const window={location:{hostname:spec.preview?"preview.vercel.app":"www.moretegra.com.br",search:"",assign:u=>redirects.push(u)},setTimeout:()=>1,clearTimeout(){},sessionStorage:{setItem:(k,v)=>storage.push([k,v]),removeItem(){}}};
   let revoked=false;
   if(spec.tracking){
-    window.MNTConsent={allowed:k=>!revoked&&(k==="analytics"||k==="marketing"),get:()=>({version:3,analytics:!revoked,marketing:!revoked,originNotice:1,savedAt:Date.now(),expiresAt:Date.now()+86400000})};
+    window.MNTConsent={allowed:k=>!revoked&&(k==="analytics"||k==="marketing"),get:()=>({version:3,analytics:!revoked,marketing:!revoked,originNotice:1,savedAt:spec.savedAt??Date.now(),expiresAt:Date.now()+86400000})};
     window.crypto={randomUUID:()=>uuid};
     window.location.search="?utm_source=qa&gclid=test123&email=ignore";
     window.location.origin="https://www.moretegra.com.br";
