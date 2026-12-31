@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {applyFormPrivacyNoticeDelta} from './lib/form-privacy-notice-delta-20261220.mjs';
+import {applyApprovedTextDeltas} from './lib/approved-text-deltas-20261230.mjs';
 import { applyWaBadgeDelta } from './lib/wa-badge-delta-20261206.mjs';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -14,8 +15,11 @@ assert(match&&prior,'Missing JSON-LD');
 // Exact approved production baseline, before PR #691. Only its explicitly scoped
 // badge delta is permitted; all semantic checks below remain independent.
 const badgeApproved = applyWaBadgeDelta(baseline,file);
-const approved = applyFormPrivacyNoticeDelta(badgeApproved,file);
-assert.throws(()=>assert.equal(badgeApproved,approved),'Legacy note must remain removed');
+const noteApproved = applyFormPrivacyNoticeDelta(badgeApproved,file);
+assert.throws(()=>assert.equal(badgeApproved,noteApproved),'Legacy note must remain removed');
+// 30/12/2026, ordem do Wagner: linguagem do comprador, por trocas exatas de texto.
+const approved = applyApprovedTextDeltas(noteApproved,file);
+assert.throws(()=>assert.equal(html,noteApproved),'Approved buyer wording must remain');
 assert.equal(html,approved,'Tièl: only the exact approved WhatsApp badge and privacy-note deltas may differ from the pre-release runtime');
 assert.notEqual(approved,baseline,'Expected a real, bounded badge delta');
 assert.notEqual(approved.replace('data-form-id="46"','data-form-id="47"'),approved,'Negative fixture must change the form contract');
@@ -44,8 +48,8 @@ assert(script.includes('const plants=['),'Plant navigation must remain');
 assert(html.includes('<h1 id="title" class="display">Tièl Vila Nova Conceição<br>Studios de 18 m² prontos para morar</h1>'));
 const facts=html.match(/<section class="facts"[^>]*>[\s\S]*?<\/section>/)?.[0] || '';
 assert.equal((facts.match(/class="fact"/g)||[]).length,4,'Four commercial facts required');
-for(const label of ['Studio de referência','Tipologia','Região e diferencial','Estágio'])assert(facts.includes('<span>'+label+'</span>'),'Missing fact label '+label);
-assert(facts.includes('<span>Estágio</span><b>Pronto para morar</b>'));
+for(const label of ['Studio de referência','Tipologia','Região e diferencial','Situação'])assert(facts.includes('<span>'+label+'</span>'),'Missing fact label '+label);
+assert(facts.includes('<span>Situação</span><b>Pronto para morar</b>'));
 assert(facts.includes('<span>Studio de referência</span><b>18 m²</b>'));
 assert(facts.includes('AP510 · área exata de 18,80 m²'));
 assert(facts.includes('AP510 · área exata de 18,80 m²'),'Exact unit area must accompany rounded-down hero');
@@ -80,7 +84,7 @@ assert.equal(offer.priceCurrency,'BRL');
 assert.equal(offer.price,'488800.00');
 assert(!Object.hasOwn(offer,'availability'),'Do not invent unit availability');
 for(const invalid of ['aggregateRating','review','shippingDetails','hasMerchantReturnPolicy'])assert(!Object.hasOwn(product,invalid));
-assert(html.includes('Unidade AP510 · 18,80 m² · R$ 26.000/m² · valor de referência R$ 488.800'),'Commercial reference must be visible');
+assert(html.includes('Unidade AP510 · 18,80 m² · R$ 26.000/m² · R$ 488.800'),'Commercial reference must be visible');
 assert.equal(project.accommodationFloorPlan.length,2);
 for(const [i,ref] of project.accommodationFloorPlan.entries()){
  const p=deref(ref);

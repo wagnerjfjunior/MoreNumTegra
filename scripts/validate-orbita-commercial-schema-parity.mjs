@@ -2,6 +2,7 @@
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import assert from "node:assert/strict";
+import {mapApprovedText} from "./lib/approved-text-deltas-20261230.mjs";
 import {isG01ApprovedPath,assertG01ApprovedSnapshot} from "./lib/resf-g01-approved-snapshot.mjs";
 const path="src-greenn/empreendimentos/universo-tatuape-orbita/index.html";
 const base="3acd0a9228ebaf4d368fba40052f1ff41c0cbca2";
@@ -34,7 +35,7 @@ for(const type of types){
  const before=oldGraph.find(n=>n["@type"]===type),after=find(type);
  assert(before&&after,"missing "+type);
  assert.equal(after["@id"],before["@id"],"Canonical entity ID changed: "+type);
- if(type==="FAQPage"){assert.equal(after.mainEntity.length,11);assert.deepEqual(after.mainEntity.slice(0,6),before.mainEntity,"Previous six FAQ questions must be preserved");}
+ if(type==="FAQPage"){assert.equal(after.mainEntity.length,11);assert.deepEqual(after.mainEntity.slice(0,6),JSON.parse(mapApprovedText(JSON.stringify(before.mainEntity),path)),"Previous six FAQ questions must be preserved (only approved wording)");}
 }
 const faqSection=(source.match(/<section class="section residences" id="faq">([\s\S]*?)<\/section>/)||[])[1]||"";
 const displayed=[...faqSection.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(x=>[x[1],x[2]]);

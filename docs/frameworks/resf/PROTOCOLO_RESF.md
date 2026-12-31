@@ -39,6 +39,7 @@ Versão de 27/12/2026. Validado no MoreVibra; o que ainda falta provar está na 
 6. **Formulário antes do WhatsApp.** Todo botão de WhatsApp abre o formulário. A conversa só abre depois que a Greenn confirma o cadastro.
 7. **O cliente não sai do funil.** Sem link para portais, concorrentes ou site da incorporadora. Regras completas: `v1/RESF_CONVERSION_GUARDRAILS_2026-11-09.md`.
 8. **Mudou o consentimento, W aprova o diff.** Vale para qualquer alteração em `consent*.js`.
+9. **Texto para o comprador, nunca para nós.** A página não cita fonte consultada, catálogo, "referência comercial", "página regional", "quem pesquisa", "não presume" nem nome de formulário. Diz o que o imóvel tem, quanto custa, em que fase está e o próximo passo. Ressalva é curta: "Valor sujeito a alteração e à disponibilidade". A fonte do dado fica na documentação e na PR. Pergunta do FAQ muda no texto visível e no JSON-LD, iguais.
 
 ---
 
@@ -116,6 +117,7 @@ No MoreTegra, os scripts de medição e formulário são **os mesmos da página 
 - MoreTegra: validadores em `scripts/validate-*.mjs`, que rodam sozinhos na PR. Visual pelo Local Live Sync, **sem Preview da Vercel**.
 - JDP: `node build.mjs` e os testes em `tests/`.
 - Vibra: `npm run build && npm run validate`, `python3 tests/fluxo.py` e `python3 tests/meta.py`.
+- **Teste nunca vira visita.** Navegador de teste abre com proxy morto (`proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,..."}`). Só entram no `bypass` o servidor local e hosts de imagem; Google, Meta, Greenn e `t.` nunca. Interceptar com `route` não basta: envio com `keepalive` escapa. É proibido aceitar cookies no site publicado sem esse bloqueio.
 - Abrir no celular e no computador: capa, 4 fatos, galeria, plantas, formulário e WhatsApp.
 - Metas no celular: LCP até 2,5 s, CLS até 0,1, INP até 200 ms.
 
@@ -466,3 +468,5 @@ Se este roteiro divergir de um padrão específico, vale o padrão específico, 
 - 28/12/2026: parte 4.11, velocidade real do visitante com o arquivo único do RESF. Falta a tag no GTM.
 - 28/12/2026: 39 páginas (home, blog e simulador) ganharam identidade no `<html>`; Tatuapé e Sacomã deixaram de usar a de Alto do Ipiranga. `validate-page-identity.mjs` bloqueia página do sitemap sem nome ou com nome repetido.
 - 30/12/2026: CAPIITOLO e DSG Itaim passam a entregar o conteúdo completo no HTML; antes o servidor mandava uma casca e o navegador montava a página. Regra para toda página nova: texto, H1, preço e perguntas já vêm no HTML servido. Trava: `scripts/lib/static-pages-snapshot-20261230.mjs`. Os arquivos em `experiments/` dessas duas páginas viram histórico.
+- 30/12/2026: linguagem do comprador nas páginas de imóveis, guias de bairro, home e studios (regra 9). Trocas exatas em `scripts/lib/approved-text-deltas-20261230.json`.
+- 30/12/2026: os testes de navegador da MoreTegra passam a rodar com proxy morto. Exceção: `qa/cro/s01-browser.mjs` e `s02-browser.mjs`, já desatualizados antes desta mudança; não rodar sem atualizar e bloquear a rede.

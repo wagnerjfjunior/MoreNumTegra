@@ -6,7 +6,8 @@ const HERO_TOKEN="Compac%20-%20Caminhos%20da%20lapa%20-%20Elo%20Duo%20-%201350x1
 const PIXEL=Buffer.from("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==","base64");
 
 async function runScenario(name, choiceBeforeLoad){
-  const browser=await chromium.launch({
+  // Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
+  const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com,www.moretegra.com.br"},
     headless:true,
     args:[
       "--no-sandbox",

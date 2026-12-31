@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 const APPROVED=new Map([
- ["src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html","e864b011175ad162ebd505e08d6aee158484903fb4be1542fcb282799ef8a45a"],
- ["src-greenn/empreendimentos/dsg-itaim/index.html","061ecab40146be0159259f3e2d87fa25a5979c21b7792f8f22dab5c55035c576"]
+ ["src-greenn/empreendimentos/capiitolo-piero-lissoni/index.html","57ab81bc9e908ca7e20791595ddeff08afa0431a80d08a4752da8917934c4a36"],
+ ["src-greenn/empreendimentos/dsg-itaim/index.html","2a8e1eb02e4601abccf14b80ce0d42535fdfd0ee89be1e8e795086ca0adf78da"]
 ]);
 const MANAGER='/src-greenn/preview/consent-v3.js?v=20261125-final',RUNTIME='/src-greenn/preview/runtime-resf-phone-v1.js?v=20261126-g01';
 export function isStaticPagePath(path){return APPROVED.has(path);}

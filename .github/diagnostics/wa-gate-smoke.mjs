@@ -51,7 +51,8 @@ async function fillModal(page, {reason = "Consultar valores e condições", nome
 const popupUrls = s => s.popups.map(p => p.url()).filter(u => /wa\.me/.test(u));
 const decode = u => decodeURIComponent((u.split("text=")[1] || ""));
 
-const browser = await chromium.launch({headless: true});
+// Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
+const browser = await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless: true});
 try {
   // 1. Pagina SP: nenhum link direto em repouso; fluxo completo ate /obrigado/ e abertura unica
   {

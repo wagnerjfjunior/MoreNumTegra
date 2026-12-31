@@ -11,4 +11,9 @@ export function applyApprovedTextDeltas(html,path){
  }
  return html;
 }
+// Mesmo mapa, sem contagem: para comparar só um trecho (ex.: perguntas do FAQ) com a versão anterior.
+export function mapApprovedText(text,path){
+ for(const [oldValue,newValue] of deltas.get(path)||[])text=text.split(oldValue).join(newValue);
+ return text;
+}
 export function hasApprovedTextDeltas(path){return deltas.has(path);}

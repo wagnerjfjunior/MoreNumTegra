@@ -8,7 +8,8 @@ const GALLERY="/assets/aria-higienopolis/gallery1-mobile-828.webp";
 const PIXEL=Buffer.from("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==","base64");
 
 async function run(name,viewport,dpr,mobile){
-  const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+  // Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
+  const browser=await chromium.launch({proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true,args:["--no-sandbox"]});
   const context=await browser.newContext({viewport,deviceScaleFactor:dpr});
   const page=await context.newPage();
   const seen=[];
