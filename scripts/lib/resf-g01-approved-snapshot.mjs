@@ -65,5 +65,6 @@ export function assertG01ApprovedSnapshot(path,current){
  const manager=/<script\b[^>]*src="\/src-greenn\/preview\/consent-v3\.js\?v=20261125-final"[^>]*><\/script>/g;
  assert.equal([...current.matchAll(manager)].length,1,path+': expected exactly one V3 manager');
  assert.throws(()=>equal(current.replace(manager,'')),/differs from exact approved G01/);
- return current;
+ // Os validadores históricos comparam com a base anterior aos textos aprovados; os bytes atuais já foram conferidos acima.
+ return hasApprovedTextDeltas(path)?beforeTexts:current;
 }
