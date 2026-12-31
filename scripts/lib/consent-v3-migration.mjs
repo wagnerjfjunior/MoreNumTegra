@@ -62,8 +62,10 @@ export function verifiedPreV3(path){
  if(new Set(["src-greenn/empreendimentos/soma-perdizes/index.html","src-greenn/empreendimentos/bueno-brandao-257/index.html","src-greenn/empreendimentos/jerivas-caminhos-da-lapa/index.html","src-greenn/empreendimentos/ledge-brooklin/index.html","src-greenn/empreendimentos/studios-berrini/index.html","src-greenn/empreendimentos/zahle-jardins/index.html","src-greenn/empreendimentos/chateau-jardin/index.html","src-greenn/empreendimentos/chez-vous-moema/index.html","src-greenn/empreendimentos/key-moema/index.html","src-greenn/empreendimentos/ayla-moema-studio-office/index.html"]).has(path)){
   const approved=applyWaBadgeDelta(execFileSync("git",["show","274d78ac664608d3c2b7684934fdd87c261a5d76:"+path],{encoding:"utf8"}),path);
   const beforeHelborMedia=applyWaGateDelta(applyFormPrivacyNoticeDelta(approved,path),path);
-  const expected=applyHelborMediaDelta(beforeHelborMedia,path);
+  const beforeApprovedText=applyHelborMediaDelta(beforeHelborMedia,path);
+  const expected=applyApprovedTextDeltas(beforeApprovedText,path);
   const check=value=>assert.equal(value,expected,path+": differs from exact G03 form candidate");
+  if(hasApprovedTextDeltas(path))assert.throws(()=>check(beforeApprovedText),/differs from exact G03/);
   if(hasHelborMediaDelta(path))assert.throws(()=>check(beforeHelborMedia),/differs from exact G03/);
   if(hasFormPrivacyNoticeDelta(path))assert.throws(()=>check(approved),/differs from exact G03/);
   check(current);
@@ -87,8 +89,10 @@ export function verifiedPreV3(path){
   const beforeGardenGallery=applyDecemberValuesDelta(beforeDecemberValues,path);
   const beforeHelborMedia=applyGardenGalleryDelta(beforeGardenGallery,path);
   const beforeVilaAnastacio=applyHelborMediaDelta(beforeHelborMedia,path);
-  const expected=applyVilaAnastacioDelta(beforeVilaAnastacio,path);
+  const beforeApprovedText=applyVilaAnastacioDelta(beforeVilaAnastacio,path);
+  const expected=applyApprovedTextDeltas(beforeApprovedText,path);
   const check=value=>assert.equal(value,expected,path+": differs from exact G02 scoped candidate and authorized measurement delta");
+  if(hasApprovedTextDeltas(path))assert.throws(()=>check(beforeApprovedText),/differs from exact G02/);
   if(hasVilaAnastacioDelta(path))assert.throws(()=>check(beforeVilaAnastacio),/differs from exact G02/);
   if(hasDecemberValuesDelta(path))assert.throws(()=>check(beforeDecemberValues),/differs from exact G02/);
   if(hasHelborMediaDelta(path))assert.throws(()=>check(beforeHelborMedia),/differs from exact G02/);
@@ -104,8 +108,10 @@ export function verifiedPreV3(path){
  // G02 Kronos: exact candidate from PR #664, not a blanket exception.
  if(path==="src-greenn/empreendimentos/kronos-by-tegra/index.html"){
   const approved=execFileSync("git",["show","0e258104133aca0778764416d4a5b47435a99f9a:"+path],{encoding:"utf8"});
-  const expected=applyWaGateDelta(applyFormPrivacyNoticeDelta(approved,path),path);
+  const beforeApprovedText=applyWaGateDelta(applyFormPrivacyNoticeDelta(approved,path),path);
+  const expected=applyApprovedTextDeltas(beforeApprovedText,path);
   const check=value=>assert.equal(value,expected,path+": differs from exact scoped G02 candidate");
+  if(hasApprovedTextDeltas(path))assert.throws(()=>check(beforeApprovedText),/differs from exact scoped G02/);
   if(hasFormPrivacyNoticeDelta(path))assert.throws(()=>check(approved),/differs from exact scoped G02/);
   check(current);
   assert.equal(current.split(MANAGER).length,2,path+": V3 singleton");

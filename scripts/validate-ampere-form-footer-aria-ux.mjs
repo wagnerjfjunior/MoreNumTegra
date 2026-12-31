@@ -25,7 +25,7 @@ assert(amp.includes('/src-greenn/preview/measurement-core.js'),'do not remove or
 assert(!amp.includes('class="hero-meta"'),'hero-meta must be removed from Ampère hero');
 const facts=section(amp,/<section class="facts" aria-label="Resumo do Ampère Brooklin">[\s\S]*?<\/section>/,'Ampère canonical facts');
 assert.equal((facts.match(/class="fact"/g)||[]).length,4,'facts has exactly four cards');
-for(const item of ['Área privativa','262 m²','Vagas','4 vagas','Região e diferencial','Brooklin','Living Double View','Estágio','Em construção'])assert(facts.includes(item),'missing verified fact '+item);
+for(const item of ['Área privativa','262 m²','Vagas','4 vagas','Região e diferencial','Brooklin','Living Double View','Situação','Em construção'])assert(facts.includes(item),'missing verified fact '+item);
 assert(amp.includes('.facts-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}'),'mobile facts must use 2 columns');
 assert(amp.includes('@media(min-width:900px){.facts-in{grid-template-columns:repeat(4,minmax(0,1fr))}'),'wide-screen facts must use 4 columns');
 assert(amp.includes('<h1 id="title" class="display">Ampère Brooklin Tegra<br>apartamentos de 262 m² e 4 suítes</h1>')&&amp.includes('Apartamentos de 262 m² com 4 suítes e 4 vagas.')&&amp.includes('Torre única, dois terraços e Living Double View.'),'search-intent hero heading and suite details preserved');

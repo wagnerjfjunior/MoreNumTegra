@@ -33,7 +33,7 @@ assert.equal(product['@id'],base+'#product-62');
 assert(!Object.hasOwn(offer,'availability'),'Never fabricate stock');
 assert(!Object.hasOwn(product,'aggregateRating'),'Never fabricate ratings');
 assert(!Object.hasOwn(product,'review'),'Never fabricate reviews');
-assert(html.includes('Condições comerciais · unidade 62')&&html.includes('id="mnt-condition-price">R$ 3.990.700')&&html.includes('Unidade 62 · condição promocional de referência R$ 3.990.700'),'Visible reference and unit must match offer');
+assert(html.includes('Condições comerciais · unidade 62')&&html.includes('id="mnt-condition-price">R$ 3.990.700')&&html.includes('Unidade 62 · condição promocional R$ 3.990.700'),'Visible reference and unit must match offer');
 assert(html.includes('R$ 3.791.165 à vista*')&&html.includes('data-mnt-condition="avista"'),'Approved cash condition must remain available');
 assert(service.provider?.['@id']===org['@id']&&service.broker?.['@id']===person['@id']);
 assert(page.mainEntity?.['@id']===project['@id']);

@@ -44,7 +44,8 @@ const cases=[
 ];
 
 for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
-  const browser=await type.launch({headless:true});
+  // Rede morta: o que escapar da interceptação falha aqui e nunca vira visita ou lead (keepalive ignora page.route).
+  const browser=await type.launch({proxy:{server:"http://127.0.0.1:9",bypass:"<-loopback>,127.0.0.1,localhost,*.blob.core.windows.net,*.amazonaws.com"},headless:true});
   for(const test of cases){
     const context=await browser.newContext({viewport:test.viewport||{width:393,height:852},hasTouch:true,locale:"pt-BR"});
     const page=await context.newPage();
