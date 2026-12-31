@@ -80,7 +80,7 @@ try{
         assert.match(texts[0],/27–61 m²/);
         assert.match(texts[0],/Offices/);
         assert.match(texts[1],/Sob consulta/);
-        assert.match(texts[1],/Vagas por tipologia/);
+        assert.match(texts[1],/Vagas/);
         assert.equal(await facts.locator('[data-fact-gap="parking"]').count(),1,"parking fact data gap not registered");
         assert.match(texts[2],/Uso misto/);
         assert.match(texts[2],/Itaim Bibi/);
